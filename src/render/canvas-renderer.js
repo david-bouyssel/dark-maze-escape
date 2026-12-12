@@ -11,6 +11,8 @@ const DEFAULT_PADDING = 16;
  * @param {import('../maze/maze.js').Maze} maze
  * @param {{ palette?: object, padding?: number, exit?: { cellX: number, cellY: number } }} [options]
  *        exit : cellule de sortie, marqueur dessiné après le sol et avant les murs
+ *        replay : { player: {x, y, angle}, monster: {x, y}, trail: Float32Array (x, y
+ *        alternés) }, en unités de cellule ; trace et marqueurs dessinés par-dessus les murs
  */
 export function drawMaze(canvas, maze, options = {}) {
   const palette = { ...PALETTE, ...(options.palette ?? {}) };
@@ -94,6 +96,62 @@ export function drawMaze(canvas, maze, options = {}) {
     ctx.lineTo(padding + x2 * cellSize, padding + y2 * cellSize);
   }
   ctx.stroke();
+
+  if (options.replay) {
+    drawReplay(ctx, options.replay, palette, padding, cellSize);
+  }
+}
+
+/** Trace du chemin, joueur (disque et pointe d'orientation), puis monstre par-dessus. */
+function drawReplay(ctx, replay, palette, padding, cellSize) {
+  const { player, monster, trail } = replay;
+  const toPixel = (value) => padding + value * cellSize;
+  ctx.save();
+
+  if (trail && trail.length >= 4) {
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = palette.replayTrail;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(toPixel(trail[0]), toPixel(trail[1]));
+    for (let i = 2; i + 1 < trail.length; i += 2) {
+      ctx.lineTo(toPixel(trail[i]), toPixel(trail[i + 1]));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  if (player) {
+    const x = toPixel(player.x);
+    const y = toPixel(player.y);
+    const radius = cellSize * 0.3;
+    ctx.fillStyle = palette.replayPlayer;
+    fillDisc(ctx, x, y, radius);
+    // Orientation: triangle pointing out of the disc.
+    const corner = (offset, distance) => [
+      x + Math.cos(player.angle + offset) * distance,
+      y + Math.sin(player.angle + offset) * distance,
+    ];
+    ctx.beginPath();
+    ctx.moveTo(...corner(0, radius * 1.7));
+    ctx.lineTo(...corner(0.8, radius));
+    ctx.lineTo(...corner(-0.8, radius));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (monster) {
+    ctx.fillStyle = palette.replayMonster;
+    fillDisc(ctx, toPixel(monster.x), toPixel(monster.y), cellSize * 0.35);
+  }
+
+  ctx.restore();
+}
+
+function fillDisc(ctx, x, y, radius) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function fillRoundedRect(ctx, x, y, width, height, radius) {

@@ -48,4 +48,8 @@ export const PALETTE = Object.freeze({
   victoryGlow: '#ffc861', // lumière dorée venue de la porte
   victoryFlash: '#ffffff', // voile blanc bref
   victorySpark: '#fff3d1', // étincelles
+  // Teintes du replay en vue de dessus (canvas uniquement).
+  replayPlayer: '#e6dff0', // joueur, clair
+  replayMonster: '#e0283c', // monstre, rouge
+  replayTrail: '#a89cb8', // chemin parcouru
 });

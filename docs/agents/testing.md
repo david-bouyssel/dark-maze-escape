@@ -103,7 +103,10 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/functional/fps-mouse-look.test.js` | `main.js` réel sous faux DOM (`requestPointerLock`, `exitPointerLock`, `pointerLockElement` espionnés) : verrou au clic en FPS seulement (pas en tactile, partie finie, pause), refus absorbés, rotation verrouillée seulement, cumul vidé par `blur`/`startRound`, perte du verrou -> pause, libération à la sortie, en fin de manche et en pause sans double pause, Échap verrouillé, non-régression clavier |
 | `tests/unit/pause.test.js` | `PAUSE_REASON` (gel, 3 valeurs), `createPauseState`, `pauseGame` (première raison conservée, même référence), `resumeGame`, `isPaused`, `canPause` (pause, `WON`, `LOST`), erreurs |
 | `tests/functional/fps-pause.test.js` | simulation de la boucle : monstre figé et premier `dt` nul à la reprise, pas de défaite en pause, `suspend`/`resume` une seule fois, pas de pause en fin de partie, reprise déterministe, câblage de `main.js` (source : `blur`, `visibilitychange`, `startRound`, `exitFps`) |
-| `tests/functional/fps-monster-appearance.test.js` | sans DOM (faux canvas) : monstre derrière un mur non dessiné par `drawFpsView`, image dessinée = image de `monsterFrame`, grâce -> `monster-0`, aucun monstre dans `drawAutomap` ni `drawMaze` (source de `main.js`) |
+| `tests/functional/fps-monster-appearance.test.js` | sans DOM (faux canvas) : monstre derrière un mur non dessiné par `drawFpsView`, image dessinée = image de `monsterFrame`, grâce -> `monster-0`, aucun monstre dans `drawAutomap` ; dans `drawMaze`, le monstre n'apparaît que via l'option `replay` (source de `main.js`) |
+| `tests/unit/replay.test.js` | `createReplayRecording`, `recordReplaySample` (rythme, `force`, valeurs non finies ignorées, compaction, mémoire constante), `finishReplay` (copie, gel, `duration`), `replaySampleAt` (bornes, interpolation, angle par le plus court arc), `replayTrail`, lecture (`stepReplayPlayback`, `togglePlayback`, `cycleSpeed`), `tileToCellPoint`, pureté |
+| `tests/unit/canvas-replay.test.js` | `drawMaze` (faux contexte) : sans option `replay`, appels identiques à avant ; avec, un arc par marqueur et une polyligne |
+| `tests/functional/fps-replay.test.js` | simulation jusqu'à la victoire avec enregistrement (premier échantillon au départ, dernier dans la sortie, monstre identique) ; `main.js` sous faux DOM : bouton absent après défaite, présent après victoire, entrée et sortie du replay, Échap -> écran de fin, « Rejouer » efface le replay |
 
 Dans `fps-renderer.js`, seul l'état `globalAlpha` du dessin des murs texturés est
 testé (faux contexte, `tests/unit/fps-renderer.test.js`). Le reste (cache de
@@ -227,6 +230,16 @@ d'onglet pendant l'animation : écran de fin et fanfare coupée. Son coupé (X) 
 et légende sans fanfare. Système réglé sur « réduire les animations » : écran de fin
 immédiat sur l'image dorée, fanfare jouée. « Rejouer » ensuite : partie normale, console
 sans erreur.
+
+Replay : après une victoire, « Revoir la partie » sur l'écran de fin (absent après une
+défaite). Vue de dessus du labyrinthe entier avec la sortie, point clair au départ et
+triangle d'orientation, point rouge du monstre, trait du chemin derrière le point clair,
+barre de contrôle sous la vue (Lecture / Pause, Vitesse ×1 -> ×2 -> ×4, Recommencer,
+temps « 0:12 / 1:03 » et barre de progression). Fin de lecture : point clair sur la
+sortie, temps « t / t », dernière image conservée ; Lecture repart du début. Échap ou
+« Retour au bilan » : écran de fin sur l'image dorée, focus sur « Revoir la partie ».
+Changement d'onglet : lecture en pause. Aucun son. « Rejouer » ou « Nouveau labyrinthe »
+effacent le replay. Console sans erreur.
 
 Son spatialisé : au casque, monstre à gauche -> bong à gauche ; on tourne de 180° -> bong
 à droite ; monstre devant -> centre ; sluuurp au centre ; navigateur sans

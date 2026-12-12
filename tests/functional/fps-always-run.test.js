@@ -20,8 +20,9 @@ const ELEMENT_IDS = [ 'victory-hint',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
   'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
   'setup-back-button',
+  'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];
-const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions',
+const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions', 'end-replay-button', 'replay-controls',
   'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);

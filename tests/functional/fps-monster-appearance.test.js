@@ -143,9 +143,24 @@ describe('aucun monstre sur l\'automap ni en vue de dessus', () => {
     }
   });
 
-  test('automap-renderer.js et canvas-renderer.js ne manipulent ni sprites ni monstres', () => {
-    for (const source of [AUTOMAP_SOURCE, TOP_SOURCE]) {
-      assert.doesNotMatch(source, /monster|sprite/i);
+  test('automap-renderer.js ne manipule ni sprites ni monstres', () => {
+    assert.doesNotMatch(AUTOMAP_SOURCE, /monster|sprite/i);
+  });
+
+  // Plan replay-victoire §2 / §6 : le monstre n'apparaît dans drawMaze que via l'option replay.
+  test('canvas-renderer.js : aucun sprite ; le monstre seulement via l\'option replay', () => {
+    assert.doesNotMatch(TOP_SOURCE, /sprite/i);
+    assert.doesNotMatch(TOP_SOURCE, /from\s+['"][^'"]*\/game\//, 'render/ ne doit pas importer src/game/');
+    const start = TOP_SOURCE.indexOf('function drawReplay(');
+    assert.ok(start >= 0, 'fonction drawReplay attendue');
+    const close = /\r?\n\}\r?\n/.exec(TOP_SOURCE.slice(start));
+    assert.ok(close, 'fin de drawReplay introuvable');
+    const end = start + close.index;
+    const outside = (TOP_SOURCE.slice(0, start) + TOP_SOURCE.slice(end))
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*\*/.test(line)); // commentaires JSDoc (description de l'option replay)
+    for (const line of outside) {
+      assert.doesNotMatch(line, /monster/i, `monstre hors de drawReplay : ${line.trim()}`);
     }
   });
 });

@@ -13,7 +13,7 @@ src/                             # racine servie au navigateur (et seulement ell
   main.js                        # câblage DOM : écrans (showScreen), formulaire -> génération -> rendu,
                                  # bascule vue de dessus <-> FPS, clavier, boucle, audio,
                                  # cycle de manche (startRound/endRound, animation de victoire,
-                                 # écran de fin showEndScreen) ;
+                                 # écran de fin showEndScreen, enregistrement et écran REPLAY) ;
                                  # l'état de manche est délégué à game/round.js
   i18n/
     fr.js                        # ressources texte françaises (export nommé `fr`)
@@ -38,6 +38,7 @@ src/                             # racine servie au navigateur (et seulement ell
     danger.js                    # indicateur de danger (pur) : dangerLevel(pathDistance), DANGER (niveau 0..1 selon la distance de chemin)
     difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance), isDifficulty, difficultySettings
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
+    replay.js                    # replay de la partie gagnée (pur, n'importe rien) : REPLAY, createReplayRecording, recordReplaySample, finishReplay, replaySampleAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
     screens.js                   # écrans (pur, n'importe rien) : SCREEN (title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=, tout ou rien), buildShareUrl
   render/
@@ -130,9 +131,14 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   murs. `fps-renderer.js` dessine ce tampon (agrandi sans lissage) avant les murs ; repli
   sur le dégradé ciel / `ground` en cas d'échec.
 - **Masque d'exploration** (`createExploredMask(grid)`) : `Uint8Array` de
-  `width * height` de la grille de tuiles (`0` non vue, `1` vue). Seule structure
+  `width * height` de la grille de tuiles (`0` non vue, `1` vue). Structure
   **mutable** : appartient à `main.js`, `revealVisibleTiles` la modifie sur place. Liée au
   labyrinthe courant (remise à zéro à chaque génération, conservée en quittant le FPS).
+  Seconde structure mutable, même règle : l'**enregistrement du replay**
+  (`createReplayRecording()`, `{ interval, count, data: Float32Array }`, 5 valeurs par
+  échantillon, tampon unique alloué par manche, compaction au-delà de `REPLAY.maxSamples`),
+  modifié sur place par `recordReplaySample`. `finishReplay` en tire un instantané gelé et
+  copié (`lastReplay`).
   `ACTION.TOGGLE_MAP` (`KeyM` et `Semicolon`, M sur QWERTY et AZERTY) bascule
   `AUTOMAP_MODE.MINI` / `FULL` ; `drawAutomap` est appelé après `drawFpsView`.
   `ACTION.TOGGLE_SOUND` (`KeyX`, bouton `#sound-toggle-button`) appelle `toggleSound()` :
@@ -393,6 +399,25 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     succès, on reste en FPS (`startRound()`, `monsterAudio.resume()`, `gameLoop.start()`), sinon l'erreur
     s'affiche et l'écran de fin reste. Le verrou du pointeur est libéré dès la fin de
     manche (boutons de l'écran de fin cliquables).
+10 bis. Replay de la partie gagnée : `startRound()` crée l'enregistrement et y met un
+    échantillon forcé à 0 ; chaque `update(dt)`, après `stepRound`, appelle
+    `recordReplaySample(recording, round.stats.elapsed, round.player, round.monster)` ;
+    `endRound()` ajoute un échantillon forcé (position finale) puis, victoire seulement,
+    `lastReplay = finishReplay(recording)` (sinon `null`). Génération, changement de niveau
+    et `startRound()` oublient le replay. `showEndScreen()` affiche
+    `#end-replay-button` (`end.replayGame`) si la manche est gagnée et `lastReplay` non nul.
+    Clic : `showScreen(SCREEN.REPLAY)` (`viewMode` reste `fps`), écran de fin, aides FPS,
+    objectif, pavés tactiles, légendes et bouton de sortie FPS masqués, `#replay-controls`
+    affiché sous le canvas, `aria-label` `replay.canvasLabel`, lecture automatique à ×1.
+    `replayLoop` (troisième instance de `createGameLoop`) : `stepReplayPlayback` puis
+    `drawMaze(canvas, maze, { exit, replay: { player, monster, trail } })`, positions
+    converties par `tileToCellPoint` (trace dans un tampon réutilisé) ; arrêt quand la
+    lecture s'arrête (dernière image conservée). Contrôles : Lecture / Pause
+    (`aria-pressed`), vitesse ×1 -> ×2 -> ×4, « Recommencer », temps `formatDuration` et
+    `<progress>`. Échap (seule touche traitée) ou « Retour au bilan » : boucle arrêtée,
+    retour à `PLAY`, image finale redessinée sous l'écran de fin, focus sur « Revoir la
+    partie ». `blur` et page cachée mettent la lecture en pause (pas d'écran de pause) ;
+    `resize` redessine l'image courante. Aucun son pendant le replay.
 11. Sortie (bouton ou Échap) : `gameLoop.stop()`, `monsterAudio.suspend()`, actions vidées, écran de fin et
     objectif masqués, vue de dessus restaurée (`drawMaze`, `aria-label` d'origine), focus
     sur le bouton d'entrée. La position du joueur est conservée tant que le labyrinthe ne

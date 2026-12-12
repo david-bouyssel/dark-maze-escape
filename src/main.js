@@ -28,6 +28,19 @@ import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './game/difficu
 import { buildShareUrl, parseNonNegativeInteger, parseShareParams, SHARE_STATUS } from './game/share-link.js';
 import { exploredRatio, formatDistance, formatDuration } from './game/round-stats.js';
 import { SCREEN, navigate } from './game/screens.js';
+import {
+  REPLAY,
+  createReplayPlayback,
+  createReplayRecording,
+  cycleSpeed,
+  finishReplay,
+  recordReplaySample,
+  replaySampleAt,
+  replayTrail,
+  stepReplayPlayback,
+  tileToCellPoint,
+  togglePlayback,
+} from './game/replay.js';
 import { drawMaze } from './render/canvas-renderer.js';
 import { TITLE_ART, drawTitleArt } from './render/title-renderer.js';
 import { drawFpsView } from './render/fps-renderer.js';
@@ -85,6 +98,14 @@ const endTitle = document.getElementById('end-title');
 const endMessage = document.getElementById('end-message');
 const replayButton = document.getElementById('replay-button');
 const endNewMazeButton = document.getElementById('end-new-maze-button');
+const endReplayButton = document.getElementById('end-replay-button');
+const replayControls = document.getElementById('replay-controls');
+const replayPlayButton = document.getElementById('replay-play-button');
+const replaySpeedButton = document.getElementById('replay-speed-button');
+const replayRestartButton = document.getElementById('replay-restart-button');
+const replayCloseButton = document.getElementById('replay-close-button');
+const replayTime = document.getElementById('replay-time');
+const replayProgress = document.getElementById('replay-progress');
 const endStatTime = document.getElementById('end-stat-time');
 const endStatExplored = document.getElementById('end-stat-explored');
 const endStatDistance = document.getElementById('end-stat-distance');
@@ -124,7 +145,10 @@ let round = null;
 let monsterImages = new Map();
 /** @type {'top' | 'fps'} */
 let viewMode = VIEW_TOP;
-/** Écran affiché (valeur de SCREEN) ; viewMode === VIEW_FPS si et seulement si PLAY. */
+/**
+ * Écran affiché (valeur de SCREEN) ; viewMode === VIEW_FPS si et seulement si PLAY ou REPLAY
+ * (le replay part de l'écran de fin et y revient, sans quitter la vue FPS).
+ */
 let currentScreen = SCREEN.TITLE;
 /** Labyrinthe fixe de l'illustration de l'écran titre (TITLE_ART) ; null avant le premier dessin ou si sa génération a échoué. */
 let titleMaze = null;
@@ -158,6 +182,17 @@ let victoryParticles = null;
  * animation. Jamais non null pendant que gameLoop tourne.
  */
 let victoryState = null;
+/**
+ * Enregistrement du replay de la manche courante (structure mutable de ./game/replay.js,
+ * comme le masque d'exploration) ; null hors manche ou si sa création a échoué.
+ */
+let replayRecording = null;
+/** Replay de la dernière manche gagnée (instantané gelé) ; null après une défaite, une nouvelle manche ou génération. */
+let lastReplay = null;
+/** Lecture du replay ({ time, speedIndex, playing } gelé). */
+let replayPlayback = createReplayPlayback();
+/** Tampon de la trace convertie en unités de cellule (alloué à l'entrée du replay, réutilisé à chaque image). */
+let replayTrailBuffer = null;
 
 /**
  * Fabrique du contexte audio (seul accès à window.AudioContext du projet).
@@ -185,6 +220,7 @@ const gameLoop = createGameLoop({
     const step = stepRound(round, intent, dt, pendingMouseTurn);
     pendingMouseTurn = 0;
     round = step.round;
+    recordReplay(false);
     const { player } = round;
     // The exploration mask only feeds the automap: revealed from the new position.
     revealVisibleTiles(explored, currentGrid, player);
@@ -216,6 +252,29 @@ const gameLoop = createGameLoop({
     // (reduced motion, golden image); render() runs after update() even once stopped.
     if (!isRoundOver(round)) {
       drawFpsFrame();
+    }
+  },
+  requestFrame: (callback) => requestAnimationFrame(callback),
+  cancelFrame: (id) => cancelAnimationFrame(id),
+});
+
+/** Boucle de lecture du replay (écran REPLAY seulement ; arrêtée quand la lecture s'arrête). */
+const replayLoop = createGameLoop({
+  update(dt) {
+    if (lastReplay !== null) {
+      replayPlayback = stepReplayPlayback(replayPlayback, dt, lastReplay.duration);
+    }
+  },
+  render() {
+    if (currentScreen !== SCREEN.REPLAY || lastReplay === null) {
+      replayLoop.stop();
+      return;
+    }
+    drawReplayFrame();
+    updateReplayControls();
+    // End of playback: the last image stays.
+    if (!replayPlayback.playing) {
+      replayLoop.stop();
     }
   },
   requestFrame: (callback) => requestAnimationFrame(callback),
@@ -458,7 +517,12 @@ function prefersReducedMotion() {
 }
 
 function render() {
-  if (viewMode === VIEW_TOP && currentMaze) {
+  if (currentScreen === SCREEN.REPLAY) {
+    // Replay (resize, pause): the current image of the playback is drawn again.
+    if (lastReplay !== null) {
+      drawReplayFrame();
+    }
+  } else if (viewMode === VIEW_TOP && currentMaze) {
     drawMaze(canvas, currentMaze, { exit: currentExit });
   } else if (viewMode === VIEW_FPS && round !== null && !gameLoop.isRunning() && !victoryLoop.isRunning()) {
     // Round over or paused: keep the last frame (and the map) visible under the overlay.
@@ -626,6 +690,7 @@ function generateFromForm({ forceRandomSeed }) {
   currentGrid = grid;
   currentExit = exit;
   round = null;
+  clearReplay();
   explored = createExploredMask(currentGrid);
   hideEndScreen();
   clearRoundStatus();
@@ -650,6 +715,7 @@ function onDifficultyChange() {
     return;
   }
   round = null;
+  clearReplay();
   explored = createExploredMask(currentGrid);
 }
 
@@ -688,6 +754,14 @@ function startRound() {
   }
   stopVictory();
   round = nextRound;
+  clearReplay();
+  try {
+    replayRecording = createReplayRecording();
+  } catch {
+    // No buffer (memory): the round is played without a replay.
+    replayRecording = null;
+  }
+  recordReplay(true);
   explored = createExploredMask(currentGrid);
   renderQuality = createRenderQuality();
   clearHeldActions();
@@ -705,6 +779,9 @@ function startRound() {
 function endRound() {
   gameLoop.stop();
   const won = round.state.status === GAME_STATUS.WON;
+  // Final position (inside the exit on a victory); only a won round can be replayed.
+  recordReplay(true);
+  lastReplay = won && replayRecording !== null ? finishReplay(replayRecording) : null;
   // Victory: the fanfare, defeat: the slurp; each plays over the end screen and cuts every
   // other sound. Refused (muted, no audio): sounds suspended.
   const finalePlayed = won ? monsterAudio.playVictory() : monsterAudio.playSlurp();
@@ -795,8 +872,167 @@ function showEndScreen() {
   endStatDistance.textContent = t('end.statDistance', {
     value: formatDistance(round.stats.distance),
   });
+  endReplayButton.hidden = !(won && lastReplay !== null);
   endScreen.hidden = false;
   replayButton.focus();
+}
+
+/**
+ * Ajoute un échantillon de la manche courante à l'enregistrement du replay (sans effet sans
+ * enregistrement ni manche).
+ * @param {boolean} force échantillon ajouté quel que soit l'intervalle (départ, fin)
+ */
+function recordReplay(force) {
+  if (replayRecording === null || round === null) {
+    return;
+  }
+  recordReplaySample(replayRecording, round.stats.elapsed, round.player, round.monster, { force });
+}
+
+/** Oublie le replay (enregistrement et instantané) : nouvelle manche, génération, niveau. */
+function clearReplay() {
+  replayRecording = null;
+  lastReplay = null;
+  replayTrailBuffer = null;
+}
+
+/**
+ * Dessine l'image courante du replay en vue de dessus : labyrinthe entier, sortie, trace du
+ * joueur, joueur et monstre (positions converties des tuiles en unités de cellule).
+ */
+function drawReplayFrame() {
+  const { time } = replayPlayback;
+  const sample = replaySampleAt(lastReplay, time);
+  const trail = replayTrail(lastReplay, time);
+  if (replayTrailBuffer === null || replayTrailBuffer.length < trail.length) {
+    replayTrailBuffer = new Float32Array(trail.length);
+  }
+  for (let i = 0; i + 1 < trail.length; i += 2) {
+    const point = tileToCellPoint({ x: trail[i], y: trail[i + 1] });
+    replayTrailBuffer[i] = point.x;
+    replayTrailBuffer[i + 1] = point.y;
+  }
+  const playerPoint = tileToCellPoint(sample.player);
+  drawMaze(canvas, currentMaze, {
+    exit: currentExit,
+    replay: {
+      player: { x: playerPoint.x, y: playerPoint.y, angle: sample.player.angle },
+      monster: tileToCellPoint(sample.monster),
+      trail: replayTrailBuffer.subarray(0, trail.length),
+    },
+  });
+}
+
+/** Met à jour la barre de contrôle du replay (lecture, vitesse, temps, progression). */
+function updateReplayControls() {
+  const { playing, speedIndex, time } = replayPlayback;
+  const duration = lastReplay === null ? 0 : lastReplay.duration;
+  replayPlayButton.textContent = t(playing ? 'replay.pause' : 'replay.play');
+  replayPlayButton.setAttribute('aria-pressed', String(playing));
+  replaySpeedButton.textContent = t('replay.speed', { value: REPLAY.speeds[speedIndex] });
+  replayTime.textContent = t('replay.time', {
+    current: formatDuration(Math.min(time, duration)),
+    total: formatDuration(duration),
+  });
+  replayProgress.max = duration > 0 ? duration : 1;
+  replayProgress.value = Math.min(time, duration);
+}
+
+/** Relance ou arrête la boucle de lecture selon l'état de lecture, puis redessine. */
+function syncReplayLoop() {
+  if (replayPlayback.playing) {
+    replayLoop.start();
+  } else {
+    replayLoop.stop();
+  }
+  drawReplayFrame();
+  updateReplayControls();
+}
+
+/**
+ * « Revoir la partie » (écran de fin d'une manche gagnée) : écran REPLAY, lecture
+ * automatique à ×1 depuis le début.
+ */
+function openReplay() {
+  if (lastReplay === null || !isCurrentRoundOver() || round.state.status !== GAME_STATUS.WON) {
+    return;
+  }
+  showScreen(SCREEN.REPLAY);
+  if (currentScreen !== SCREEN.REPLAY) {
+    return;
+  }
+  hideEndScreen();
+  fpsExitButton.hidden = true;
+  fpsHelp.hidden = true;
+  fpsHelpTouch.hidden = true;
+  fpsGoal.hidden = true;
+  setTouchPadsHidden(true);
+  clearCaptions();
+  soundCaptions.hidden = true;
+  replayControls.hidden = false;
+  canvas.setAttribute('aria-label', t('replay.canvasLabel'));
+  replayPlayback = Object.freeze({ ...createReplayPlayback(), time: 0, speedIndex: 0, playing: true });
+  syncReplayLoop();
+  replayPlayButton.focus();
+}
+
+/**
+ * « Retour au bilan » ou Échap : fin du replay, retour à l'écran de fin par-dessus la
+ * dernière image FPS, focus sur « Revoir la partie ».
+ */
+function closeReplay() {
+  if (currentScreen !== SCREEN.REPLAY) {
+    return;
+  }
+  replayLoop.stop();
+  replayControls.hidden = true;
+  showScreen(SCREEN.PLAY);
+  fpsExitButton.hidden = false;
+  fpsHelp.hidden = false;
+  fpsHelpTouch.hidden = false;
+  fpsGoal.hidden = false;
+  setTouchPadsHidden(false);
+  canvas.setAttribute('aria-label', t('canvas.labelFps'));
+  // Last FPS image (golden victory image) under the end screen.
+  render();
+  showEndScreen();
+  endReplayButton.focus();
+}
+
+/** Lecture / Pause (à la fin : repart du début). */
+function toggleReplayPlayback() {
+  if (currentScreen !== SCREEN.REPLAY || lastReplay === null) {
+    return;
+  }
+  replayPlayback = togglePlayback(replayPlayback);
+  syncReplayLoop();
+}
+
+/** Vitesse suivante (×1 -> ×2 -> ×4 -> ×1), lecture inchangée. */
+function cycleReplaySpeed() {
+  if (currentScreen !== SCREEN.REPLAY) {
+    return;
+  }
+  replayPlayback = cycleSpeed(replayPlayback);
+  updateReplayControls();
+}
+
+/** « Recommencer » : retour au début, lecture relancée (vitesse conservée). */
+function restartReplay() {
+  if (currentScreen !== SCREEN.REPLAY || lastReplay === null) {
+    return;
+  }
+  replayPlayback = Object.freeze({ ...replayPlayback, time: 0, playing: true });
+  syncReplayLoop();
+}
+
+/** Perte de focus ou page cachée pendant le replay : lecture mise en pause (pas d'écran de pause). */
+function pauseReplayPlayback() {
+  if (currentScreen !== SCREEN.REPLAY || !replayPlayback.playing) {
+    return;
+  }
+  replayPlayback = togglePlayback(replayPlayback);
+  syncReplayLoop();
 }
 
 /**
@@ -905,6 +1141,8 @@ function exitFps() {
   }
   gameLoop.stop();
   stopVictory();
+  replayLoop.stop();
+  replayControls.hidden = true;
   monsterAudio.suspend();
   clearHeldActions();
   viewMode = VIEW_TOP;
@@ -1136,6 +1374,17 @@ function onKeyDown(event) {
   if (action === null) {
     return;
   }
+  // Replay: only Escape is handled (back to the end screen); other keys keep their default
+  // behaviour (Tab, Enter and Space stay usable on the replay buttons).
+  if (currentScreen === SCREEN.REPLAY) {
+    if (action === ACTION.EXIT) {
+      event.preventDefault();
+      if (!event.repeat) {
+        closeReplay();
+      }
+    }
+    return;
+  }
   // Victory animation: any bound key (Escape included) skips it, staying in FPS. A key
   // still held from the walk into the exit (auto-repeat) does not skip.
   if (isVictoryPlaying()) {
@@ -1226,6 +1475,8 @@ function init() {
   widthInput.value = String(DEFAULT_SIZE);
   heightInput.value = String(DEFAULT_SIZE);
   monsterImages = buildMonsterImages();
+  // Replay bar texts (speed, time) filled once, so that the bar is never shown empty.
+  updateReplayControls();
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1251,6 +1502,11 @@ function init() {
   alwaysRunButton.addEventListener('click', toggleAlwaysRun);
   replayButton.addEventListener('click', replay);
   endNewMazeButton.addEventListener('click', newMazeFromEndScreen);
+  endReplayButton.addEventListener('click', openReplay);
+  replayPlayButton.addEventListener('click', toggleReplayPlayback);
+  replaySpeedButton.addEventListener('click', cycleReplaySpeed);
+  replayRestartButton.addEventListener('click', restartReplay);
+  replayCloseButton.addEventListener('click', closeReplay);
   resumeButton.addEventListener('click', resumeRound);
   canvas.addEventListener('click', onCanvasClick);
   for (const pad of touchPads) {
@@ -1266,6 +1522,7 @@ function init() {
     clearHeldActions();
     // Victory animation: skipped (no pause, the round is over).
     finishVictory();
+    pauseReplayPlayback();
     pauseRound(PAUSE_REASON.BLUR);
   });
   document.addEventListener('mousemove', onMouseMove);
@@ -1278,6 +1535,7 @@ function init() {
       monsterAudio.suspend();
       // Victory animation: skipped; the suspend above already cut the fanfare.
       finishVictory();
+      pauseReplayPlayback();
       pauseRound(PAUSE_REASON.HIDDEN);
     } else if (viewMode === VIEW_FPS && !isCurrentRoundOver() && !isPaused(pauseState)) {
       // Context already unlocked by the initial gesture; never created here outside FPS.

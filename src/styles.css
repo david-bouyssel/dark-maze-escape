@@ -432,6 +432,53 @@ body.fps-active #maze-canvas {
   justify-content: center;
 }
 
+/* Replay of a won round: control bar under the canvas (top view of the whole maze). */
+.replay-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.replay-controls[hidden] {
+  display: none;
+}
+
+.replay-title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--color-text);
+}
+
+.replay-buttons {
+  justify-content: center;
+}
+
+/* Play pressed: same pressed look as the other toggle buttons. */
+#replay-play-button[aria-pressed="true"] {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3));
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+.replay-timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 480px);
+}
+
+#replay-progress {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 8px;
+  accent-color: var(--color-wall);
+}
+
+.replay-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
 /* Touch controls: hidden by default, shown only on compact screens during the FPS view. */
 .play-area {
   display: contents;
