@@ -4,7 +4,10 @@ Ce fichier oriente tout agent IA travaillant sur ce dépôt. Pour les détails, 
 fichiers liés dans `docs/agents/`.
 
 ## Résumé du projet
-FPS « sombre » qui s'exécute dans le navigateur (version sombre). Génération et affichage (vue de dessus, canvas 2D, palette sombre)
+FPS « sombre » qui s'exécute dans le navigateur (version sombre). Parcours en écrans (`src/game/screens.js`) : écran titre
+(illustration générée en code du labyrinthe et du monstre, « Nouvelle partie »), écran de choix du labyrinthe (« Jouer »,
+« Retour à l'écran titre »), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
+Génération et affichage (vue de dessus, canvas 2D, palette sombre)
 d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le monstre), reproductible par graine. Balade en vue à la première
 personne (raycasting sur canvas 2D, commandes au clavier ZQSD/WASD + flèches, rotation à la souris après un clic dans la vue (Échap libère la souris), et boutons tactiles à l'écran pour mobile)
 dans le labyrinthe généré, avec retour à la vue de dessus. Murs de la vue FPS texturés

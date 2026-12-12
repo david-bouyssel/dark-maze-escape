@@ -137,7 +137,7 @@ const announced = () => status.writes.filter((w) => w === TEXT).length;
 const inFps = () => el('maze-form').hidden === true;
 const endShown = () => el('end-screen').hidden === false;
 
-/** Manche neuve : sortie si besoin, « Générer » puis « Explorer en 3D ». */
+/** Manche neuve : sortie si besoin, « Générer » puis « Jouer ». */
 function startFpsRound() {
   if (inFps()) el('fps-exit-button').dispatch('click', {});
   el('maze-form').dispatch('submit', { preventDefault() {} });

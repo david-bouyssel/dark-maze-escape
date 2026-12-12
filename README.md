@@ -14,9 +14,12 @@ traverse toute la chaîne d'agents, de la conception au commit.
 
 ## Le jeu
 
+Parcours : écran titre (illustration du labyrinthe et du monstre, « Nouvelle partie »),
+puis écran de choix du labyrinthe, puis la partie (« Jouer »).
+
 État actuel : génération d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le
-monstre), reproductible par graine, affiché en vue de dessus (canvas 2D, palette sombre).
-Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
+monstre), reproductible par graine, affiché en vue de dessus (canvas 2D, palette sombre) sur
+l'écran de choix. Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
 murs et sol texturés, plafond à panneaux sombres, mini-carte des zones explorées et carte plein écran.
 Un monstre traque le joueur (il émet des sons synthétisés en Web Audio), et la porte
 lumineuse de la sortie permet de gagner. Un contact avec le monstre fait perdre.
@@ -38,7 +41,7 @@ Commandes en vue FPS (touches physiques : AZERTY et QWERTY) :
 | Courir | Maj (gauche ou droite) |
 | Carte plein écran (zones explorées) | M (sur AZERTY : la touche M à droite de L) |
 | Pause / reprise | P (ou le bouton « Reprendre ») |
-| Quitter la vue FPS | Échap (ou le bouton « Revenir ») |
+| Quitter la vue FPS | Échap (ou le bouton « Retour au choix de labyrinthe ») |
 
 Sur écran tactile, des boutons à l'écran reprennent ces actions : ▲ ▼ (avancer, reculer),
 ↺ ↻ (tourner), ◀ ▶ (pas de côté), « Courir », « Carte » et « Pause ». La partie se met aussi en

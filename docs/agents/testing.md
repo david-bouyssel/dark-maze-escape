@@ -20,8 +20,11 @@ DOM se vérifient manuellement (voir plus bas).
 - Dossier servi : `src`
 - Serveur : `node scripts/visual-qa-server.mjs --root src --out docs/visual-qa`
 - URL : `http://127.0.0.1:8765/`
-- Mise en route : saisir une graine fixe dans `#maze-seed` (ex. `42`), cliquer
-  `#generate-button` (vue de dessus), puis `#fps-enter-button` (vue FPS). Écran de fin :
+- Mise en route : la page s'ouvre sur l'écran titre (`#title-screen`) ; cliquer
+  `#title-new-game-button` (écran de choix du labyrinthe), saisir une graine fixe dans
+  `#maze-seed` (ex. `42`), cliquer `#generate-button` (vue de dessus), puis
+  `#fps-enter-button` (« Jouer », vue FPS). Raccourci : `?seed=42&w=8&h=8` ouvre
+  directement l'écran de choix. Écran de fin :
   `#end-screen` (HTML, à juger sur le `screenshot`).
 - Entrées (`KeyboardEvent.code`) : `KeyW`/`ArrowUp` avancer, `KeyS`/`ArrowDown` reculer,
   `KeyQ`/`ArrowLeft` et `KeyE`/`ArrowRight` tourner, `KeyA`/`KeyD` pas de côté,
@@ -133,17 +136,21 @@ DOM) se vérifient manuellement.
   cassent sur GitHub Pages (servi sous `/poc-fps-dark/`). Toujours `./` ou `../`.
 
 ## Vérification manuelle
-`npm start`, ouvrir `http://127.0.0.1:8080/` : labyrinthe affiché au chargement ;
-« Nouveau labyrinthe » change la graine et le dessin ; même graine + « Générer » deux fois
+`npm start`, ouvrir `http://127.0.0.1:8080/` : écran titre seul au chargement (titre,
+illustration du labyrinthe et du monstre avec halo rouge, « Nouvelle partie ») ;
+« Nouvelle partie » -> écran de choix du labyrinthe (labyrinthe affiché, « Jouer » et
+« Retour à l'écran titre ») ; « Retour à l'écran titre » -> écran titre ; lien partagé
+(`?seed=…`, valide ou non) -> écran de choix directement ; en 375 x 812, illustration
+entière, boutons empilés, pas de défilement horizontal ; « Nouveau labyrinthe » change la graine et le dessin ; même graine + « Générer » deux fois
 -> même dessin ; taille 65 -> message d'erreur, ancien labyrinthe conservé ;
 redimensionnement -> même labyrinthe redessiné ; console sans erreur.
 
-Vue FPS : « Explorer en 3D » -> vue FPS, formulaire masqué, aide visible ; Z/↑ avance,
+Vue FPS : « Jouer » -> vue FPS, formulaire masqué, aide visible ; Z/↑ avance,
 S/↓ recule, ←/→ et A/E tournent, Q/D pas de côté, Maj accélère (en QWERTY : W S / A D /
 Q E) ; murs infranchissables, glissement le long des murs ; les flèches ne font pas
-défiler la page ; Ctrl+R / Ctrl+L fonctionnent ; Échap et le bouton « Revenir à la vue
-de dessus » reviennent à la vue de dessus (même labyrinthe) ; réentrée à la même
-position ; « Nouveau labyrinthe » puis « Explorer en 3D » -> départ réinitialisé ;
+défiler la page ; Ctrl+R / Ctrl+L fonctionnent ; Échap et le bouton « Retour au choix
+de labyrinthe » reviennent à la vue de dessus (même labyrinthe) ; réentrée à la même
+position ; « Nouveau labyrinthe » puis « Jouer » -> départ réinitialisé ;
 Alt+Tab en marchant -> pas de touche collée et manche en pause au retour ; redimensionnement en FPS -> image nette,
 sans déformation ; fluidité correcte en 64x64 ; console sans erreur.
 
@@ -176,7 +183,7 @@ vue de dessus ; réentrée -> mini-carte, exploration conservée ; « Nouveau la
 exploration remise à zéro ; redimensionnement -> carte toujours en bas à gauche, nette ;
 fluidité correcte en 64 x 64 carte ouverte ; console sans erreur.
 
-Sol et plafond (vue FPS) : `npm start`, « Explorer en 3D » ; sol carrelé sombre et plafond
+Sol et plafond (vue FPS) : `npm start`, « Jouer » ; sol carrelé sombre et plafond
 sombre à panneaux (bordures de panneau un peu plus claires), sans trou ni décalage à la jonction avec les murs ; motif fixe dans le
 monde quand on avance ou tourne (il ne glisse pas avec la caméra) ; brouillard du sol
 raccordé à celui des murs au loin, moiré faible ; redimensionnement -> rendu net ;
@@ -188,7 +195,7 @@ seulement une fois vue ; objectif affiché sous l'aide en FPS ; entrée dans la 
 écran de fin, boucle arrêtée, mini-carte visible dessous, focus sur « Rejouer » ; Tab
 passe d'un bouton à l'autre ; « Rejouer » -> départ, même sortie, exploration vide ;
 « Nouveau labyrinthe » -> autre graine, on reste en FPS ; Échap sur l'écran de fin ->
-vue de dessus, puis « Explorer en 3D » -> manche neuve ; même graine -> même sortie ;
+vue de dessus, puis « Jouer » -> manche neuve ; même graine -> même sortie ;
 console sans erreur.
 
 Monstre (à vérifier une fois son apparence livrée, il est invisible avant) : il ne bouge
@@ -196,7 +203,7 @@ qu'en FPS, et pas pendant les 3 premières secondes ; il traque à l'approche et
 distance en courant ; le contact affiche l'écran « Attrapé ! » ; « Rejouer » redonne le
 même départ du monstre ; console sans erreur.
 
-Son « bong bong » : aucun son en vue de dessus, ni avant le premier « Explorer en 3D » ;
+Son « bong bong » : aucun son en vue de dessus, ni avant le premier « Jouer » ;
 en FPS, premier « bong bong » à la fin de la grâce (3 s), si le monstre est à portée ;
 bongs plus forts à l'approche du monstre, silence quand il est très loin ; son coupé à
 l'instant même à la sortie FPS (Échap), au changement d'onglet et sur l'écran de fin ;
@@ -215,7 +222,7 @@ Son spatialisé : au casque, monstre à gauche -> bong à gauche ; on tourne de 
 à droite ; monstre devant -> centre ; sluuurp au centre ; navigateur sans
 `StereoPannerNode` : sons au centre, console sans erreur.
 
-Tactile (vrai téléphone) : « Explorer en 3D » -> croix à gauche et actions à droite, en
+Tactile (vrai téléphone) : « Jouer » -> croix à gauche et actions à droite, en
 portrait comme en paysage, sans défilement ni zoom ; ▲ avance, ↺ ↻ tournent, plusieurs
 doigts ensemble (avancer + tourner, avancer + Courir) ; « Carte » bascule la carte ;
 lever le doigt arrête le mouvement ; pas de menu contextuel à l'appui long.

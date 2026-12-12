@@ -10,7 +10,7 @@ package.json                     # scripts npm, "type": "module", aucune dépend
 src/                             # racine servie au navigateur (et seulement elle)
   index.html                     # page, sans texte en dur (attributs data-i18n)
   styles.css                     # mise en page + variables CSS sombres
-  main.js                        # câblage DOM : formulaire -> génération -> rendu,
+  main.js                        # câblage DOM : écrans (showScreen), formulaire -> génération -> rendu,
                                  # bascule vue de dessus <-> FPS, clavier, boucle, audio,
                                  # cycle de manche (startRound/endRound, écran de fin) ;
                                  # l'état de manche est délégué à game/round.js
@@ -37,11 +37,13 @@ src/                             # racine servie au navigateur (et seulement ell
     danger.js                    # indicateur de danger (pur) : dangerLevel(pathDistance), DANGER (niveau 0..1 selon la distance de chemin)
     difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance), isDifficulty, difficultySettings
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
+    screens.js                   # écrans (pur, n'importe rien) : SCREEN (title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=, tout ou rien), buildShareUrl
   render/
     palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`)
     maze-geometry.js             # labyrinthe -> segments de murs (pur)
     canvas-renderer.js           # dessin de la vue de dessus (canvas)
+    title-renderer.js            # illustration de l'écran titre (canvas) : TITLE_ART (labyrinthe fixe), drawTitleArt(canvas, { maze, monsterImage, palette? }) ; n'importe que ./palette.js
     raycaster.js                 # raycasting DDA pur : castRays, projectColumn, fogFactor, FOG_DISTANCE, mixColor
     wall-textures.js             # textures procédurales des murs FPS (pur) : motifs RGBA, choix par tuile, mapping texel
     surface-textures.js          # textures procédurales du sol et du plafond FPS (pur) : motifs RGBA, floor casting, taille du tampon
@@ -74,7 +76,7 @@ tests/
 |---|---|---|
 | `src/maze/` | Logique pure | Aucun DOM, `window`, `Math.random`, `Date`. N'importe que `src/maze/`. Importable sous Node et navigateur. |
 | `src/game/` | Logique pure du jeu | Aucun DOM, `window`, `document`, `Math.random`, `Date`, `performance`, `requestAnimationFrame`. N'importe que `src/game/` et `src/maze/`. `loop.js` reçoit `requestFrame`/`cancelFrame` par injection, sans valeur par défaut globale. `pathfinding.js`, `exit.js` et `game-state.js` n'importent que `src/game/` et `../maze/grid.js` ; `pause.js` n'importe que `./game-state.js` ; `mouse-look.js` n'importe que `./player.js` (`normalizeAngle`) ; `monster.js` n'importe que `./pathfinding.js`, `../maze/random.js` et `../maze/grid.js` ; `share-link.js` n'importe que `../maze/maze.js` (`MAZE_LIMITS`) et `../maze/random.js` (`MAX_SEED`) et reçoit `location.search` / `location.href` de `main.js` ; `round.js` n'importe que `./player.js`, `./movement.js`, `./mouse-look.js`, `./monster.js`, `./game-state.js`, `./round-stats.js`, `./difficulty.js` et `./danger.js` (composition des appels existants, aucun BFS de plus) ; `danger.js`, `difficulty.js` et `render-quality.js` sont purs et n'importent rien (`render-quality.js` : `stepRenderQuality(state, dt)` et `columnWidthFor(state)` ; le dt vient de `createGameLoop`, `main.js` passe `columnWidth` à `drawFpsView`). Les BFS (`findExit`, monstre) ne tournent jamais à chaque image : une fois par génération, ou par arrivée du monstre sur une tuile. |
-| `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js` et `automap-renderer.js` touchent au contexte canvas. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
+| `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js`, `automap-renderer.js` et `title-renderer.js` touchent au contexte canvas. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
 | `src/audio/` | Son | `bong.js` est pur : aucun DOM, `window`, `Math.random`, `Date`, `performance`, aucune API Web Audio ; n'importe rien. `monster-cries.js` est pur au même titre et n'importe que `./bong.js` (réutilise `bongGain`). `sound-captions.js` est pur au même titre (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe que `./bong.js` et `./monster-cries.js` (sélecteurs de gain : une légende par type si gain > 0). `monster-audio.js` n'importe que `./bong.js` et `./monster-cries.js`, ne crée que des nœuds `createOscillator`, `createGain`, `createBiquadFilter` et `createStereoPanner` (ce dernier seulement s'il existe : sinon le son est joué au centre ; un échec du panner ne fait jamais abandonner le son ; jamais `createPanner`, `createBuffer` ni worklet). Le lecteur reçoit le contexte par la fabrique injectée `createContext` (création paresseuse au premier `resume()`) : jamais de `window`, `AudioContext` ou `webkitAudioContext` global, ni `fetch`, `decodeAudioData`, élément `<audio>`, `MediaStream` ou micro. Ses méthodes ne lèvent jamais. N'importe jamais `src/game/` : l'événement est lu par sa forme `{ type, pathDistance }` (`'turn'` recopié dans `TURN_EVENT_TYPE`, `'spot'` dans `SPOT_EVENT_TYPE`). Un seul `AudioContext` dans l'application : le cri et le sluuurp passent par le même lecteur. Aucun fichier son. `spatial.js` est pur (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe rien : il calcule le panoramique (`stereoPan`, `relativeLateral`) à partir de la position du joueur et du monstre ; `main.js` l'importe et passe un nombre `pan` au lecteur (qui n'importe pas `spatial.js`). |
 | `src/game/touch-input.js` | Suivi des doigts (pur) | Aucun DOM, `window`, `document`, `performance`, `Date` ; n'importe que `./input.js`. Seul `main.js` lit les `PointerEvent` et passe par `touchActionFor` (liste blanche). |
 | `src/i18n/` | Ressources texte | Pur. `applyTranslations(root)` ne touche qu'au `root` reçu. |
@@ -253,6 +255,19 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    `buildShareUrl(location.href, …)` ; `d` est omis pour le niveau par défaut. « Copier le
    lien » : `navigator.clipboard.writeText` seulement si `isSecureContext`, sinon ou en cas
    d'échec, sélection du champ et `share.copyManual`. `#share-panel` est masqué en FPS.
+2 bis. Écrans (`game/screens.js`, `currentScreen` dans `main.js`) : écran initial TITLE
+   (`#title-screen`, illustration `drawTitleArt` du labyrinthe fixe `TITLE_ART`, redessinée
+   au `resize` tant que l'écran est visible), ou SETUP si l'URL contient un lien de partage
+   (valide ou non, pour que `errors.sharedLink` soit visible). `showScreen(next)` applique
+   `navigate(currentScreen, next)` (transition refusée -> rien), masque les sections
+   (`#title-screen`, `#scores-screen`, `#rules-screen` ; `#game-screen` visible pour SETUP,
+   PLAY, REPLAY) et place le focus (TITLE -> « Nouvelle partie », SETUP -> « Jouer »).
+   « Nouvelle partie » -> SETUP (aucune régénération), « Retour à l'écran titre »
+   (`#setup-back-button`) -> TITLE (manche conservée). `viewMode === 'fps'` si et seulement
+   si `currentScreen === PLAY` : `enterFps()` / `exitFps()` posent PLAY / SETUP eux-mêmes,
+   leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. Les boutons
+   `#title-scores-button` et `#title-rules-button` restent `hidden` tant que leurs écrans
+   (T6, T7) n'existent pas.
 3. Clic « Générer » / « Nouveau labyrinthe » : `main.js` valide les champs (entiers,
    `MAZE_LIMITS`, `MAX_SEED`) ; si invalide, affiche un texte de ressource dans la zone
    `role="alert"` et conserve le labyrinthe précédent.
@@ -265,7 +280,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    `errors.generic`, labyrinthe précédent conservé), remet `round` à `null` (départ
    réinitialisé) et masque l'écran de fin. La vue de
    dessus reçoit `drawMaze(canvas, maze, { exit: currentExit })`.
-7. « Explorer en 3D » : `startRound()` si `round` est `null` ou si la partie est finie
+7. « Jouer » (`#fps-enter-button`) : `startRound()` si `round` est `null` ou si la partie est finie
    (une partie finie n'est jamais reprise telle quelle ; échec de `createRound` ->
    `errors.round`, on reste en vue de dessus), `viewMode = 'fps'`, formulaire et
    bouton d'entrée masqués (`hidden`), bouton de sortie, aide et objectif (`#fps-goal`)

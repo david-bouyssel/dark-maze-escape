@@ -61,6 +61,68 @@ body {
   gap: 16px;
 }
 
+/* Game screen (setup + FPS): transparent wrapper, its children keep the .app flex layout. */
+.screen-game {
+  display: contents;
+}
+
+/* Title screen: title, illustration (16:9, full width) and stacked buttons, centred. */
+.screen-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.title-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3.4rem);
+  color: var(--color-text);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 18px rgba(138, 47, 63, 0.7);
+}
+
+.title-art {
+  width: 100%;
+  min-width: 0;
+}
+
+.title-art canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+
+.title-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.title-buttons .button {
+  min-width: 12rem;
+  padding: 12px 24px;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 600px) {
+  .title-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .title-buttons .button {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 .app-header {
   text-align: center;
 }

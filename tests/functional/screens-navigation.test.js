@@ -1,0 +1,265 @@
+// Plan docs/design/refonte-interface.md (T5), §4 et §6 « Fonctionnels » : vrai src/main.js sous
+// un DOM factice construit d'après src/index.html (identifiants et attribut hidden réels).
+// Parcours écran titre -> choix du labyrinthe -> jeu -> choix -> titre, et arrivée par lien.
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { fr } from '../../src/i18n/fr.js';
+
+const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
+const TAGS = [...html.matchAll(/<[^>]*\sid="([^"]+)"[^>]*>/g)]
+  .map((m) => ({ id: m[1], hidden: /\shidden[\s>]/.test(m[0]) }));
+const ELEMENT_IDS = TAGS.map((tag) => tag.id);
+const HIDDEN_AT_LOAD = new Set(TAGS.filter((tag) => tag.hidden).map((tag) => tag.id));
+
+const GLOBALS = ['window', 'document', 'requestAnimationFrame', 'cancelAnimationFrame', 'Element',
+  'location', 'navigator', 'crypto'];
+const saved = {};
+let instance = 0;
+
+/** Contexte 2D factice ; `log` (facultatif) compte les appels de méthode. */
+function fake2d(log) {
+  const gradient = { addColorStop() {} };
+  return new Proxy({}, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => gradient;
+      if (prop === 'getImageData' || prop === 'createImageData') {
+        return (...a) => ({ width: a[2] ?? a[0], height: a[3] ?? a[1], data: new Uint8ClampedArray(4) });
+      }
+      return () => { if (log) log.count += 1; };
+    },
+    set(target, prop, value) {
+      target[prop] = value;
+      return true;
+    },
+  });
+}
+
+function makeHost() {
+  const listeners = new Map();
+  return {
+    listeners,
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) ?? [];
+      const i = list.indexOf(fn);
+      if (i >= 0) list.splice(i, 1);
+    },
+    dispatch(type, ev = {}) { for (const fn of [...(listeners.get(type) ?? [])]) fn(ev); },
+  };
+}
+
+function makeClassList() {
+  const set = new Set();
+  return {
+    add: (c) => set.add(c), remove: (c) => set.delete(c), has: (c) => set.has(c),
+    contains: (c) => set.has(c), toggle: (c, on) => (on ?? !set.has(c) ? set.add(c) : set.delete(c)),
+  };
+}
+
+/** Charge une instance neuve de main.js avec la requête donnée. */
+async function loadMain(search = '') {
+  const fakeDocument = {
+    ...makeHost(), title: '', hidden: false, activeElement: null, pointerLockElement: null,
+    querySelectorAll: () => [],
+    body: { classList: makeClassList() },
+    exitPointerLock() {},
+  };
+  const titleDraws = { count: 0 };
+  function makeElement(id) {
+    const attrs = new Map();
+    const node = {
+      ...makeHost(), id, hidden: HIDDEN_AT_LOAD.has(id), value: '', textContent: '', style: {},
+      dataset: {},
+      replaceChildren(...nodes) { this.children = nodes; },
+      width: 300, height: 150, clientWidth: 640, clientHeight: 360,
+      parentElement: { clientWidth: 640, clientHeight: 360 },
+      classList: makeClassList(),
+      setAttribute(n, v) { attrs.set(n, String(v)); },
+      getAttribute(n) { return attrs.has(n) ? attrs.get(n) : null; },
+      removeAttribute(n) { attrs.delete(n); },
+      focus() { fakeDocument.activeElement = node; }, blur() {}, select() {},
+      requestPointerLock() {},
+      getContext() { return fake2d(id === 'title-canvas' ? titleDraws : null); },
+    };
+    return node;
+  }
+  const elements = new Map(ELEMENT_IDS.map((id) => [id, makeElement(id)]));
+  if (elements.has('maze-difficulty')) elements.get('maze-difficulty').value = 'normal';
+  fakeDocument.getElementById = (id) => elements.get(id) ?? null;
+  fakeDocument.createElement = (tag) => ({
+    tagName: tag, textContent: '', className: '', width: 0, height: 0, style: {},
+    getContext: () => fake2d(null),
+  });
+
+  const fakeWindow = makeHost();
+  fakeWindow.isSecureContext = false;
+  let nextFrame = 1;
+  const frames = new Map();
+  globalThis.window = fakeWindow;
+  globalThis.document = fakeDocument;
+  globalThis.Element = class FakeElement {};
+  globalThis.requestAnimationFrame = (cb) => { const id = nextFrame++; frames.set(id, cb); return id; };
+  globalThis.cancelAnimationFrame = (id) => { frames.delete(id); };
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true, writable: true,
+    value: { href: `http://127.0.0.1:8080/poc-fps-dark/${search}`, search, hash: '',
+      origin: 'http://127.0.0.1:8080', pathname: '/poc-fps-dark/' },
+  });
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true, get: () => ({ userAgent: 'test' }),
+  });
+  Object.defineProperty(globalThis, 'crypto', {
+    configurable: true, writable: true,
+    value: { getRandomValues(buffer) { buffer.fill(4242); return buffer; } },
+  });
+  await import(`../../src/main.js?screens-navigation=${++instance}`);
+
+  const el = (id) => elements.get(id);
+  return {
+    el,
+    frames,
+    window: fakeWindow,
+    titleDraws,
+    click: (id) => el(id).dispatch('click'),
+    focused: () => fakeDocument.activeElement?.id ?? null,
+    /** keydown sur window ; rend true si preventDefault a été appelé. */
+    key(code) {
+      let prevented = false;
+      fakeWindow.dispatch('keydown', { code, key: code, repeat: false, preventDefault() { prevented = true; } });
+      fakeWindow.dispatch('keyup', { code, key: code, repeat: false, preventDefault() {} });
+      return prevented;
+    },
+    /** Écran visible : 'title', 'game', 'scores', 'rules' (plusieurs = erreur). */
+    visible() {
+      return ['title-screen', 'game-screen', 'scores-screen', 'rules-screen']
+        .filter((id) => !el(id).hidden).map((id) => id.replace('-screen', ''));
+    },
+    /** true si la vue FPS est active (formulaire masqué, sortie visible). */
+    inFps: () => el('maze-form').hidden && !el('fps-exit-button').hidden,
+  };
+}
+
+describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
+  before(() => {
+    for (const n of GLOBALS) saved[n] = Object.getOwnPropertyDescriptor(globalThis, n);
+  });
+  after(() => {
+    for (const n of GLOBALS) {
+      if (saved[n]) Object.defineProperty(globalThis, n, saved[n]); else delete globalThis[n];
+    }
+  });
+
+  test('chargement sans requête : écran titre seul, jeu masqué, illustration dessinée', async () => {
+    const app = await loadMain('');
+    assert.deepEqual(app.visible(), ['title']);
+    assert.equal(app.el('game-screen').hidden, true);
+    assert.equal(app.el('title-new-game-button').hidden, false);
+    assert.ok(app.titleDraws.count > 0, 'illustration non dessinée au chargement');
+    assert.equal(app.el('maze-error').textContent, '');
+  });
+
+  test('boutons Scores et Règles masqués tant que T6 / T7 ne sont pas livrés', async () => {
+    const app = await loadMain('');
+    assert.equal(app.el('title-scores-button').hidden, true);
+    assert.equal(app.el('title-rules-button').hidden, true);
+  });
+
+  test('« Nouvelle partie » -> choix du labyrinthe, focus sur « Jouer », labyrinthe déjà généré', async () => {
+    const app = await loadMain('');
+    const info = app.el('maze-info').textContent;
+    const seed = app.el('maze-seed').value;
+    assert.notEqual(info, '', 'labyrinthe généré dès le chargement');
+    app.click('title-new-game-button');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.focused(), 'fps-enter-button');
+    assert.equal(app.el('maze-form').hidden, false);
+    assert.equal(app.el('setup-back-button').hidden, false);
+    assert.equal(app.el('maze-info').textContent, info, 'aucune régénération');
+    assert.equal(app.el('maze-seed').value, seed);
+  });
+
+  test('« Jouer » -> FPS ; Échap -> choix ; « Retour au choix » -> choix', async () => {
+    const app = await loadMain('');
+    app.click('title-new-game-button');
+    app.click('fps-enter-button');
+    assert.ok(app.inFps(), 'FPS non atteinte');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.el('setup-back-button').hidden, true, 'retour titre masqué en jeu');
+    app.key('Escape');
+    assert.equal(app.inFps(), false);
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.el('maze-form').hidden, false);
+    assert.equal(app.el('setup-back-button').hidden, false);
+
+    app.click('fps-enter-button');
+    assert.ok(app.inFps());
+    app.click('fps-exit-button');
+    assert.equal(app.inFps(), false);
+    assert.deepEqual(app.visible(), ['game']);
+  });
+
+  test('« Retour à l’écran titre » -> titre, focus sur « Nouvelle partie », illustration redessinée', async () => {
+    const app = await loadMain('');
+    app.click('title-new-game-button');
+    const info = app.el('maze-info').textContent;
+    app.titleDraws.count = 0;
+    app.click('setup-back-button');
+    assert.deepEqual(app.visible(), ['title']);
+    assert.equal(app.focused(), 'title-new-game-button');
+    assert.ok(app.titleDraws.count > 0);
+    // Retour au choix : même labyrinthe.
+    app.click('title-new-game-button');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.el('maze-info').textContent, info);
+  });
+
+  test('Échap sur le choix du labyrinthe : pas de retour au titre (double Échap en jeu)', async () => {
+    const app = await loadMain('');
+    app.click('title-new-game-button');
+    app.click('fps-enter-button');
+    app.key('Escape');
+    app.key('Escape');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.inFps(), false);
+  });
+
+  test('Échap sur l’écran titre : rien ne change, pas de preventDefault', async () => {
+    const app = await loadMain('');
+    assert.equal(app.key('Escape'), false);
+    assert.deepEqual(app.visible(), ['title']);
+  });
+
+  test('redimensionnement sur l’écran titre : illustration redessinée', async () => {
+    const app = await loadMain('');
+    app.titleDraws.count = 0;
+    app.window.dispatch('resize');
+    for (const [id, cb] of [...app.frames]) {
+      app.frames.delete(id);
+      cb(0);
+    }
+    assert.ok(app.titleDraws.count > 0, 'illustration non redessinée au resize');
+  });
+
+  test('lien valide ?seed=42&w=8&h=8 : choix du labyrinthe directement, sans message', async () => {
+    const app = await loadMain('?seed=42&w=8&h=8');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.el('maze-seed').value, '42');
+    assert.equal(app.el('maze-error').textContent, '');
+    assert.equal(app.inFps(), false, 'pas d’entrée automatique en FPS');
+    app.click('setup-back-button');
+    assert.deepEqual(app.visible(), ['title']);
+  });
+
+  test('lien invalide : choix du labyrinthe directement, message errors.sharedLink visible', async () => {
+    const app = await loadMain('?seed=abc&w=8&h=8');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
+    assert.equal(app.el('maze-error').hidden, false);
+  });
+});

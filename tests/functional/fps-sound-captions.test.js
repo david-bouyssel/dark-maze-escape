@@ -128,7 +128,7 @@ function captionTexts() {
 const captionsVisible = () => captionTexts().length > 0;
 const alertShown = () => captionTexts().some((text) => text.startsWith(ALERT_LABEL));
 
-/** Manche neuve : sortie si besoin, « Générer » puis « Explorer en 3D ». */
+/** Manche neuve : sortie si besoin, « Générer » puis « Jouer ». */
 function startFpsRound() {
   if (inFps()) el('fps-exit-button').dispatch('click', {});
   el('maze-form').dispatch('submit', { preventDefault() {} });

@@ -9,6 +9,22 @@
   </head>
   <body>
     <main class="app">
+      <section id="title-screen" class="screen screen-title">
+        <header class="title-header">
+          <h1 data-i18n="app.title"></h1>
+          <p class="subtitle" data-i18n="title.tagline"></p>
+        </header>
+        <div class="title-art">
+          <canvas id="title-canvas" role="img" data-i18n-aria-label="title.artLabel"></canvas>
+        </div>
+        <div class="title-buttons">
+          <button id="title-new-game-button" type="button" class="button button-primary" data-i18n="title.newGame"></button>
+          <button id="title-scores-button" type="button" class="button button-secondary" data-i18n="title.scores" hidden></button>
+          <button id="title-rules-button" type="button" class="button button-secondary" data-i18n="title.rules" hidden></button>
+        </div>
+      </section>
+
+      <section id="game-screen" class="screen screen-game" hidden>
       <header class="app-header">
         <h1 data-i18n="app.title"></h1>
         <p class="subtitle" data-i18n="app.subtitle"></p>
@@ -55,6 +71,7 @@
 
       <div class="view-controls">
         <button id="fps-enter-button" type="button" class="button button-primary" data-i18n="fps.enter"></button>
+        <button id="setup-back-button" type="button" class="button button-secondary" data-i18n="setup.back"></button>
         <button id="fps-exit-button" type="button" class="button button-secondary" data-i18n="fps.exit" hidden></button>
         <button id="sound-toggle-button" type="button" class="button button-secondary" aria-pressed="false" data-i18n="sound.mute" hidden></button>
         <button id="always-run-button" type="button" class="button button-secondary" aria-pressed="false" data-i18n="run.alwaysOff" hidden></button>
@@ -103,6 +120,10 @@
         <button type="button" class="touch-button" data-action="pause" data-i18n="touch.pause" data-i18n-aria-label="touch.pauseLabel"></button>
       </div>
       </div>
+      </section>
+
+      <section id="scores-screen" class="screen" hidden></section>
+      <section id="rules-screen" class="screen" hidden></section>
     </main>
   </body>
 </html>

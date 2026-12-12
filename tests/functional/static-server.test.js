@@ -369,3 +369,28 @@ test('partage : la requête est ignorée par le serveur (GET /?seed=42&w=10&h=8 
   assert.equal(res.status, 200);
   assert.equal(await res.text(), a);
 });
+
+// --- Refonte de l'interface (plan docs/design/refonte-interface.md, §4.1 et §6) ---
+
+test('écrans : / contient les sections et boutons de navigation', async () => {
+  const body = await (await fetch(`${base}/`)).text();
+  for (const id of ['title-screen', 'title-canvas', 'title-new-game-button', 'title-scores-button',
+    'title-rules-button', 'setup-back-button', 'game-screen', 'scores-screen', 'rules-screen']) {
+    assert.match(body, new RegExp(`id=["']${id}["']`), id);
+  }
+  // Les écrans existants restent dans #game-screen : fps-enter-button après son ouverture.
+  assert.ok(body.indexOf('id="game-screen"') < body.indexOf('id="fps-enter-button"'));
+  assert.ok(body.indexOf('id="game-screen"') < body.indexOf('id="maze-canvas"'));
+  assert.ok(body.indexOf('id="title-screen"') < body.indexOf('id="title-canvas"'));
+});
+
+test('écrans : GET /game/screens.js et /render/title-renderer.js -> 200 text/javascript', async () => {
+  for (const [path, symbols] of [['/game/screens.js', ['SCREEN', 'SCREEN_TRANSITIONS', 'navigate', 'canNavigate', 'isScreen']],
+    ['/render/title-renderer.js', ['drawTitleArt', 'TITLE_ART']]]) {
+    const res = await fetch(`${base}${path}`);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('content-type'), /^text\/javascript; charset=utf-8/);
+    const body = await res.text();
+    for (const symbol of symbols) assert.ok(body.includes(symbol), `${path} ${symbol}`);
+  }
+});

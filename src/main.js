@@ -27,7 +27,9 @@ import { MONSTER_EVENT, monsterSprite } from './game/monster.js';
 import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './game/difficulty.js';
 import { buildShareUrl, parseNonNegativeInteger, parseShareParams, SHARE_STATUS } from './game/share-link.js';
 import { exploredRatio, formatDistance, formatDuration } from './game/round-stats.js';
+import { SCREEN, navigate } from './game/screens.js';
 import { drawMaze } from './render/canvas-renderer.js';
+import { TITLE_ART, drawTitleArt } from './render/title-renderer.js';
 import { drawFpsView } from './render/fps-renderer.js';
 import {
   AUTOMAP_MODE,
@@ -93,6 +95,13 @@ const sharePanel = document.getElementById('share-panel');
 const shareLinkInput = document.getElementById('share-link');
 const shareCopyButton = document.getElementById('share-copy-button');
 const shareStatus = document.getElementById('share-status');
+const titleScreen = document.getElementById('title-screen');
+const titleCanvas = document.getElementById('title-canvas');
+const titleNewGameButton = document.getElementById('title-new-game-button');
+const gameScreen = document.getElementById('game-screen');
+const scoresScreen = document.getElementById('scores-screen');
+const rulesScreen = document.getElementById('rules-screen');
+const setupBackButton = document.getElementById('setup-back-button');
 
 const VIEW_TOP = 'top';
 const VIEW_FPS = 'fps';
@@ -112,6 +121,10 @@ let round = null;
 let monsterImages = new Map();
 /** @type {'top' | 'fps'} */
 let viewMode = VIEW_TOP;
+/** Écran affiché (valeur de SCREEN) ; viewMode === VIEW_FPS si et seulement si PLAY. */
+let currentScreen = SCREEN.TITLE;
+/** Labyrinthe fixe de l'illustration de l'écran titre (TITLE_ART) ; null avant le premier dessin ou si sa génération a échoué. */
+let titleMaze = null;
 /** Masque des tuiles explorées du labyrinthe courant (mutable) ; null avant génération. */
 let explored = null;
 /** Mode d'affichage de la carte en FPS. */
@@ -145,7 +158,7 @@ function createAudioContext() {
   return AudioContextClass ? new AudioContextClass() : null;
 }
 
-/** Lecteur des bongs du monstre ; contexte audio créé au premier « Explorer en 3D ». */
+/** Lecteur des bongs du monstre ; contexte audio créé au premier « Jouer ». */
 const monsterAudio = createMonsterAudio({ createContext: createAudioContext });
 
 const gameLoop = createGameLoop({
@@ -305,6 +318,7 @@ function resetFormDefaults() {
 /**
  * Génération initiale : labyrinthe du lien partagé (?seed=&w=&h=&d=) s'il est valide,
  * labyrinthe aléatoire sinon. Lien invalide : message fixe, jamais la valeur reçue.
+ * @returns {boolean} true si l'URL contient un lien de partage (valide ou invalide)
  */
 function generateInitialMaze() {
   let shared;
@@ -317,7 +331,7 @@ function generateInitialMaze() {
   }
   if (shared.status === SHARE_STATUS.ABSENT) {
     generateFromForm({ forceRandomSeed: true });
-    return;
+    return false;
   }
   if (shared.status === SHARE_STATUS.VALID) {
     widthInput.value = String(shared.width ?? DEFAULT_SIZE);
@@ -327,13 +341,14 @@ function generateInitialMaze() {
       difficultySelect.value = shared.difficulty;
     }
     if (generateFromForm({ forceRandomSeed: false })) {
-      return;
+      return true;
     }
   }
   resetFormDefaults();
   difficultySelect.value = DEFAULT_DIFFICULTY;
   generateFromForm({ forceRandomSeed: true });
   showError('errors.sharedLink');
+  return true;
 }
 
 /**
@@ -389,6 +404,58 @@ function render() {
     // Round over or paused: keep the last frame (and the map) visible under the overlay.
     drawFpsFrame();
   }
+}
+
+/**
+ * Dessine l'illustration de l'écran titre (labyrinthe fixe TITLE_ART + mâchoire ouverte du
+ * monstre). Labyrinthe impossible à générer : rien n'est dessiné, sans erreur.
+ */
+function renderTitleArt() {
+  if (titleMaze === null) {
+    try {
+      titleMaze = generateMaze({ width: TITLE_ART.width, height: TITLE_ART.height, seed: TITLE_ART.seed });
+    } catch {
+      return;
+    }
+  }
+  drawTitleArt(titleCanvas, {
+    maze: titleMaze,
+    monsterImage: monsterImages.get(MONSTER_FRAME_KINDS[2]),
+  });
+}
+
+/**
+ * Affiche un écran sans contrôle de transition : sections visibles, dessin, focus.
+ * PLAY et REPLAY gèrent leur focus eux-mêmes (enterFps, T4).
+ * @param {string} screen valeur de SCREEN
+ * @param {{ focus: boolean }} options focus : déplacer le focus vers le bouton de l'écran
+ */
+function applyScreen(screen, { focus }) {
+  currentScreen = screen;
+  titleScreen.hidden = screen !== SCREEN.TITLE;
+  scoresScreen.hidden = screen !== SCREEN.SCORES;
+  rulesScreen.hidden = screen !== SCREEN.RULES;
+  gameScreen.hidden = screen !== SCREEN.SETUP && screen !== SCREEN.PLAY && screen !== SCREEN.REPLAY;
+  if (screen === SCREEN.TITLE) {
+    renderTitleArt();
+    if (focus) titleNewGameButton.focus();
+  } else if (screen === SCREEN.SETUP) {
+    // The game screen was hidden: its canvas is sized again now that it is visible.
+    render();
+    if (focus) fpsEnterButton.focus();
+  }
+}
+
+/**
+ * Passe à l'écran demandé si la transition est autorisée (SCREEN_TRANSITIONS), sinon rien.
+ * @param {string} next valeur de SCREEN
+ */
+function showScreen(next) {
+  const screen = navigate(currentScreen, next);
+  if (screen === currentScreen) {
+    return;
+  }
+  applyScreen(screen, { focus: true });
 }
 
 function hideEndScreen() {
@@ -510,7 +577,7 @@ function generateFromForm({ forceRandomSeed }) {
 
 /**
  * Changement de niveau en vue de dessus : la manche en cours est abandonnée (comme après
- * « Générer »), le labyrinthe, la graine et la sortie restent. Le prochain « Explorer en 3D »
+ * « Générer »), le labyrinthe, la graine et la sortie restent. Le prochain « Jouer »
  * démarre une manche neuve au nouveau niveau. Un changement forgé en FPS est ignoré.
  */
 function onDifficultyChange() {
@@ -527,7 +594,11 @@ function onResize() {
   }
   resizeFrame = requestAnimationFrame(() => {
     resizeFrame = 0;
-    render();
+    if (currentScreen === SCREEN.TITLE) {
+      renderTitleArt();
+    } else {
+      render();
+    }
   });
 }
 
@@ -666,11 +737,15 @@ function enterFps() {
     return;
   }
   viewMode = VIEW_FPS;
+  // Guard on viewMode only, not on the screen: PLAY is set directly so that the screen
+  // always follows the view (viewMode === VIEW_FPS if and only if PLAY).
+  applyScreen(SCREEN.PLAY, { focus: false });
   renderQuality = createRenderQuality();
   mapMode = AUTOMAP_MODE.MINI;
   form.hidden = true;
   sharePanel.hidden = true;
   fpsEnterButton.hidden = true;
+  setupBackButton.hidden = true;
   fpsExitButton.hidden = false;
   soundToggleButton.hidden = false;
   alwaysRunButton.hidden = false;
@@ -703,6 +778,7 @@ function exitFps() {
   form.hidden = false;
   sharePanel.hidden = shareLinkInput.value === '';
   fpsEnterButton.hidden = false;
+  setupBackButton.hidden = false;
   fpsExitButton.hidden = true;
   soundToggleButton.hidden = true;
   alwaysRunButton.hidden = true;
@@ -716,8 +792,8 @@ function exitFps() {
   clearRoundStatus();
   clearCaptions();
   canvas.setAttribute('aria-label', t('canvas.label'));
-  render();
-  fpsEnterButton.focus();
+  // Redraws the top view and focuses « Jouer ».
+  applyScreen(SCREEN.SETUP, { focus: true });
 }
 
 /**
@@ -1008,6 +1084,8 @@ function init() {
   shareCopyButton.addEventListener('click', copyShareLink);
   window.addEventListener('resize', onResize);
 
+  titleNewGameButton.addEventListener('click', () => showScreen(SCREEN.SETUP));
+  setupBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
   fpsEnterButton.addEventListener('click', enterFps);
   fpsExitButton.addEventListener('click', exitFps);
   soundToggleButton.addEventListener('click', toggleSound);
@@ -1045,7 +1123,9 @@ function init() {
     }
   });
 
-  generateInitialMaze();
+  // Shared link (valid or not): straight to the maze choice, so that its error is visible.
+  const fromSharedLink = generateInitialMaze();
+  applyScreen(fromSharedLink ? SCREEN.SETUP : SCREEN.TITLE, { focus: false });
 }
 
 init();

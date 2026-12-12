@@ -51,6 +51,8 @@ const ELEMENT_IDS = [
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
+  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
+  'setup-back-button',
 ];
 const HIDDEN_AT_LOAD = new Set(['sound-captions',
   'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
@@ -236,6 +238,8 @@ describe('main.js : partage par URL (DOM factice)', () => {
     const sharedDrawing = redraw(shared);
 
     const viaForm = await loadMain({ randoms: [999] });
+    // Sans lien, l’application démarre sur l’écran titre : « Nouvelle partie » mène au choix.
+    viaForm.el('title-new-game-button').dispatch('click');
     submitForm(viaForm, { width: '10', height: '8', seed: '42', difficulty: 'easy' });
     assert.equal(viaForm.el('maze-error').textContent, '');
     assert.equal(viaForm.el('maze-info').textContent, shared.el('maze-info').textContent);

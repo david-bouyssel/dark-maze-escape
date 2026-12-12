@@ -84,8 +84,8 @@ test('index.html : aucun texte alphabétique visible en dur', () => {
 // --- Vue FPS (plan docs/design/vue-fps.md §5) ---
 
 const EXPECTED_FPS = {
-  'fps.enter': 'Explorer en 3D',
-  'fps.exit': 'Revenir à la vue de dessus',
+  'fps.enter': 'Jouer',
+  'fps.exit': 'Retour au choix de labyrinthe',
   'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : R — Carte : M — Pause : P — Son : X — Quitter : Échap',
   'canvas.labelFps': 'Vue à la première personne dans le labyrinthe',
   'canvas.labelFpsMap': 'Carte des zones explorées du labyrinthe',
@@ -385,4 +385,45 @@ test('toujours courir : index.html référence always-run-button avec une clé r
   assert.ok(tag, 'élément always-run-button absent');
   const key = tag[0].match(/data-i18n=["']([^"']+)["']/)?.[1];
   assert.ok(key && typeof fr[key] === 'string', `clé inconnue : ${key}`);
+});
+
+// --- Refonte de l'interface (plan docs/design/refonte-interface.md, §5) ---
+
+const EXPECTED_SCREENS = {
+  'title.newGame': 'Nouvelle partie',
+  'title.scores': 'Meilleurs scores',
+  'title.rules': 'Règles du jeu',
+  'title.artLabel': 'Un labyrinthe plongé dans le noir, où rôde le monstre',
+  'title.tagline': 'Trouve la sortie. Ne te fais pas attraper.',
+  'setup.back': 'Retour à l’écran titre',
+  'fps.enter': 'Jouer',
+  'fps.exit': 'Retour au choix de labyrinthe',
+};
+
+test('écrans : clés title.* et setup.back avec les textes du plan', () => {
+  for (const [key, text] of Object.entries(EXPECTED_SCREENS)) {
+    assert.equal(fr[key], text, key);
+    assert.equal(t(key), text, `t(${key})`);
+  }
+});
+
+test('écrans : anciens libellés « Explorer en 3D » / « Revenir à la vue de dessus » retirés', () => {
+  for (const value of Object.values(fr)) {
+    assert.doesNotMatch(value, /Explorer en 3D|Revenir à la vue de dessus/);
+  }
+});
+
+test('écrans : index.html référence les nouvelles clés via data-i18n', () => {
+  const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
+  for (const [id, key] of [['title-new-game-button', 'title.newGame'], ['title-scores-button', 'title.scores'],
+    ['title-rules-button', 'title.rules'], ['setup-back-button', 'setup.back']]) {
+    const tag = html.match(new RegExp(`<[^>]*\\sid="${id}"[^>]*>`));
+    assert.ok(tag, id);
+    assert.match(tag[0], new RegExp(`data-i18n="${key.replace('.', '\\.')}"`), id);
+  }
+  const canvasTag = html.match(/<canvas[^>]*\sid="title-canvas"[^>]*>/);
+  assert.ok(canvasTag, 'title-canvas');
+  assert.match(canvasTag[0], /role="img"/);
+  assert.match(canvasTag[0], /data-i18n-aria-label="title\.artLabel"/);
+  assert.ok(html.includes('data-i18n="title.tagline"'), 'title.tagline non référencée');
 });

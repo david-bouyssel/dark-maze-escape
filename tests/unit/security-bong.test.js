@@ -829,6 +829,8 @@ const ELEMENT_IDS = [
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
+  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
+  'setup-back-button',
 ];
 const HIDDEN_AT_LOAD = new Set([ 'sound-captions',
   'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
@@ -973,11 +975,11 @@ describe('sécurité : câblage audio de src/main.js (DOM factice)', () => {
     setHidden(false);
     fakeWindow.dispatch('blur', {});
     escape();
-    assert.equal(contexts.length, 0, 'aucun contexte avant « Explorer en 3D »');
+    assert.equal(contexts.length, 0, 'aucun contexte avant « Jouer »');
     assert.equal(el('maze-error').textContent, '');
   });
 
-  test('« Explorer en 3D » : un seul contexte créé dans le geste, sans argument, repris', () => {
+  test('« Jouer » : un seul contexte créé dans le geste, sans argument, repris', () => {
     el('fps-enter-button').dispatch('click', {});
     assert.equal(contexts.length, 1);
     assert.deepEqual(contexts[0].args, [], 'aucune option (latencyHint, sinkId...) transmise');
