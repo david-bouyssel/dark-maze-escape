@@ -32,6 +32,10 @@
   `preventDefault()` (pas de touche « collée »).
 - **Attribut `hidden`** : la règle CSS `[hidden] { display: none !important; }` garantit
   qu'un élément masqué le reste malgré le `display` de sa classe.
+- **Stockage** : aucun, hormis le cookie des meilleurs scores, lu et écrit par le seul
+  `src/storage/score-store.js` (`document` et `location` injectés). La valeur lue est
+  validée strictement (`parseScoreTable`), jamais décodée ni évaluée. `localStorage`,
+  `sessionStorage`, `indexedDB` et `caches` sont interdits.
 - **Sécurité UI** : valeurs dynamiques insérées via `textContent` uniquement, jamais
   `innerHTML`.
 - **Compatibilité** : n'utiliser que des API disponibles en Node 20 (pas

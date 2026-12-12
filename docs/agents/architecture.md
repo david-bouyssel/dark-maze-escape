@@ -18,6 +18,8 @@ src/                             # racine servie au navigateur (et seulement ell
   i18n/
     fr.js                        # ressources texte françaises (export nommé `fr`)
     i18n.js                      # t(key, params) + applyTranslations(root)
+  storage/
+    score-store.js               # SCORE_COOKIE, createScoreStore({ document, location }) : load() / save(table), seul accès au cookie, ne lève jamais
   maze/
     random.js                    # PRNG déterministe mulberry32
     maze.js                      # génération, accès aux murs, constantes
@@ -39,6 +41,7 @@ src/                             # racine servie au navigateur (et seulement ell
     difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance), isDifficulty, difficultySettings
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
     replay.js                    # replay de la partie gagnée (pur, n'importe rien) : REPLAY, createReplayRecording, recordReplaySample, finishReplay, replaySampleAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
+    score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v1, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
     screens.js                   # écrans (pur, n'importe rien) : SCREEN (title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=, tout ou rien), buildShareUrl
   render/
@@ -84,17 +87,26 @@ tests/
 | `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js`, `automap-renderer.js`, `title-renderer.js` et `victory-renderer.js` touchent au contexte canvas. `victory-animation.js` reste pur et n'importe que `../maze/random.js`. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
 | `src/audio/` | Son | `bong.js` est pur : aucun DOM, `window`, `Math.random`, `Date`, `performance`, aucune API Web Audio ; n'importe rien. `monster-cries.js` est pur au même titre et n'importe que `./bong.js` (réutilise `bongGain`). `sound-captions.js` est pur au même titre (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe que `./bong.js` et `./monster-cries.js` (sélecteurs de gain : une légende par type si gain > 0). `victory-music.js` est pur au même titre (aucune API Web Audio ni DOM) et n'importe au plus `./monster-cries.js`. `monster-audio.js` n'importe que `./bong.js`, `./monster-cries.js` et `./victory-music.js`, ne crée que des nœuds `createOscillator`, `createGain`, `createBiquadFilter` et `createStereoPanner` (ce dernier seulement s'il existe : sinon le son est joué au centre ; un échec du panner ne fait jamais abandonner le son ; jamais `createPanner`, `createBuffer` ni worklet). Le lecteur reçoit le contexte par la fabrique injectée `createContext` (création paresseuse au premier `resume()`) : jamais de `window`, `AudioContext` ou `webkitAudioContext` global, ni `fetch`, `decodeAudioData`, élément `<audio>`, `MediaStream` ou micro. Ses méthodes ne lèvent jamais. N'importe jamais `src/game/` : l'événement est lu par sa forme `{ type, pathDistance }` (`'turn'` recopié dans `TURN_EVENT_TYPE`, `'spot'` dans `SPOT_EVENT_TYPE`). Un seul `AudioContext` dans l'application : le cri, le sluuurp et la fanfare de victoire passent par le même lecteur. Aucun fichier son. `spatial.js` est pur (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe rien : il calcule le panoramique (`stereoPan`, `relativeLateral`) à partir de la position du joueur et du monstre ; `main.js` l'importe et passe un nombre `pan` au lecteur (qui n'importe pas `spatial.js`). |
 | `src/game/touch-input.js` | Suivi des doigts (pur) | Aucun DOM, `window`, `document`, `performance`, `Date` ; n'importe que `./input.js`. Seul `main.js` lit les `PointerEvent` et passe par `touchActionFor` (liste blanche). |
+| `src/storage/` | Persistance | Seule couche qui lit ou écrit un cookie (meilleurs scores). N'importe que `../game/score.js`. `document` et `location` sont injectés, aucun accès global. Aucun autre fichier de `src/` n'accède à un stockage du navigateur ; `localStorage`, `sessionStorage`, `indexedDB` et `caches` restent interdits partout. |
 | `src/i18n/` | Ressources texte | Pur. `applyTranslations(root)` ne touche qu'au `root` reçu. |
 | `src/main.js` | Point d'entrée navigateur | Seul fichier qui lit/écrit le DOM global (en `textContent` uniquement), tire une graine aléatoire (`crypto.getRandomValues`), pose les écouteurs clavier/`blur`/`visibilitychange`, souris (`click` sur le canvas, `mousemove`, `pointerlockchange`, `pointerlockerror` sur `document`, Pointer Lock API), fournit `requestAnimationFrame`/`cancelAnimationFrame` à la boucle et la fabrique d'`AudioContext` au lecteur de bongs (seul fichier qui lit `window.AudioContext`, repli `window.webkitAudioContext`). |
 | `scripts/` | Outillage Node | Serveur de dev générique ; ne connaît aucun fichier de `src/` hormis `/` -> `index.html`. |
 
-Sens des dépendances : `main.js` -> `game/`, `render/`, `maze/`, `i18n/`, `audio/` ;
+Sens des dépendances : `main.js` -> `game/`, `render/`, `maze/`, `i18n/`, `audio/`,
+`storage/` ; `storage/` -> `game/score.js` ;
 `audio/` -> rien d'extérieur ; `game/` ->
 `maze/` ; `render/` -> `maze/` ; `maze/` -> rien d'extérieur. `scripts/` n'importe rien de `src/` (il sert des fichiers).
 
 ## Modèle de données
 
-Aucune persistance, aucune migration. Coordonnées `(x, y)` : `x` colonnes vers la
+Une seule persistance : le **cookie des meilleurs scores** (`labyrinthe_sombre_scores`,
+`Path` = répertoire de la page, `Max-Age` d'un an, `SameSite=Strict`, `Secure` en https, sans
+`Domain`). Format v1 : `v1~e:<entrées>~n:<entrées>~x:<entrées>` (facile, normal, cauchemar),
+entrée `<score>_<largeur>_<hauteur>`, entrées séparées par `.`, au plus 5 par niveau, triées.
+Lecture stricte, tout ou rien (400 caractères au plus) : valeur invalide ou version inconnue ->
+tableau vide. Migration : une future version ajoutera son analyseur à côté de v1.
+
+Coordonnées `(x, y)` : `x` colonnes vers la
 droite, `y` lignes vers le bas, index de cellule `y * width + x`.
 
 - **Maze** (`generateMaze({ width, height, seed })`, objet gelé) : `width`, `height`
@@ -284,9 +296,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    « Nouvelle partie » -> SETUP (aucune régénération), « Retour à l'écran titre »
    (`#setup-back-button`) -> TITLE (manche conservée). `viewMode === 'fps'` si et seulement
    si `currentScreen === PLAY` : `enterFps()` / `exitFps()` posent PLAY / SETUP eux-mêmes,
-   leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. Les boutons
-   `#title-scores-button` et `#title-rules-button` restent `hidden` tant que leurs écrans
-   (T6, T7) n'existent pas.
+   leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. Le bouton
+   `#title-rules-button` reste `hidden` tant que son écran n'existe pas.
 3. Clic « Générer » / « Nouveau labyrinthe » : `main.js` valide les champs (entiers,
    `MAZE_LIMITS`, `MAX_SEED`) ; si invalide, affiche un texte de ressource dans la zone
    `role="alert"` et conserve le labyrinthe précédent.
@@ -450,6 +461,16 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     Seule exception : la légende `captions.victory`, posée directement pendant l'animation
     de victoire et vidée à l'affichage de l'écran de fin.
 
-Aucune donnée ne quitte le navigateur ; le seul réseau est le chargement des fichiers
+15. Scores : `main.js` charge le tableau au démarrage (`scoreStore.load()`) et le garde en
+    mémoire. À la victoire, `endRound()` appelle `computeScore` (niveau figé par
+    `startRound()`), `insertScore` puis `save` ; `showEndScreen()` affiche `#end-score`
+    (décompte par une boucle dédiée `scoreLoop`, total direct avec
+    `prefers-reduced-motion` ou au retour du replay, valeur finale annoncée par
+    `#round-status`). Défaite : bloc masqué. Écran SCORES (bouton du titre ; retour par
+    bouton ou Échap) : trois tableaux (cauchemar, normal, facile) remplis par
+    `createElement` et `textContent`.
+
+Aucune donnée n'est envoyée à un tiers (le cookie des scores accompagne seulement les
+requêtes vers le répertoire de l'application, qui l'ignore) ; le seul réseau est le chargement des fichiers
 statiques depuis leur origine (local ou GitHub Pages). Le son est synthétisé en Web Audio (API locale), sans
 fichier son ni requête.

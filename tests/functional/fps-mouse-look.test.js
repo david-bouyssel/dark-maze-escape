@@ -26,7 +26,7 @@ const ELEMENT_IDS = [ 'victory-hint',
   'replay-button', 'end-new-maze-button', 'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
-  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
+  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy', 
   'setup-back-button',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];

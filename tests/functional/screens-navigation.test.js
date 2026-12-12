@@ -164,9 +164,9 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.equal(app.el('maze-error').textContent, '');
   });
 
-  test('boutons Scores et Règles masqués tant que T6 / T7 ne sont pas livrés', async () => {
+  test('bouton Scores visible (T6) ; Règles masqué tant que T7 n\'est pas livré', async () => {
     const app = await loadMain('');
-    assert.equal(app.el('title-scores-button').hidden, true);
+    assert.equal(app.el('title-scores-button').hidden, false);
     assert.equal(app.el('title-rules-button').hidden, true);
   });
 

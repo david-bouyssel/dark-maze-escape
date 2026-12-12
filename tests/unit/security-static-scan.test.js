@@ -35,6 +35,8 @@ const srcFiles = listFiles(srcDir);
 const srcJsFiles = srcFiles.filter((f) => f.endsWith('.js'));
 const rel = (f) => path.relative(repoRoot, f).split(path.sep).join('/');
 const read = (f) => readFileSync(f, 'utf8');
+/** Seul fichier de src/ autorisé à lire/écrire un cookie (T6, score-top5.md). */
+const SCORE_STORE = 'src/storage/score-store.js';
 
 /**
  * Vérifie qu'aucun motif interdit n'apparaît (hors commentaires) dans les fichiers.
@@ -108,9 +110,15 @@ describe('sécurité statique : arborescence servie src/', () => {
       [/\blocalStorage\b/, 'localStorage'],
       [/\bsessionStorage\b/, 'sessionStorage'],
       [/\bindexedDB\b/, 'indexedDB'],
-      [/\bdocument\s*\.\s*cookie\b/, 'document.cookie'],
       [/\bcaches\s*\./, 'Cache API'],
+      [/\bopenDatabase\b/, 'WebSQL'],
+      [/\bcookieStore\b/, 'Cookie Store API'],
     ]);
+    // Seule exception : le cookie des scores, lu et écrit uniquement par score-store.js.
+    assertNoPattern(
+      srcJsFiles.filter((f) => rel(f) !== SCORE_STORE),
+      [[/\bdocument\s*\.\s*cookie\b/, 'document.cookie']],
+    );
   });
 
   test('aucun log console dans src/ (pas de fuite de données dans les logs)', () => {
@@ -265,5 +273,161 @@ describe('sécurité statique : dépendances et chaîne d\'outillage', () => {
     assert.doesNotMatch(code, /error\.(stack|message)|String\(error\)/, 'détail d\'erreur renvoyé');
     assert.doesNotMatch(code, /readdir|opendir/, 'listing de répertoire possible');
     assert.doesNotMatch(code, /\bconsole\s*\./, 'log dans la bibliothèque serveur');
+  });
+});
+
+describe('sécurité : cookie des meilleurs scores (T6)', () => {
+  const store = stripComments(read(path.join(repoRoot, SCORE_STORE)));
+  const scoreSrc = stripComments(read(path.join(srcDir, 'game', 'score.js')));
+  const main = stripComments(read(path.join(srcDir, 'main.js')));
+
+  /** Environnement factice : cookie en lecture (texte ou getter qui lève), écritures journalisées. */
+  function fakeEnv({ cookie = '', pathname = '/poc-fps-dark/index.html', protocol = 'https:', throwOnRead = false,
+    throwOnWrite = false } = {}) {
+    const writes = [];
+    const document = {
+      get cookie() {
+        if (throwOnRead) throw new Error('SecurityError');
+        return cookie;
+      },
+      set cookie(value) {
+        if (throwOnWrite) throw new Error('SecurityError');
+        writes.push(value);
+      },
+    };
+    return { env: { document, location: { pathname, protocol } }, writes };
+  }
+
+  test('score-store.js : aucun accès global, ni réseau, ni log, ni écriture de location', () => {
+    assert.doesNotMatch(store, /\b(window|globalThis|self|navigator|history)\b/);
+    assert.doesNotMatch(store, /(^|[^.\w])(document|location)\b/m, 'document/location doivent venir de env');
+    assert.doesNotMatch(store, /\blocation\s*\.\s*\w+\s*=(?!=)|location\s*=(?!=)/, 'écriture de location');
+    assert.doesNotMatch(store, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|console|eval|innerHTML)\b/);
+    assert.doesNotMatch(store, /\b(JSON\.parse|decodeURIComponent|unescape|atob)\b/, 'décodage permissif');
+  });
+
+  test('score.js pur et main.js sans le mot cookie (persistance confinée à score-store.js)', () => {
+    assert.doesNotMatch(scoreSrc, /\b(document|location|window|cookie\s*=|fetch|console)\b/);
+    assert.doesNotMatch(main, /cookie/i);
+    assert.match(main, /createScoreStore\(\{/);
+  });
+
+  test('main.js : tableaux et bloc de score affichés via textContent, jamais de HTML', () => {
+    const body = main.slice(main.indexOf('function renderScoreTables'), main.indexOf('function clearRoundStatus'));
+    assert.ok(body.length > 0, 'renderScoreTables introuvable');
+    assert.match(body, /replaceChildren\(/);
+    assert.doesNotMatch(body, /innerHTML|outerHTML|insertAdjacent|innerText|\.append\(\s*['"`]/);
+    assert.match(main, /function createCell[\s\S]{0,120}\.textContent\s*=\s*text/);
+  });
+
+  test('cookie hostile, falsifié ou énorme : load() rend un tableau vide gelé, sans lever', async () => {
+    const { createScoreStore, SCORE_COOKIE } = await import('../../src/storage/score-store.js');
+    const name = SCORE_COOKIE.name;
+    const valid = 'v1~e:500_10_10~n:~x:';
+    const hostile = [
+      `${name}=<img src=x onerror=alert(1)>`,
+      `${name}=v1~e:<script>alert(1)</script>_10_10~n:~x:`,
+      `${name}=v1~e:500_10_10~n:~x:&lt;b&gt;`,
+      `${name}=${encodeURIComponent(valid)}`,
+      `${name}={"__proto__":{"polluted":1},"easy":[]}`,
+      `${name}=v1~e:9999999_10_10~n:~x:`,
+      `${name}=v1~e:0_10_10~n:~x:`,
+      `${name}=v1~e:500_1_10~n:~x:`,
+      `${name}=v1~e:500_99_10~n:~x:`,
+      `${name}=v1~e:-5_10_10~n:~x:`,
+      `${name}=v1~e:1e5_10_10~n:~x:`,
+      `${name}=v1~e:100_10_10.500_10_10~n:~x:`,
+      `${name}=v1~e:6_10_10.5_10_10.4_10_10.3_10_10.2_10_10.1_10_10~n:~x:`,
+      `${name}=v2~e:~n:~x:`,
+      `${name}=v1~n:~e:~x:`,
+      `${name}= ${valid}`,
+      `${name}=${valid}; ${name}=v1~e:999999_10_10~n:~x:`,
+      `${name}=${valid}x`,
+      `${name}=${valid}\u0000`,
+      `${name}=v1~e:${'1_10_10.'.repeat(80)}1_10_10~n:~x:`,
+      `${name}=${'9'.repeat(200000)}`,
+      `${name}=v1~e:${'1'.repeat(100000)}_10_10~n:~x:`,
+      `${name}=`,
+      `${name}`,
+      '',
+      null,
+      undefined,
+      42,
+      { toString() { throw new Error('boom'); } },
+    ];
+    for (const [index, cookie] of hostile.entries()) {
+      const label = `#${index} ${typeof cookie === 'string' ? cookie.slice(0, 60) : typeof cookie}`;
+      const { env } = fakeEnv({ cookie });
+      const start = process.hrtime.bigint();
+      const table = createScoreStore(env).load();
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      assert.ok(ms < 200, `analyse trop lente (${ms} ms) : ${label}`);
+      assert.deepEqual({ ...table }, { easy: [], normal: [], nightmare: [] }, `accepté : ${label}`);
+      assert.ok(Object.isFrozen(table) && Object.isFrozen(table.easy));
+    }
+    assert.equal({}.polluted, undefined, 'prototype pollué');
+    // Lecture qui lève (cookies bloqués) : tableau vide, pas d'exception.
+    assert.deepEqual({ ...createScoreStore(fakeEnv({ throwOnRead: true }).env).load() },
+      { easy: [], normal: [], nightmare: [] });
+    // Cookie d'un autre nom qui contient le nom recherché : ignoré.
+    const other = createScoreStore(fakeEnv({ cookie: `x${name}=${valid}; ${name}x=${valid}` }).env).load();
+    assert.deepEqual(other.easy, []);
+    // Témoin : la valeur valide est bien relue, au milieu d'autres cookies.
+    const ok = createScoreStore(fakeEnv({ cookie: `a=1; ${name}=${valid}; b=<x>` }).env).load();
+    assert.deepEqual(ok.easy.map((e) => ({ ...e })), [{ score: 500, width: 10, height: 10 }]);
+    assert.ok(Object.isFrozen(ok.easy[0]));
+  });
+
+  test('save() : attributs Path/Max-Age/SameSite=Strict/Secure, valeur sans donnée personnelle', async () => {
+    const { createScoreStore, SCORE_COOKIE } = await import('../../src/storage/score-store.js');
+    const { emptyScoreTable, insertScore } = await import('../../src/game/score.js');
+    const table = insertScore(emptyScoreTable(), 'normal', { score: 1234, width: 21, height: 15 }).table;
+
+    const https = fakeEnv({ pathname: '/poc-fps-dark/index.html', protocol: 'https:' });
+    assert.equal(createScoreStore(https.env).save(table), true);
+    assert.equal(https.writes.length, 1);
+    const [pair, ...attrs] = https.writes[0].split('; ');
+    assert.equal(pair, `${SCORE_COOKIE.name}=v1~e:~n:1234_21_15~x:`);
+    assert.match(pair.split('=')[1], /^[v0-9_.~:enx]+$/, 'caractère hors format v1');
+    assert.deepEqual(attrs, ['Path=/poc-fps-dark/', 'Max-Age=31536000', 'SameSite=Strict', 'Secure']);
+    assert.doesNotMatch(https.writes[0], /Domain=|Expires=|HttpOnly|SameSite=None|SameSite=Lax/i);
+
+    // http (local) : pas de Secure (sinon le navigateur refuse l'écriture), le reste identique.
+    const http = fakeEnv({ pathname: '/', protocol: 'http:' });
+    createScoreStore(http.env).save(table);
+    assert.deepEqual(http.writes[0].split('; ').slice(1), ['Path=/', 'Max-Age=31536000', 'SameSite=Strict']);
+
+    // Chemin hostile : jamais injecté dans les attributs.
+    for (const pathname of ['/a;Domain=evil.example/x', '/a b/', '/%3B/', '//evil/', 'evil/', '/a\r\nSet-Cookie:x/']) {
+      const env = fakeEnv({ pathname, protocol: 'https:' });
+      createScoreStore(env.env).save(table);
+      const attrsHostile = env.writes[0].split('; ').slice(1);
+      assert.equal(attrsHostile.length, 4, `attributs injectés via ${JSON.stringify(pathname)}`);
+      assert.match(attrsHostile[0], /^Path=\/[A-Za-z0-9._~/-]*$/);
+      // Path reste un chemin de la même origine (pas de Domain possible) : aucune injection d'attribut.
+      assert.doesNotMatch(env.writes[0], /Domain|[\r\n]|Set-Cookie/);
+    }
+  });
+
+  test('save() : tableau falsifié refusé (false, aucune écriture), écriture bloquée sans exception', async () => {
+    const { createScoreStore } = await import('../../src/storage/score-store.js');
+    const { emptyScoreTable } = await import('../../src/game/score.js');
+    const forged = [
+      null,
+      { easy: [{ score: '1; Domain=evil', width: 10, height: 10 }], normal: [], nightmare: [] },
+      { easy: [{ score: 5, width: 10, height: '10; Path=/' }], normal: [], nightmare: [] },
+      { easy: [{ score: 1e9, width: 10, height: 10 }], normal: [], nightmare: [] },
+      { easy: [], normal: [] },
+      { easy: Array(6).fill({ score: 1, width: 10, height: 10 }), normal: [], nightmare: [] },
+    ];
+    for (const table of forged) {
+      const { env, writes } = fakeEnv();
+      assert.equal(createScoreStore(env).save(table), false);
+      assert.deepEqual(writes, []);
+    }
+    const blocked = fakeEnv({ throwOnWrite: true });
+    assert.equal(createScoreStore(blocked.env).save(emptyScoreTable()), false);
+    const noLocation = { document: fakeEnv().env.document, location: null };
+    assert.equal(createScoreStore(noLocation).save(emptyScoreTable()), false);
   });
 });

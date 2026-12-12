@@ -26,6 +26,11 @@ lumineuse de la sortie permet de gagner. Un contact avec le monstre fait perdre.
 Le champ « Lien de cette partie » donne une URL (`?seed=&w=&h=&d=`) qui rouvre le même
 labyrinthe, avec la même sortie, le même monstre et la même difficulté.
 
+Chaque victoire donne un score (taille du labyrinthe, difficulté, rapidité). Les cinq
+meilleurs scores de chaque difficulté sont consultables depuis l'écran titre, avec la taille du
+labyrinthe. Ils sont gardés dans un cookie de ce navigateur (`labyrinthe_sombre_scores`),
+limité au chemin de l'application : c'est le seul stockage du jeu.
+
 - Stack : HTML + JavaScript ES modules vanilla, sans bundler ni dépendance npm.
 - Node >= 20 sert uniquement aux tests et au serveur local.
 

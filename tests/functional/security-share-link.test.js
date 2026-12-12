@@ -194,6 +194,9 @@ describe('share-link.js : construction du lien (pas d\'hôte injecté)', () => {
   });
 });
 
+/** Seul fichier (relatif à src/) autorisé à lire location et document.cookie hors main.js (T6). */
+const SCORE_STORE = 'storage/score-store.js';
+
 describe('scan statique du partage', () => {
   const files = listJs(srcDir);
   const code = new Map(files.map((f) => [path.relative(srcDir, f).replaceAll('\\', '/'),
@@ -214,17 +217,28 @@ describe('scan statique du partage', () => {
     for (const [file, src] of code) {
       for (const word of ['readText', 'clipboard.read', 'execCommand', 'navigator.share',
         'pushState', 'replaceState', 'history.', 'location.assign', 'location.replace',
-        'location.href =', 'location.search =', 'location.hash', 'window.open', 'document.cookie']) {
+        'location.href =', 'location.search =', 'location.hash', 'window.open']) {
         assert.ok(!src.includes(word), `${file} contient ${word}`);
+      }
+      // Seule exception : le cookie des scores (T6), confiné à storage/score-store.js.
+      if (file !== SCORE_STORE) {
+        assert.ok(!src.includes('document.cookie'), `${file} contient document.cookie`);
       }
     }
   });
 
-  test('location et navigator.clipboard lus uniquement dans main.js', () => {
+  test('location et navigator.clipboard lus uniquement dans main.js (et score-store.js pour location)', () => {
     for (const [file, src] of code) {
       if (file === 'main.js') continue;
-      assert.ok(!/\blocation\b/.test(src), `${file} lit location`);
       assert.ok(!src.includes('clipboard'), `${file} touche au presse-papiers`);
+      if (file === SCORE_STORE) {
+        // Lecture seule de env.location.pathname / protocol, jamais d'écriture ni de navigation.
+        const uses = [...src.matchAll(/\blocation\b[.\w]*/g)].map((m) => m[0]);
+        assert.ok(uses.every((u) => /^location\.(pathname|protocol)$/.test(u)), `${file} : ${uses}`);
+        assert.ok(!/\blocation\b[.\w]*\s*=(?!=)/.test(src), `${file} écrit location`);
+        continue;
+      }
+      assert.ok(!/\blocation\b/.test(src), `${file} lit location`);
     }
   });
 });
@@ -239,7 +253,7 @@ const ELEMENT_IDS = [ 'victory-hint',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
-  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
+  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy', 
   'setup-back-button',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];

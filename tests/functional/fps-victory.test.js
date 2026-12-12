@@ -203,11 +203,14 @@ function win_() {
   assert.equal(endVisible(), false);
 }
 
+/** Images couvrant le décompte du score (T6, SCORE.countUpDuration) lancé à l'écran de fin. */
+const SCORE_STEPS = Math.ceil((1.2 * 1000) / FRAME_MS) + 5;
+
 function assertSkipped() {
   assert.equal(endVisible(), true);
   assert.equal(el('victory-hint').hidden, true);
   assert.equal(el('pause-screen').hidden, true);
-  for (let i = 0; i < 3; i += 1) step();
+  for (let i = 0; i < SCORE_STEPS; i += 1) step();
   assert.equal(frames.size, 0, 'aucune boucle active');
 }
 
@@ -323,8 +326,8 @@ describe('déroulé de la victoire', () => {
     assert.equal(el('end-title').textContent, fr['end.wonTitle']);
     assert.equal(el('victory-hint').hidden, true);
     assert.equal(el('fps-exit-button').hidden, false, 'toujours en FPS');
-    for (let i = 0; i < 3; i += 1) step();
-    assert.equal(frames.size, 0, 'aucune boucle active après l\'animation');
+    for (let i = 0; i < SCORE_STEPS; i += 1) step();
+    assert.equal(frames.size, 0, 'aucune boucle active après l\'animation et le décompte');
   });
 
   test('pendant l\'animation, le halo doré est dessiné par-dessus la vue FPS', () => {

@@ -24,10 +24,12 @@ import {
   resumeGame,
 } from './game/pause.js';
 import { MONSTER_EVENT, monsterSprite } from './game/monster.js';
-import { DEFAULT_DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './game/difficulty.js';
+import { DEFAULT_DIFFICULTY, DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './game/difficulty.js';
 import { buildShareUrl, parseNonNegativeInteger, parseShareParams, SHARE_STATUS } from './game/share-link.js';
 import { exploredRatio, formatDistance, formatDuration } from './game/round-stats.js';
 import { SCREEN, navigate } from './game/screens.js';
+import { SCORE, computeScore, insertScore, scoreCountUp } from './game/score.js';
+import { createScoreStore } from './storage/score-store.js';
 import {
   REPLAY,
   createReplayPlayback,
@@ -72,6 +74,8 @@ import {
 } from './audio/sound-captions.js';
 
 const DEFAULT_SIZE = 16;
+/** Ordre des tableaux des meilleurs scores : du niveau le plus dur au plus facile. */
+const SCORE_TABLE_ORDER = Object.freeze([DIFFICULTY.NIGHTMARE, DIFFICULTY.NORMAL, DIFFICULTY.EASY]);
 
 const form = document.getElementById('maze-form');
 const widthInput = document.getElementById('maze-width');
@@ -109,6 +113,12 @@ const replayProgress = document.getElementById('replay-progress');
 const endStatTime = document.getElementById('end-stat-time');
 const endStatExplored = document.getElementById('end-stat-explored');
 const endStatDistance = document.getElementById('end-stat-distance');
+const endScore = document.getElementById('end-score');
+const endScoreTotal = document.getElementById('end-score-total');
+const endScoreSize = document.getElementById('end-score-size');
+const endScoreDifficulty = document.getElementById('end-score-difficulty');
+const endScoreTime = document.getElementById('end-score-time');
+const endScoreRank = document.getElementById('end-score-rank');
 const pauseScreen = document.getElementById('pause-screen');
 const pauseMessage = document.getElementById('pause-message');
 const resumeButton = document.getElementById('resume-button');
@@ -122,6 +132,9 @@ const shareStatus = document.getElementById('share-status');
 const titleScreen = document.getElementById('title-screen');
 const titleCanvas = document.getElementById('title-canvas');
 const titleNewGameButton = document.getElementById('title-new-game-button');
+const titleScoresButton = document.getElementById('title-scores-button');
+const scoresBackButton = document.getElementById('scores-back-button');
+const scoreBodies = new Map(SCORE_TABLE_ORDER.map((id) => [id, document.getElementById(`scores-body-${id}`)]));
 const gameScreen = document.getElementById('game-screen');
 const scoresScreen = document.getElementById('scores-screen');
 const rulesScreen = document.getElementById('rules-screen');
@@ -193,6 +206,23 @@ let lastReplay = null;
 let replayPlayback = createReplayPlayback();
 /** Tampon de la trace convertie en unités de cellule (alloué à l'entrée du replay, réutilisé à chaque image). */
 let replayTrailBuffer = null;
+/** Seul accès à la persistance des meilleurs scores (ne lève jamais). */
+const scoreStore = createScoreStore({
+  document,
+  // No location (non-browser host): a neutral one.
+  location: globalThis.location ?? { pathname: '/', protocol: 'file:' },
+});
+/** Meilleurs scores (ScoreTable gelé) : lus au démarrage, gardés en mémoire même si l'écriture échoue. */
+let scoreTable = scoreStore.load();
+/** Niveau de la manche courante, figé par startRound(). */
+let roundDifficulty = DEFAULT_DIFFICULTY;
+/**
+ * Score de la dernière manche gagnée ({ result, rank, difficulty, width, height, counted }) ;
+ * null après une défaite. `counted` : le décompte a déjà été montré (retour du replay).
+ */
+let lastScore = null;
+/** Temps écoulé du décompte du score (s). */
+let countUpTime = 0;
 
 /**
  * Fabrique du contexte audio (seul accès à window.AudioContext du projet).
@@ -275,6 +305,25 @@ const replayLoop = createGameLoop({
     // End of playback: the last image stays.
     if (!replayPlayback.playing) {
       replayLoop.stop();
+    }
+  },
+  requestFrame: (callback) => requestAnimationFrame(callback),
+  cancelFrame: (id) => cancelAnimationFrame(id),
+});
+
+/** Boucle du décompte du score sur l'écran de fin (arrêtée au total ou quand l'écran est masqué). */
+const scoreLoop = createGameLoop({
+  update(dt) {
+    countUpTime += dt;
+  },
+  render() {
+    if (lastScore === null) {
+      scoreLoop.stop();
+      return;
+    }
+    renderScoreTotal(scoreCountUp(lastScore.result.total, countUpTime, SCORE.countUpDuration));
+    if (countUpTime >= SCORE.countUpDuration) {
+      scoreLoop.stop();
     }
   },
   requestFrame: (callback) => requestAnimationFrame(callback),
@@ -568,6 +617,9 @@ function applyScreen(screen, { focus }) {
   if (screen === SCREEN.TITLE) {
     renderTitleArt();
     if (focus) titleNewGameButton.focus();
+  } else if (screen === SCREEN.SCORES) {
+    renderScoreTables();
+    if (focus) scoresBackButton.focus();
   } else if (screen === SCREEN.SETUP) {
     // The game screen was hidden: its canvas is sized again now that it is visible.
     render();
@@ -588,7 +640,109 @@ function showScreen(next) {
 }
 
 function hideEndScreen() {
+  scoreLoop.stop();
   endScreen.hidden = true;
+}
+
+/** Nombre au format français (séparateur de milliers, virgule décimale). */
+function formatNumber(value) {
+  return value.toLocaleString('fr-FR');
+}
+
+function renderScoreTotal(value) {
+  endScoreTotal.textContent = t('end.score', { value: formatNumber(value) });
+}
+
+/**
+ * Calcule le score de la manche gagnée, l'insère dans le tableau et enregistre celui-ci.
+ * Une seule fois par victoire (endRound), même si l'écran de fin n'est jamais affiché.
+ * @returns {object | null} valeur de lastScore ; null si le score n'a pas pu être calculé
+ */
+function recordScore() {
+  const { width, height } = currentMaze;
+  const difficulty = roundDifficulty;
+  try {
+    const result = computeScore({
+      width,
+      height,
+      difficulty,
+      elapsed: round.stats.elapsed,
+      exitDistance: currentExit.distance,
+    });
+    const { table, rank } = insertScore(scoreTable, difficulty, { score: result.total, width, height });
+    scoreTable = table;
+    scoreStore.save(table);
+    return { result, rank, difficulty, width, height, counted: false };
+  } catch {
+    // Unexpected values: the end screen is shown without a score.
+    return null;
+  }
+}
+
+/**
+ * Bloc de score de l'écran de fin : détail, rang, puis total. Première fois après la victoire :
+ * décompte de 0 au total et annonce de la valeur finale ; ensuite (ou reduced motion) : total.
+ */
+function showEndScore() {
+  scoreLoop.stop();
+  endScore.hidden = lastScore === null;
+  if (lastScore === null) {
+    return;
+  }
+  const { result, rank, width, height } = lastScore;
+  const difficulty = t(`difficulty.${lastScore.difficulty}`);
+  endScoreSize.textContent = t('end.scoreDetailSize', { width, height, value: formatNumber(result.base) });
+  endScoreDifficulty.textContent = t('end.scoreDetailDifficulty', {
+    difficulty,
+    value: formatNumber(result.difficultyFactor),
+  });
+  endScoreTime.textContent = t('end.scoreDetailTime', { value: formatNumber(result.timeFactor) });
+  endScoreRank.hidden = rank === null;
+  endScoreRank.textContent = rank === null
+    ? ''
+    : t(rank === 1 ? 'end.scoreRankFirst' : 'end.scoreRank', { rank, difficulty });
+  if (lastScore.counted) {
+    renderScoreTotal(result.total);
+    return;
+  }
+  lastScore.counted = true;
+  announce(t('end.scoreAnnouncement', { value: formatNumber(result.total) }));
+  if (prefersReducedMotion()) {
+    renderScoreTotal(result.total);
+    return;
+  }
+  countUpTime = 0;
+  renderScoreTotal(0);
+  scoreLoop.start();
+}
+
+function createCell(tag, text) {
+  const cell = document.createElement(tag);
+  cell.textContent = text;
+  return cell;
+}
+
+/** Remplit les trois tableaux des meilleurs scores (textContent uniquement). */
+function renderScoreTables() {
+  for (const [difficulty, body] of scoreBodies) {
+    const rows = scoreTable[difficulty].map(({ score, width, height }, index) => {
+      const row = document.createElement('tr');
+      row.replaceChildren(
+        createCell('td', String(index + 1)),
+        createCell('td', formatNumber(score)),
+        createCell('td', t('scores.sizeValue', { width, height })),
+      );
+      return row;
+    });
+    if (rows.length === 0) {
+      const cell = createCell('td', t('scores.empty'));
+      cell.colSpan = 3;
+      const row = document.createElement('tr');
+      row.replaceChildren(cell);
+      rows.push(row);
+    }
+    body.replaceChildren(...rows);
+  }
 }
 
 /**
@@ -754,6 +908,7 @@ function startRound() {
   }
   stopVictory();
   round = nextRound;
+  roundDifficulty = readDifficulty();
   clearReplay();
   try {
     replayRecording = createReplayRecording();
@@ -782,6 +937,7 @@ function endRound() {
   // Final position (inside the exit on a victory); only a won round can be replayed.
   recordReplay(true);
   lastReplay = won && replayRecording !== null ? finishReplay(replayRecording) : null;
+  lastScore = won ? recordScore() : null;
   // Victory: the fanfare, defeat: the slurp; each plays over the end screen and cuts every
   // other sound. Refused (muted, no audio): sounds suspended.
   const finalePlayed = won ? monsterAudio.playVictory() : monsterAudio.playSlurp();
@@ -874,6 +1030,7 @@ function showEndScreen() {
   });
   endReplayButton.hidden = !(won && lastReplay !== null);
   endScreen.hidden = false;
+  showEndScore();
   replayButton.focus();
 }
 
@@ -1370,6 +1527,15 @@ const PAUSED_KEY_HANDLERS = Object.freeze({
 });
 
 function onKeyDown(event) {
+  // Best scores screen (outside the FPS view): Escape goes back to the title screen.
+  if (currentScreen === SCREEN.SCORES) {
+    if (actionForCode(event.code) === ACTION.EXIT && !event.repeat
+      && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      showScreen(SCREEN.TITLE);
+    }
+    return;
+  }
   const action = boundKeyDownAction(event);
   if (action === null) {
     return;
@@ -1496,6 +1662,8 @@ function init() {
 
   titleNewGameButton.addEventListener('click', () => showScreen(SCREEN.SETUP));
   setupBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
+  titleScoresButton.addEventListener('click', () => showScreen(SCREEN.SCORES));
+  scoresBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
   fpsEnterButton.addEventListener('click', enterFps);
   fpsExitButton.addEventListener('click', exitFps);
   soundToggleButton.addEventListener('click', toggleSound);

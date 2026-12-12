@@ -27,8 +27,10 @@ discret face aux bongs (au plus un toutes les 6 s) ; quand il attrape
 le joueur, un « sluuurp » se joue par-dessus l'écran de fin et coupe tous les autres sons
 (même synthèse Web Audio, sans fichier son). Objectif visé : trouver la sortie d'un labyrinthe traqué par un monstre. Partage d'une partie par URL (`?seed=&w=&h=&d=`, validé strictement, lien copiable en vue de dessus ; la barre d'adresse n'est jamais modifiée). Stack : HTML +
 JavaScript ES modules vanilla, sans bundler, sans framework, sans aucune dépendance npm.
-Node >= 20 sert uniquement aux tests (`node --test`) et au serveur statique local. Aucun
-stockage. Application statique publiée sur GitHub Pages
+Node >= 20 sert uniquement aux tests (`node --test`) et au serveur statique local. Score
+de victoire (taille, difficulté, rapidité) et top 5 par difficulté, consultable depuis
+l'écran titre ; aucun stockage hormis le cookie des meilleurs scores
+(`src/storage/score-store.js`). Application statique publiée sur GitHub Pages
 (<https://david-bouyssel.github.io/poc-fps-dark/>), sans aucun appel réseau sortant
 depuis l'app. En local, servie par `npm start` sur `127.0.0.1`.
 

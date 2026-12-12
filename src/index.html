@@ -19,7 +19,7 @@
         </div>
         <div class="title-buttons">
           <button id="title-new-game-button" type="button" class="button button-primary" data-i18n="title.newGame"></button>
-          <button id="title-scores-button" type="button" class="button button-secondary" data-i18n="title.scores" hidden></button>
+          <button id="title-scores-button" type="button" class="button button-secondary" data-i18n="title.scores"></button>
           <button id="title-rules-button" type="button" class="button button-secondary" data-i18n="title.rules" hidden></button>
         </div>
       </section>
@@ -97,6 +97,13 @@
             <li id="end-stat-explored"></li>
             <li id="end-stat-distance"></li>
           </ul>
+          <div id="end-score" class="end-score" hidden>
+            <p id="end-score-total" class="end-score-total" aria-hidden="true"></p>
+            <p id="end-score-size"></p>
+            <p id="end-score-difficulty"></p>
+            <p id="end-score-time"></p>
+            <p id="end-score-rank" class="end-score-rank" hidden></p>
+          </div>
           <div class="buttons end-buttons">
             <button id="replay-button" type="button" class="button button-primary" data-i18n="end.replay"></button>
             <button id="end-new-maze-button" type="button" class="button button-secondary" data-i18n="end.newMaze"></button>
@@ -138,7 +145,44 @@
       </div>
       </section>
 
-      <section id="scores-screen" class="screen" hidden></section>
+      <section id="scores-screen" class="screen screen-scores" aria-labelledby="scores-title" hidden>
+        <h1 id="scores-title" data-i18n="scores.title"></h1>
+        <table class="score-table">
+          <caption data-i18n="difficulty.nightmare"></caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="scores.rank"></th>
+              <th scope="col" data-i18n="scores.score"></th>
+              <th scope="col" data-i18n="scores.size"></th>
+            </tr>
+          </thead>
+          <tbody id="scores-body-nightmare"></tbody>
+        </table>
+        <table class="score-table">
+          <caption data-i18n="difficulty.normal"></caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="scores.rank"></th>
+              <th scope="col" data-i18n="scores.score"></th>
+              <th scope="col" data-i18n="scores.size"></th>
+            </tr>
+          </thead>
+          <tbody id="scores-body-normal"></tbody>
+        </table>
+        <table class="score-table">
+          <caption data-i18n="difficulty.easy"></caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="scores.rank"></th>
+              <th scope="col" data-i18n="scores.score"></th>
+              <th scope="col" data-i18n="scores.size"></th>
+            </tr>
+          </thead>
+          <tbody id="scores-body-easy"></tbody>
+        </table>
+        <p class="help" data-i18n="scores.storageNote"></p>
+        <button id="scores-back-button" type="button" class="button button-secondary" data-i18n="scores.back"></button>
+      </section>
       <section id="rules-screen" class="screen" hidden></section>
     </main>
   </body>
