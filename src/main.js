@@ -68,6 +68,7 @@ const canvas = document.getElementById('maze-canvas');
 const fpsEnterButton = document.getElementById('fps-enter-button');
 const fpsExitButton = document.getElementById('fps-exit-button');
 const soundToggleButton = document.getElementById('sound-toggle-button');
+const alwaysRunButton = document.getElementById('always-run-button');
 const fpsHelp = document.getElementById('fps-help');
 const fpsHelpTouch = document.getElementById('fps-help-touch');
 const touchPads = [
@@ -127,6 +128,8 @@ let pendingAnnounceFrame = 0;
 let touchState = createTouchState();
 /** Rotation à la souris (rad) cumulée depuis la dernière image ; vidée par clearHeldActions(). */
 let pendingMouseTurn = 0;
+/** « Toujours courir » : vrai = on court sans tenir Maj (non stocké, conservé entre manches). */
+let alwaysRun = false;
 /** Légendes des sons visibles (CaptionState gelé) ; vidées par clearCaptions(). */
 let captionState = createCaptionState();
 /** Clé de la dernière liste de légendes dessinée (évite de reconstruire le DOM à chaque image). */
@@ -155,7 +158,7 @@ const gameLoop = createGameLoop({
     // frame's move follows it), stepPlayer, checkVictory, then the monster only if the
     // round goes on (reaching the exit at the moment of contact is a victory).
     // Only DOM and audio effects stay here.
-    const intent = computeIntent([...pressedActions, ...touchActions(touchState)]);
+    const intent = computeIntent([...pressedActions, ...touchActions(touchState)], { alwaysRun });
     const step = stepRound(round, intent, dt, pendingMouseTurn);
     pendingMouseTurn = 0;
     round = step.round;
@@ -670,6 +673,7 @@ function enterFps() {
   fpsEnterButton.hidden = true;
   fpsExitButton.hidden = false;
   soundToggleButton.hidden = false;
+  alwaysRunButton.hidden = false;
   fpsHelp.hidden = false;
   fpsHelpTouch.hidden = false;
   setTouchPadsHidden(false);
@@ -701,6 +705,7 @@ function exitFps() {
   fpsEnterButton.hidden = false;
   fpsExitButton.hidden = true;
   soundToggleButton.hidden = true;
+  alwaysRunButton.hidden = true;
   fpsHelp.hidden = true;
   fpsHelpTouch.hidden = true;
   setTouchPadsHidden(true);
@@ -743,6 +748,16 @@ function toggleSound() {
   const muted = monsterAudio.isMuted();
   soundToggleButton.textContent = t(muted ? 'sound.unmute' : 'sound.mute');
   soundToggleButton.setAttribute('aria-pressed', String(muted));
+}
+
+/**
+ * Bascule « Toujours courir » (touche R ou bouton). Activée, on court sans Maj ; Maj
+ * fait alors marcher. Le libellé et aria-pressed suivent l'état : pressé = activé.
+ */
+function toggleAlwaysRun() {
+  alwaysRun = !alwaysRun;
+  alwaysRunButton.textContent = t(alwaysRun ? 'run.alwaysOn' : 'run.alwaysOff');
+  alwaysRunButton.setAttribute('aria-pressed', String(alwaysRun));
 }
 
 /** Relâche toutes les actions maintenues (clavier, tactile et rotation souris en attente). */
@@ -883,6 +898,11 @@ const PAUSED_KEY_HANDLERS = Object.freeze({
       toggleSound();
     }
   },
+  [ACTION.TOGGLE_RUN]: (event) => {
+    if (!event.repeat) {
+      toggleAlwaysRun();
+    }
+  },
 });
 
 function onKeyDown(event) {
@@ -890,9 +910,10 @@ function onKeyDown(event) {
   if (action === null) {
     return;
   }
-  // Round over: only Escape and the sound key are handled; other keys keep their default
-  // behaviour (Tab, Enter and Space stay usable on the end screen buttons).
-  if (isCurrentRoundOver() && action !== ACTION.EXIT && action !== ACTION.TOGGLE_SOUND) {
+  // Round over: only Escape, the sound key and the run key are handled; other keys keep
+  // their default behaviour (Tab, Enter and Space stay usable on the end screen buttons).
+  if (isCurrentRoundOver() && action !== ACTION.EXIT && action !== ACTION.TOGGLE_SOUND
+    && action !== ACTION.TOGGLE_RUN) {
     return;
   }
   // Paused: only the keys of PAUSED_KEY_HANDLERS are handled; others keep their default
@@ -931,6 +952,12 @@ function onKeyDown(event) {
   if (action === ACTION.TOGGLE_SOUND) {
     if (!event.repeat) {
       toggleSound();
+    }
+    return;
+  }
+  if (action === ACTION.TOGGLE_RUN) {
+    if (!event.repeat) {
+      toggleAlwaysRun();
     }
     return;
   }
@@ -984,6 +1011,7 @@ function init() {
   fpsEnterButton.addEventListener('click', enterFps);
   fpsExitButton.addEventListener('click', exitFps);
   soundToggleButton.addEventListener('click', toggleSound);
+  alwaysRunButton.addEventListener('click', toggleAlwaysRun);
   replayButton.addEventListener('click', replay);
   endNewMazeButton.addEventListener('click', newMazeFromEndScreen);
   resumeButton.addEventListener('click', resumeRound);

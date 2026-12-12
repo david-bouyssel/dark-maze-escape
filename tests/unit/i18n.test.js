@@ -86,7 +86,7 @@ test('index.html : aucun texte alphabétique visible en dur', () => {
 const EXPECTED_FPS = {
   'fps.enter': 'Explorer en 3D',
   'fps.exit': 'Revenir à la vue de dessus',
-  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Carte : M — Pause : P — Son : X — Quitter : Échap',
+  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : R — Carte : M — Pause : P — Son : X — Quitter : Échap',
   'canvas.labelFps': 'Vue à la première personne dans le labyrinthe',
   'canvas.labelFpsMap': 'Carte des zones explorées du labyrinthe',
 };
@@ -366,4 +366,23 @@ test('partage : index.html, bloc #share-panel sous #maze-error, libellés via da
   assert.match(input[0], /\sreadonly[\s>]/);
   assert.match(html, /<button[^>]*id=["']share-copy-button["'][^>]*type=["']button["'][^>]*data-i18n=["']share\.copy["'][^>]*><\/button>/);
   assert.match(html, /<p[^>]*id=["']share-status["'][^>]*aria-live=["']polite["'][^>]*><\/p>/);
+});
+
+// --- Toujours courir (T2, plan docs/design/always-run.md) ---
+
+test('toujours courir : run.alwaysOn / run.alwaysOff et fps.helpTouch du plan', () => {
+  assert.equal(fr['run.alwaysOn'], 'Toujours courir : activé (R)');
+  assert.equal(fr['run.alwaysOff'], 'Toujours courir : désactivé (R)');
+  assert.equal(t('run.alwaysOn'), 'Toujours courir : activé (R)');
+  assert.equal(t('run.alwaysOff'), 'Toujours courir : désactivé (R)');
+  assert.ok(fr['fps.help'].includes('— Toujours courir : R —'), fr['fps.help']);
+  assert.ok(fr['fps.helpTouch'].includes('« Courir » accélère (ou fait marcher si « Toujours courir » est activé).'));
+});
+
+test('toujours courir : index.html référence always-run-button avec une clé run.* existante', () => {
+  const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
+  const tag = html.match(/<[a-z0-9]+[^>]*id=["']always-run-button["'][^>]*>/);
+  assert.ok(tag, 'élément always-run-button absent');
+  const key = tag[0].match(/data-i18n=["']([^"']+)["']/)?.[1];
+  assert.ok(key && typeof fr[key] === 'string', `clé inconnue : ${key}`);
 });

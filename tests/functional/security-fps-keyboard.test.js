@@ -16,7 +16,7 @@ import { shortestPath } from '../../src/game/pathfinding.js';
 
 const ELEMENT_IDS = [
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
-  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'fps-help',
+  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance', 'replay-button', 'end-new-maze-button',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
@@ -24,7 +24,7 @@ const ELEMENT_IDS = [
 ];
 /** Éléments masqués au chargement, comme dans src/index.html. */
 const HIDDEN_AT_LOAD = new Set([ 'sound-captions',
-  'fps-exit-button', 'sound-toggle-button', 'fps-help', 'fps-goal', 'end-screen',
+  'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);
 /** Toute écriture HTML (innerHTML, outerHTML, insertAdjacentHTML) est journalisée ici. */
@@ -147,7 +147,7 @@ const BOUND = [
   'KeyA', 'KeyD', 'ShiftLeft', 'ShiftRight',
 ];
 const UNBOUND = [
-  'Tab', 'F5', 'F11', 'F12', 'KeyR', 'KeyL', 'KeyT', 'KeyN', 'Space', 'Enter',
+  'Tab', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Space', 'Enter',
   'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'AltLeft',
   'MetaLeft', 'KeyZ',
 ];

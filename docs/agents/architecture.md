@@ -23,7 +23,7 @@ src/                             # racine servie au navigateur (et seulement ell
     grid.js                      # grille de tuiles (toTileGrid) + isWallTile
   game/                          # logique pure du jeu (vue FPS)
     player.js                    # createPlayer(grid), normalizeAngle, PLAYER_RADIUS
-    input.js                     # ACTION (dont TOGGLE_SOUND, KeyX), KEY_BINDINGS (KeyboardEvent.code), computeIntent
+    input.js                     # ACTION (dont TOGGLE_SOUND, KeyX, TOGGLE_RUN, KeyR), KEY_BINDINGS (KeyboardEvent.code), computeIntent
     touch-input.js               # TOUCH_ACTIONS, touchActionFor, TouchState (pressTouch/releaseTouch/touchActions) : doigts -> actions
     movement.js                  # stepPlayer (rotation, déplacement, collisions), MOVEMENT
     mouse-look.js                # rotation à la souris (pur) : MOUSE_LOOK, mouseTurnDelta, accumulateTurn, applyMouseTurn
@@ -107,8 +107,9 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
 - **Player** (`createPlayer(grid)`, objet gelé) : `{ x, y, angle }`, départ en
   `(1.5, 1.5)` (cellule (0, 0)), orienté est si la tuile `(2, 1)` est un sol, sinon sud.
   Rayon de collision `PLAYER_RADIUS = 0.2`.
-- **Intent** (`computeIntent(pressedActions)`, objet gelé) : `move`, `strafe`, `turn`
-  (`-1|0|1`), `run` (booléen). Les actions opposées s'annulent.
+- **Intent** (`computeIntent(pressedActions, { alwaysRun })`, objet gelé) : `move`, `strafe`, `turn`
+  (`-1|0|1`), `run` (booléen). Les actions opposées s'annulent. `alwaysRun` (« Toujours
+  courir », touche R, `main.js`) inverse la course : `run = Maj xor alwaysRun`.
 - **RayHit** (`castRays`) : `distance` perpendiculaire (anti fish-eye, `>= MIN_DISTANCE`),
   `side` (`'x'|'y'`), `tileX`, `tileY`, `wallX` dans `[0, 1)`.
 - **TextureData** (`generateWallTexture(kind, palette, size)`, objet gelé) : `width`,

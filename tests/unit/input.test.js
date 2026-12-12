@@ -14,6 +14,7 @@ const EXPECTED_ACTION = {
   TOGGLE_MAP: 'toggleMap',
   PAUSE: 'pause',
   TOGGLE_SOUND: 'toggleSound',
+  TOGGLE_RUN: 'toggleRun',
 };
 
 const EXPECTED_BINDINGS = {
@@ -34,6 +35,7 @@ const EXPECTED_BINDINGS = {
   Semicolon: 'toggleMap',
   KeyP: 'pause',
   KeyX: 'toggleSound',
+  KeyR: 'toggleRun',
 };
 
 describe('ACTION et KEY_BINDINGS', () => {
@@ -143,5 +145,58 @@ describe('computeIntent', () => {
   test('chaîne de bout en bout : codes physiques -> intention', () => {
     const pressed = new Set(['KeyW', 'KeyA', 'ArrowRight', 'ShiftLeft'].map(actionForCode));
     assert.deepEqual({ ...computeIntent(pressed) }, { move: 1, strafe: -1, turn: 1, run: true });
+  });
+});
+
+describe('toujours courir (T2, options.alwaysRun)', () => {
+  test('KeyR -> toggleRun, et toggleRun ignoré dans l\'intention', () => {
+    assert.equal(actionForCode('KeyR'), ACTION.TOGGLE_RUN);
+    assert.deepEqual({ ...computeIntent([ACTION.TOGGLE_RUN]) }, { move: 0, strafe: 0, turn: 0, run: false });
+    assert.deepEqual({ ...computeIntent(['forward', ACTION.TOGGLE_RUN]) }, { move: 1, strafe: 0, turn: 0, run: false });
+  });
+
+  test('sans options : comportement actuel (Maj = course, rien sinon)', () => {
+    assert.equal(computeIntent(['run']).run, true);
+    assert.equal(computeIntent(['forward']).run, false);
+    assert.equal(computeIntent(['forward'], {}).run, false);
+    assert.equal(computeIntent(['run'], {}).run, true);
+  });
+
+  test('alwaysRun vrai : course sans Maj, marche avec Maj', () => {
+    assert.equal(computeIntent(['forward'], { alwaysRun: true }).run, true);
+    assert.equal(computeIntent([], { alwaysRun: true }).run, true);
+    assert.equal(computeIntent(['run'], { alwaysRun: true }).run, false);
+    assert.equal(computeIntent(['forward', 'run'], { alwaysRun: true }).run, false);
+  });
+
+  test('alwaysRun faux explicite = comportement par défaut', () => {
+    assert.equal(computeIntent(['forward'], { alwaysRun: false }).run, false);
+    assert.equal(computeIntent(['run'], { alwaysRun: false }).run, true);
+  });
+
+  test('alwaysRun non booléen traité comme faux', () => {
+    for (const alwaysRun of [1, 'true', {}, [], null, undefined, 0, NaN]) {
+      assert.equal(computeIntent(['forward'], { alwaysRun }).run, false, String(alwaysRun));
+      assert.equal(computeIntent(['run'], { alwaysRun }).run, true, String(alwaysRun));
+    }
+  });
+
+  test('options null ou non objet -> TypeError', () => {
+    for (const options of [null, 1, 'x', true]) {
+      assert.throws(() => computeIntent(['forward'], options), TypeError, String(options));
+    }
+  });
+
+  test('toggleRun n\'influe pas sur move, strafe, turn', () => {
+    const base = computeIntent(['forward', 'strafeLeft', 'turnRight'], { alwaysRun: true });
+    const withToggle = computeIntent(['forward', 'strafeLeft', 'turnRight', ACTION.TOGGLE_RUN], { alwaysRun: true });
+    assert.equal(withToggle.move, base.move);
+    assert.equal(withToggle.strafe, base.strafe);
+    assert.equal(withToggle.turn, base.turn);
+    assert.equal(withToggle.run, base.run);
+  });
+
+  test('résultat gelé avec options', () => {
+    assert.ok(Object.isFrozen(computeIntent(['forward'], { alwaysRun: true })));
   });
 });

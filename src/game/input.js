@@ -15,6 +15,7 @@ export const ACTION = Object.freeze({
   TOGGLE_MAP: 'toggleMap',
   PAUSE: 'pause',
   TOGGLE_SOUND: 'toggleSound',
+  TOGGLE_RUN: 'toggleRun',
 });
 
 /** Table gelée KeyboardEvent.code -> action. */
@@ -36,6 +37,7 @@ export const KEY_BINDINGS = Object.freeze({
   Semicolon: ACTION.TOGGLE_MAP, // M on AZERTY
   KeyP: ACTION.PAUSE, // P on AZERTY and QWERTY
   KeyX: ACTION.TOGGLE_SOUND, // X on AZERTY and QWERTY
+  KeyR: ACTION.TOGGLE_RUN, // R on AZERTY and QWERTY
 });
 
 /**
@@ -61,23 +63,30 @@ export function actionForCode(code) {
 /**
  * Intention de mouvement à partir de l'ensemble des actions enfoncées.
  * Deux actions opposées enfoncées ensemble s'annulent (0). EXIT, TOGGLE_MAP, PAUSE,
- * TOGGLE_SOUND et les valeurs inconnues sont ignorés.
+ * TOGGLE_SOUND, TOGGLE_RUN et les valeurs inconnues sont ignorés.
+ * Avec « toujours courir » (options.alwaysRun), la course est inversée : la marche
+ * demande Maj (RUN).
  * @param {Iterable<string>} pressedActions par exemple un Set ou un tableau
+ * @param {{ alwaysRun?: boolean }} [options] alwaysRun absent ou non booléen = faux
  * @returns {Intent}
- * @throws {TypeError} pressedActions non itérable
+ * @throws {TypeError} pressedActions non itérable, ou options non objet
  */
-export function computeIntent(pressedActions) {
+export function computeIntent(pressedActions, options = {}) {
   if (pressedActions === null || pressedActions === undefined
     || typeof pressedActions[Symbol.iterator] !== 'function') {
     throw new TypeError('pressedActions must be iterable');
   }
+  if (options === null || typeof options !== 'object') {
+    throw new TypeError('options must be an object');
+  }
+  const alwaysRun = options.alwaysRun === true;
   let forward = false;
   let backward = false;
   let turnLeft = false;
   let turnRight = false;
   let strafeLeft = false;
   let strafeRight = false;
-  let run = false;
+  let runHeld = false;
   for (const action of pressedActions) {
     switch (action) {
       case ACTION.FORWARD: forward = true; break;
@@ -86,7 +95,7 @@ export function computeIntent(pressedActions) {
       case ACTION.TURN_RIGHT: turnRight = true; break;
       case ACTION.STRAFE_LEFT: strafeLeft = true; break;
       case ACTION.STRAFE_RIGHT: strafeRight = true; break;
-      case ACTION.RUN: run = true; break;
+      case ACTION.RUN: runHeld = true; break;
       default: break;
     }
   }
@@ -94,7 +103,7 @@ export function computeIntent(pressedActions) {
     move: axis(forward, backward),
     strafe: axis(strafeRight, strafeLeft),
     turn: axis(turnRight, turnLeft),
-    run,
+    run: runHeld !== alwaysRun,
   });
 }
 
