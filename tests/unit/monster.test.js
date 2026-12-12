@@ -22,6 +22,7 @@ import {
   isCatching,
   monsterSprite,
 } from '../../src/game/monster.js';
+import { DIFFICULTY_SETTINGS } from '../../src/game/difficulty.js';
 import { gridFromRows } from './fps-test-grids.js';
 
 const EPS = 1e-9;
@@ -998,5 +999,101 @@ describe('événements HUNT', () => {
         monster = step.monster;
       }
     }
+  });
+});
+
+describe('ouïe : la course attire le monstre', () => {
+  const NORMAL = DIFFICULTY_SETTINGS.normal.monster;
+  const RUNNING = DIFFICULTY_SETTINGS.normal.monsterRunning;
+  const PLAYER = center(1, 1);
+  /** Monstre à d tuiles de chemin du joueur, dans le couloir LONG. */
+  const at = (d, extra) => monsterAt(1 + d, 1, extra);
+  const step = (m, options) => stepMonster(m, PLAYER, 0.05, LONG, options);
+  const hunts = (events) => events.filter((e) => e.type === MONSTER_EVENT.HUNT).length;
+  const lured = { mode: MONSTER_MODE.CHASE, lured: true };
+
+  test('d = 12 : sourd reste en errance ; hearingDistance 18 -> CHASE, lured, un HUNT, gelé', () => {
+    const deaf = step(at(12), NORMAL);
+    assert.equal(deaf.monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(deaf.monster.lured, false);
+    assert.equal(hunts(deaf.events), 0);
+    const heard = step(at(12), RUNNING);
+    assert.equal(heard.monster.mode, MONSTER_MODE.CHASE);
+    assert.equal(heard.monster.lured, true);
+    assert.equal(hunts(heard.events), 1);
+    assert.ok(Object.isFrozen(heard.monster));
+  });
+
+  test('portée d\'ouïe : d = 18 attire, d = 19 non', () => {
+    assert.equal(step(at(18), RUNNING).monster.lured, true);
+    const far = step(at(19), RUNNING);
+    assert.equal(far.monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(far.monster.lured, false);
+    assert.equal(hunts(far.events), 0);
+  });
+
+  test('attiré : sans course, ou hors de portée d\'ouïe -> WANDER, sans HUNT', () => {
+    for (const [d, options] of [[12, NORMAL], [19, RUNNING]]) {
+      const r = step(at(d, lured), options);
+      assert.equal(r.monster.mode, MONSTER_MODE.WANDER, String(d));
+      assert.equal(r.monster.lured, false);
+      assert.equal(hunts(r.events), 0);
+    }
+  });
+
+  test('arrêt de la course en chemin : retour en errance à la tuile suivante', () => {
+    let m = step(at(12), RUNNING).monster;
+    assert.equal(m.lured, true);
+    for (let i = 0; i < 20 && m.mode === MONSTER_MODE.CHASE; i += 1) m = step(m, NORMAL).monster;
+    assert.equal(m.mode, MONSTER_MODE.WANDER);
+    assert.equal(m.lured, false);
+    assert.equal(m.tx, 12, 'à la première arrivée sur une tuile');
+  });
+
+  test('attiré à d <= chaseDistance : traque ordinaire, conservée après l\'arrêt (hystérésis)', () => {
+    const near = step(at(8, lured), RUNNING).monster;
+    assert.equal(near.mode, MONSTER_MODE.CHASE);
+    assert.equal(near.lured, false);
+    const later = step(at(10, { mode: near.mode, lured: near.lured }), NORMAL).monster;
+    assert.equal(later.mode, MONSTER_MODE.CHASE);
+  });
+
+  test('traque ordinaire au-delà de l\'hystérésis mais entendue : CHASE, lured, aucun HUNT répété', () => {
+    const chase = { mode: MONSTER_MODE.CHASE, lured: false };
+    const r = step(at(15, chase), RUNNING);
+    assert.equal(r.monster.mode, MONSTER_MODE.CHASE);
+    assert.equal(r.monster.lured, true);
+    assert.equal(hunts(r.events), 0);
+    assert.equal(step(at(15, chase), NORMAL).monster.mode, MONSTER_MODE.WANDER);
+    // Sur la durée : le joueur immobile mais « entendu » ne redéclenche jamais HUNT.
+    let m = at(15, chase);
+    for (let i = 0; i < 100; i += 1) {
+      const next = step(m, RUNNING);
+      assert.equal(hunts(next.events), 0);
+      assert.equal(next.monster.mode, MONSTER_MODE.CHASE);
+      m = next.monster;
+    }
+  });
+
+  test('facile (hearingDistance 0) : mêmes états et même rngState qu\'avant, pas à pas', () => {
+    const { monster: quiet, monsterRunning: running } = DIFFICULTY_SETTINGS.easy;
+    const grid = realGrid(16, 16, 42);
+    const player = center(1, 1);
+    let a = createMonster(grid, 42, {}, quiet);
+    let b = createMonster(grid, 42, {}, running);
+    for (let i = 0; i < 600; i += 1) {
+      a = stepMonster(a, player, 0.05, grid, quiet).monster;
+      b = stepMonster(b, player, 0.05, grid, running).monster;
+      assert.equal(b.rngState, a.rngState, String(i));
+      assert.deepEqual(b, a);
+    }
+  });
+
+  test('lured : false à la création ; non booléen -> TypeError ; absent accepté', () => {
+    assert.equal(createMonster(LONG, 1).lured, false);
+    for (const value of [null, 0, 'true', {}]) {
+      assert.throws(() => step(at(12, { lured: value }), NORMAL), TypeError);
+    }
+    assert.equal(step(at(12), NORMAL).monster.lured, false);
   });
 });

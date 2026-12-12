@@ -24,6 +24,7 @@ import { advanceStats, createRoundStats } from '../../src/game/round-stats.js';
 import { DIFFICULTY, DIFFICULTY_IDS, difficultySettings } from '../../src/game/difficulty.js';
 import { dangerLevel } from '../../src/game/danger.js';
 import { createRound, isRoundOver, roundDanger, stepRound } from '../../src/game/round.js';
+import { gridFromRows } from './fps-test-grids.js';
 
 const STILL = Object.freeze({ move: 0, strafe: 0, turn: 0, run: false });
 const FORWARD = Object.freeze({ move: 1, strafe: 0, turn: 0, run: false });
@@ -313,5 +314,67 @@ describe('pureté de round.js (scan statique)', () => {
       assert.match(spec, /^\.\/[\w-]+\.js$|^\.\.\/maze\/[\w-]+\.js$/, spec);
     }
     assert.equal([...code.matchAll(/^\s*import\b/gm)].length, specs.length, 'import non statique');
+  });
+});
+
+describe('stepRound : course et ouïe', () => {
+  const LONG = gridFromRows(['#'.repeat(43), `#${'.'.repeat(41)}#`, '#'.repeat(43)]);
+  const RUN = Object.freeze({ ...FORWARD, run: true });
+
+  /** Joueur en (6, 1) face à +x, monstre éveillé en errance à d tuiles devant. */
+  function corridor(difficulty, d) {
+    const settings = difficultySettings(difficulty);
+    const round = createRound({ grid: LONG, seed: 1, exit: { tx: 1, ty: 1 }, difficulty });
+    const tx = 6 + d;
+    return withFields(round, {
+      player: Object.freeze({ ...round.player, x: 6.5, y: 1.5, angle: 0 }),
+      monster: Object.freeze({
+        ...createMonster(LONG, 1, {}, settings.monster),
+        tx, ty: 1, x: tx + 0.5, y: 1.5, nextTx: null, nextTy: null, fromTx: null, fromTy: null,
+        progress: 0, heading: null, graceRemaining: 0,
+      }),
+    });
+  }
+
+  test('running : vrai seulement avec run et déplacement réel', () => {
+    const round = corridor(DIFFICULTY.NORMAL, 30);
+    assert.equal(stepRound(round, RUN, DT).running, true);
+    assert.equal(stepRound(round, FORWARD, DT).running, false);
+    assert.equal(stepRound(round, { ...STILL, run: true }, DT).running, false);
+  });
+
+  test('bloqué contre un mur : pas de bruit, pas d\'attraction', () => {
+    const round = corridor(DIFFICULTY.NORMAL, 12);
+    let wall = withFields(round, { player: Object.freeze({ ...round.player, angle: -Math.PI / 2 }) });
+    // Le joueur vient buter contre le mur nord, monstre réinitialisé ensuite.
+    for (let i = 0; i < 60; i += 1) wall = withFields(stepRound(wall, FORWARD, DT).round, { monster: round.monster });
+    const step = stepRound(wall, RUN, DT);
+    assert.equal(step.running, false);
+    assert.equal(step.round.monster.mode, 'wander');
+  });
+
+  test('facile : même monstre avec ou sans course', () => {
+    const round = corridor(DIFFICULTY.EASY, 12);
+    const step = stepRound(round, RUN, DT);
+    assert.equal(step.running, true);
+    assert.deepEqual(step.round.monster,
+      stepMonster(round.monster, step.round.player, DT, LONG, round.settings.monster).monster);
+    assert.equal(step.round.monster.mode, 'wander');
+  });
+
+  test('normal : la course déclenche la traque plus tôt que la marche (même trajet)', () => {
+    const huntDistance = (intent) => {
+      let round = corridor(DIFFICULTY.NORMAL, 16);
+      for (let i = 0; i < 600 && !isRoundOver(round); i += 1) {
+        const step = stepRound(round, intent, DT);
+        round = step.round;
+        const hunt = step.events.find((e) => e.type === 'hunt');
+        if (hunt) return hunt.pathDistance;
+      }
+      return assert.fail('aucun HUNT');
+    };
+    const running = huntDistance(RUN);
+    assert.ok(running > 8 && running <= 18, String(running));
+    assert.ok(huntDistance(FORWARD) <= 8);
   });
 });

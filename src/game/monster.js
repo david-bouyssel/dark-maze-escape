@@ -20,6 +20,9 @@
 // starts seeing the player (clear line of sight within sightDistance; at most one SPOT per
 // step, after the TURNs).
 // HUNT and SPOT add no draw and do not change the mode: seeds and moves are unchanged.
+//
+// Hearing (plan docs/design/course-attire-monstre.md): hearingDistance > 0 means the player
+// is running during this step. It adds no draw: without it, moves are unchanged.
 
 import {
   hasLineOfSight, NEIGHBOR_OFFSETS, shortestPath, tileAt, tileDistances, UNREACHABLE,
@@ -51,6 +54,7 @@ export const MONSTER = Object.freeze({
   spawnMinFraction: 0.5, // spawn at >= ceil(0.5 * max distance) from tile (1, 1)
   maxDt: 0.1, // s, step bound (like MOVEMENT.maxDt)
   sightDistance: 12, // euclidean tiles: sees the player within 12 tiles, no wall between
+  hearingDistance: 0, // path tiles: hears a running player within d <= value; 0 = deaf
 });
 
 /** Caps dans l'ordre de NEIGHBOR_OFFSETS. */
@@ -80,6 +84,8 @@ const EMPTY_EVENTS = Object.freeze([]);
  * @property {number} rngState  uint32, état du tirage d'errance
  * @property {boolean} seesPlayer  ligne de vue dégagée vers le joueur à la fin du dernier
  *                                 pas (distance <= sightDistance) ; false pendant la grâce
+ * @property {boolean} lured  traque déclenchée par l'ouïe (joueur qui court), au-delà de la
+ *                            portée de traque normale
  */
 
 /**
@@ -190,6 +196,7 @@ export function createMonster(grid, seed, placement = {}, options) {
     graceRemaining: settings.graceDuration,
     rngState,
     seesPlayer: false,
+    lured: false,
   });
 }
 
@@ -210,8 +217,13 @@ export function createMonster(grid, seed, placement = {}, options) {
  *   1. (ptx, pty) = tileAt(player.x, player.y). Mur ou hors grille : path = null. Sinon
  *      path = shortestPath(grid, tx, ty, ptx, pty). d = path ? path.length - 1 : Infinity ;
  *      pathDistance = d.
- *   2. Mode : WANDER et d <= chaseDistance -> CHASE ;
- *      CHASE et d > chaseDistance + chaseHysteresis -> WANDER.
+ *   2. Mode, avec ouïe = hearingDistance > 0 et d <= hearingDistance :
+ *      WANDER et d <= chaseDistance -> CHASE, lured = false ;
+ *      sinon WANDER et ouïe -> CHASE, lured = true ;
+ *      CHASE et lured : d <= chaseDistance -> lured = false ; sinon sans ouïe -> WANDER,
+ *      lured = false ;
+ *      CHASE et non lured, d > chaseDistance + chaseHysteresis : avec ouïe -> reste CHASE,
+ *      lured = true (pas de nouveau HUNT) ; sinon WANDER.
  *   3. CHASE et d >= 1 : next = path[1]. CHASE et d === 0 : pas de tuile visée (attend
  *      au centre). Pas de tirage aléatoire en CHASE.
  *   4. WANDER : voisins sols dans l'ordre NEIGHBOR_OFFSETS, sauf la tuile from. Si vide,
@@ -351,9 +363,12 @@ function decide(s, player, grid, settings, events, canHunt) {
   const d = path ? path.length - 1 : Infinity;
   s.pathDistance = d;
 
+  const inRange = d <= settings.chaseDistance;
+  const hears = settings.hearingDistance > 0 && d <= settings.hearingDistance;
   let hunt = false;
-  if (s.mode === MONSTER_MODE.WANDER && d <= settings.chaseDistance) {
+  if (s.mode === MONSTER_MODE.WANDER && (inRange || hears)) {
     s.mode = MONSTER_MODE.CHASE;
+    s.lured = !inRange;
     if (canHunt) {
       events.push(Object.freeze({
         type: MONSTER_EVENT.HUNT,
@@ -363,9 +378,18 @@ function decide(s, player, grid, settings, events, canHunt) {
       }));
       hunt = true;
     }
+  } else if (s.mode === MONSTER_MODE.CHASE && s.lured) {
+    if (inRange) {
+      s.lured = false;
+    } else if (!hears) {
+      s.mode = MONSTER_MODE.WANDER;
+      s.lured = false;
+    }
   } else if (s.mode === MONSTER_MODE.CHASE
     && d > settings.chaseDistance + settings.chaseHysteresis) {
-    s.mode = MONSTER_MODE.WANDER;
+    // Still heard: keep chasing, so HUNT is not emitted again on the next tile.
+    if (hears) s.lured = true;
+    else s.mode = MONSTER_MODE.WANDER;
   }
 
   let target = null;
@@ -453,6 +477,7 @@ function makeState(s) {
     graceRemaining: s.graceRemaining,
     rngState: s.rngState,
     seesPlayer: s.seesPlayer === true,
+    lured: s.lured === true,
   });
 }
 
@@ -519,6 +544,9 @@ function validateMonster(monster, grid) {
   }
   if (monster.seesPlayer !== undefined && typeof monster.seesPlayer !== 'boolean') {
     throw new TypeError('monster seesPlayer must be a boolean');
+  }
+  if (monster.lured !== undefined && typeof monster.lured !== 'boolean') {
+    throw new TypeError('monster lured must be a boolean');
   }
 }
 

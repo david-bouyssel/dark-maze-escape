@@ -13,20 +13,27 @@ export const DEFAULT_DIFFICULTY = DIFFICULTY.NORMAL;
 /** Ordre d'affichage du <select>. */
 export const DIFFICULTY_IDS = Object.freeze([DIFFICULTY.EASY, DIFFICULTY.NORMAL, DIFFICULTY.NIGHTMARE]);
 
-function level(monster, fogDistance) {
-  return Object.freeze({ monster: Object.freeze(monster), fogDistance });
+function level(monster, fogDistance, hearingDistance) {
+  return Object.freeze({
+    monster: Object.freeze(monster),
+    monsterRunning: Object.freeze({ ...monster, hearingDistance }),
+    fogDistance,
+  });
 }
 
 /**
- * id -> { monster: Partial<MONSTER> gelé, fogDistance: number } gelé (gel profond).
+ * id -> { monster, monsterRunning: Partial<MONSTER> gelés, fogDistance: number } gelé (gel
+ * profond). monsterRunning = monster + hearingDistance, utilisé quand le joueur court
+ * (0 en facile : la course n'attire pas le monstre).
  * Unités de MONSTER : tuiles et secondes ; fogDistance en tuiles.
  */
 export const DIFFICULTY_SETTINGS = Object.freeze({
-  [DIFFICULTY.EASY]: level({ chaseSpeed: 2.9, chaseDistance: 6, graceDuration: 5, sightDistance: 8 }, 8),
-  [DIFFICULTY.NORMAL]: level({ chaseSpeed: 3.4, chaseDistance: 8, graceDuration: 3, sightDistance: 12 }, 6),
+  [DIFFICULTY.EASY]: level({ chaseSpeed: 2.9, chaseDistance: 6, graceDuration: 5, sightDistance: 8 }, 8, 0),
+  [DIFFICULTY.NORMAL]: level({ chaseSpeed: 3.4, chaseDistance: 8, graceDuration: 3, sightDistance: 12 }, 6, 18),
   [DIFFICULTY.NIGHTMARE]: level(
     { chaseSpeed: 4.1, chaseDistance: 12, graceDuration: 1.5, sightDistance: 16 },
     4.5,
+    24,
   ),
 });
 
@@ -42,7 +49,7 @@ export function isDifficulty(value) {
 /**
  * Réglages gelés du niveau (référence de DIFFICULTY_SETTINGS[id]).
  * @param {string} id valeur de DIFFICULTY
- * @returns {{ monster: object, fogDistance: number }}
+ * @returns {{ monster: object, monsterRunning: object, fogDistance: number }}
  * @throws {TypeError} id non chaîne
  * @throws {RangeError} id inconnu
  */

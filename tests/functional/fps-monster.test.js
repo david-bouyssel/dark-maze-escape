@@ -8,6 +8,7 @@ import { generateMaze } from '../../src/maze/maze.js';
 import { toTileGrid } from '../../src/maze/grid.js';
 import { createPlayer } from '../../src/game/player.js';
 import { collides } from '../../src/game/movement.js';
+import { gridFromRows } from '../unit/fps-test-grids.js';
 import { shortestPath } from '../../src/game/pathfinding.js';
 import { findExit } from '../../src/game/exit.js';
 import {
@@ -22,7 +23,7 @@ import {
   createMonster,
   isCatching,
 } from '../../src/game/monster.js';
-import { stepRound } from '../../src/game/round.js';
+import { createRound, stepRound } from '../../src/game/round.js';
 import { DEFAULT_DIFFICULTY, difficultySettings } from '../../src/game/difficulty.js';
 import { createRoundStats } from '../../src/game/round-stats.js';
 
@@ -283,4 +284,49 @@ describe('« Rejouer »', () => {
       assert.deepEqual(run(), run());
     });
   }
+});
+
+describe('courir attire le monstre, s\'arrêter le décourage', () => {
+  const grid = gridFromRows(['#'.repeat(43), `#${'.'.repeat(41)}#`, '#'.repeat(43)]);
+  const RUN = Object.freeze({ move: 1, strafe: 0, turn: 0, run: true });
+
+  /** Joueur en (6, 1), monstre à 14 tuiles ; court 0.25 s puis reste immobile 0.5 s. */
+  function play(difficulty) {
+    const base = createRound({ grid, seed: 1, exit: { tx: 1, ty: 1 }, difficulty });
+    let round = Object.freeze({
+      ...base,
+      player: Object.freeze({ ...base.player, x: 6.5, y: 1.5, angle: 0 }),
+      monster: Object.freeze({
+        ...base.monster,
+        tx: 20, ty: 1, x: 20.5, y: 1.5, nextTx: null, nextTy: null, fromTx: null,
+        fromTy: null, progress: 0, heading: null, graceRemaining: 0,
+      }),
+    });
+    const trace = [];
+    for (let i = 0; i < 45; i++) {
+      const step = stepRound(round, i < 15 ? RUN : STILL, 1 / 60);
+      round = step.round;
+      trace.push({ monster: round.monster, events: step.events });
+    }
+    return trace;
+  }
+  const hunts = (trace) => trace.flatMap((f) => f.events).filter((e) => e.type === 'hunt').length;
+
+  test('normal : HUNT en courant, retour en errance après l\'arrêt', () => {
+    const trace = play('normal');
+    assert.equal(hunts(trace), 1);
+    assert.equal(trace[0].monster.mode, MONSTER_MODE.CHASE);
+    assert.equal(trace.at(-1).monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(trace.at(-1).monster.lured, false);
+  });
+
+  test('facile, même situation : aucun HUNT', () => {
+    const trace = play('easy');
+    assert.equal(hunts(trace), 0);
+    assert.ok(trace.every((f) => f.monster.mode === MONSTER_MODE.WANDER));
+  });
+
+  test('« Rejouer » : la même manche courue redonne les mêmes états', () => {
+    assert.deepEqual(play('normal'), play('normal'));
+  });
 });

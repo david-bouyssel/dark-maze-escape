@@ -49,13 +49,33 @@ describe('constantes', () => {
   test('chaque niveau : exactement les 4 clés monster et un fogDistance fini > 0', () => {
     for (const id of DIFFICULTY_IDS) {
       const s = DIFFICULTY_SETTINGS[id];
-      assert.deepEqual(Object.keys(s).sort(), ['fogDistance', 'monster'], id);
+      assert.deepEqual(Object.keys(s).sort(), ['fogDistance', 'monster', 'monsterRunning'], id);
       assert.deepEqual(Object.keys(s.monster).sort(), MONSTER_KEYS, id);
       for (const k of MONSTER_KEYS) {
         assert.ok(Number.isFinite(s.monster[k]) && s.monster[k] > 0, `${id}.${k}`);
       }
       assert.ok(Number.isFinite(s.fogDistance) && s.fogDistance > 0, `${id}.fogDistance`);
     }
+  });
+
+  test('monsterRunning : présent, gelé, monster + hearingDistance seulement', () => {
+    for (const id of DIFFICULTY_IDS) {
+      const { monster, monsterRunning } = DIFFICULTY_SETTINGS[id];
+      assert.ok(Object.isFrozen(monsterRunning), id);
+      const { hearingDistance, ...rest } = monsterRunning;
+      assert.deepEqual(rest, { ...monster }, id);
+      assert.ok(Number.isFinite(hearingDistance), id);
+    }
+  });
+
+  test('ouïe : facile 0, normal 18, cauchemar 24, au-delà de la traque normale', () => {
+    const [e, n, h] = ORDERED.map((id) => DIFFICULTY_SETTINGS[id].monsterRunning);
+    assert.equal(e.hearingDistance, 0);
+    assert.equal(n.hearingDistance, 18);
+    assert.equal(h.hearingDistance, 24);
+    assert.ok(n.hearingDistance > n.chaseDistance);
+    assert.ok(h.hearingDistance > h.chaseDistance);
+    assert.equal(MONSTER.hearingDistance, 0);
   });
 
   test('« Normal » = jeu actuel : monster = MONSTER, fogDistance = FOG_DISTANCE', () => {

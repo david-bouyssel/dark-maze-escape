@@ -84,6 +84,12 @@ describe('sécurité : module difficulty.js face à des identifiants hostiles', 
       }
       assert.deepEqual(Object.keys(settings.monster).sort(),
         ['chaseDistance', 'chaseSpeed', 'graceDuration', 'sightDistance']);
+      // monsterRunning (course) : copie gelée, seule hearingDistance en plus (0 en facile).
+      const { hearingDistance, ...rest } = settings.monsterRunning;
+      assert.ok(Object.isFrozen(settings.monsterRunning), `${id}.monsterRunning`);
+      assert.deepEqual(rest, { ...settings.monster }, id);
+      assert.ok(Number.isFinite(hearingDistance) && hearingDistance >= 0, id);
+      assert.equal(hearingDistance === 0, id === DIFFICULTY.EASY, id);
     }
     assert.equal(DEFAULT_DIFFICULTY, DIFFICULTY.NORMAL);
   });

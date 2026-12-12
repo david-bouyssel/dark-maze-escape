@@ -15,6 +15,7 @@ import { t } from '../../src/i18n/i18n.js';
 import {
   createMonster, stepMonster, isCatching, monsterSprite, MONSTER, MONSTER_MODE,
 } from '../../src/game/monster.js';
+import { createRound, stepRound } from '../../src/game/round.js';
 
 const isTypeOrRange = (e) => e instanceof TypeError || e instanceof RangeError;
 const HOSTILE_NUMBERS = [NaN, Infinity, -Infinity, '1', null, true, {}, [], 1n];
@@ -581,5 +582,60 @@ describe('main.js : câblage du monstre (DOM factice)', () => {
 
   test('aucune écriture HTML pendant tout le scénario', () => {
     assert.deepEqual(htmlWrites, []);
+  });
+});
+
+describe('ouïe (la course attire le monstre) : robustesse', () => {
+  const grid = realGrid(64, 64, 9);
+  const floors = floorCenters(grid);
+
+  test('lured forgé non booléen : TypeError ; absent accepté, sortie booléenne', () => {
+    const base = awake(grid);
+    for (const lured of [null, 0, 1, 'true', {}, NaN]) {
+      assert.throws(() => stepMonster({ ...base, lured }, floors[0], 0.1, grid), TypeError, String(lured));
+    }
+    const { lured, ...legacy } = base;
+    assert.equal(stepMonster(legacy, floors[0], 0.1, grid).monster.lured, false);
+  });
+
+  test('ouïe extrême : un seul HUNT, aucune répétition, état sûr', () => {
+    let m = awake(grid);
+    let hunts = 0;
+    for (let i = 0; i < 300; i += 1) {
+      const r = stepMonster(m, floors[floors.length - 1], 0.1, grid, { hearingDistance: 1e300 });
+      hunts += r.events.filter((event) => event.type === 'hunt').length;
+      m = r.monster;
+      assertSafeState(m, grid);
+      assert.equal(m.mode, MONSTER_MODE.CHASE);
+    }
+    assert.equal(hunts, 1);
+  });
+
+  test('sourd (hearingDistance 0) : mêmes états qu\'en l\'absence du réglage', () => {
+    let a = awake(grid);
+    let b = awake(grid);
+    for (let i = 0; i < 300; i += 1) {
+      a = stepMonster(a, floors[i % floors.length], 0.1, grid).monster;
+      b = stepMonster(b, floors[i % floors.length], 0.1, grid, { hearingDistance: 0 }).monster;
+      assert.deepEqual(b, a);
+    }
+  });
+
+  test('aucun BFS supplémentaire : un seul appel de shortestPath', () => {
+    const code = readFileSync(fileURLToPath(new URL('../../src/game/monster.js', import.meta.url)), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.equal([...code.matchAll(/\bshortestPath\s*\(/g)].length, 1);
+  });
+
+  test('intent.run hostile : seul true fait du bruit ; dt nul : silence', () => {
+    const maze = realGrid();
+    const round = createRound({ grid: maze, seed: 42, exit: { tx: maze.width - 2, ty: maze.height - 2 }, difficulty: 'normal' });
+    const move = { move: 1, strafe: 0, turn: 0 };
+    // Quatre caps : au moins un déplacement réel depuis le départ.
+    const runs = (run) => [0, 1, 2, 3].some((i) => stepRound(round, { ...move, run }, 0.1, i * Math.PI / 2).running);
+    assert.equal(runs(true), true);
+    for (const run of [false, undefined, null, 1, 'true', {}]) assert.equal(runs(run), false, String(run));
+    assert.equal(stepRound(round, { ...move, run: true }, 0).running, false);
+    for (const dt of [-1, NaN]) assert.throws(() => stepRound(round, { ...move, run: true }, dt), TypeError);
   });
 });

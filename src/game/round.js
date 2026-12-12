@@ -85,27 +85,34 @@ export function createRound({ grid, seed, exit, difficulty } = {}) {
  * @param {object} intent intention de déplacement (validée par stepPlayer)
  * @param {number} dt secondes
  * @param {number} [turn=0] rotation à la souris (rad) appliquée avant le déplacement
- * @returns {{ round: Readonly<Round>, events: readonly object[], monsterStepped: boolean, ended: boolean }}
+ * @returns {{ round: Readonly<Round>, events: readonly object[], monsterStepped: boolean,
+ *             ended: boolean, running: boolean }}
  *   events : événements de stepMonster de ce pas ([] gelé si le monstre n'a pas bougé) ;
  *   monsterStepped : true si le monstre a avancé pendant ce pas ;
- *   ended : true seulement au pas où le statut devient final
+ *   ended : true seulement au pas où le statut devient final ;
+ *   running : true si intent.run et déplacement réel pendant ce pas (le monstre entend)
  * @throws {TypeError} manche mal formée (et erreurs des fonctions composées)
  */
 export function stepRound(round, intent, dt, turn = 0) {
   assertRound(round);
   if (isGameOver(round.state)) {
-    return Object.freeze({ round, events: NO_EVENTS, monsterStepped: false, ended: false });
+    return Object.freeze({
+      round, events: NO_EVENTS, monsterStepped: false, ended: false, running: false,
+    });
   }
   const time = round.time + dt;
   const turned = applyMouseTurn(round.player, turn);
   const player = stepPlayer(turned, intent, dt, round.grid);
+  // Courir sur place ou bloqué contre un mur ne fait pas de bruit.
+  const running = intent.run === true && (player.x !== turned.x || player.y !== turned.y);
   const stats = advanceStats(round.stats, dt, turned, player);
   let state = checkVictory(round.state, player, round.exit);
   let monster = round.monster;
   let events = NO_EVENTS;
   let monsterStepped = false;
   if (!isGameOver(state)) {
-    const step = stepMonster(monster, player, dt, round.grid, round.settings.monster);
+    const options = running ? round.settings.monsterRunning : round.settings.monster;
+    const step = stepMonster(monster, player, dt, round.grid, options);
     monster = step.monster;
     events = step.events;
     monsterStepped = true;
@@ -114,7 +121,9 @@ export function stepRound(round, intent, dt, turn = 0) {
     }
   }
   const next = Object.freeze({ ...round, player, monster, state, time, stats });
-  return Object.freeze({ round: next, events, monsterStepped, ended: isGameOver(state) });
+  return Object.freeze({
+    round: next, events, monsterStepped, ended: isGameOver(state), running,
+  });
 }
 
 /**

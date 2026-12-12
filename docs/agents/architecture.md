@@ -139,7 +139,9 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   `canPause` exige une manche hors pause et non finie. Vit dans `main.js` (`pauseState`),
   hors de `GameState` ; remis à zéro par `startRound()` et `exitFps()`.
 - **Difficulté** (`difficulty.js`) : trois niveaux (`easy`, `normal`, `nightmare`), chacun
-  `{ monster, fogDistance }` gelé en profondeur. `monster` surcharge `chaseSpeed`,
+  `{ monster, monsterRunning, fogDistance }` gelé en profondeur. `monsterRunning` =
+  `monster` + `hearingDistance` (facile 0, normal 18, cauchemar 24 tuiles de chemin),
+  appliqué par `stepRound` quand le joueur court. `monster` surcharge `chaseSpeed`,
   `chaseDistance`, `graceDuration` et `sightDistance` de `MONSTER` (passé en `options` à
   `createMonster` et `stepMonster`) ; « Normal » vaut exactement `MONSTER` et
   `FOG_DISTANCE`. Le niveau est lu dans `#maze-difficulty` par `main.js` (liste blanche
@@ -168,10 +170,14 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   la même référence ; le premier état final l'emporte.
 - **MonsterState** (`createMonster(grid, seed, { exit })`, objet gelé) : `{ tx, ty,
   nextTx, nextTy, fromTx, fromTy, progress, x, y, mode, heading, pathDistance,
-  graceRemaining, rngState, seesPlayer }`. Déplacement de tuile en tuile (centre à centre) ; `x, y`
+  graceRemaining, rngState, seesPlayer, lured }`. Déplacement de tuile en tuile (centre à centre) ; `x, y`
   en tuiles, même repère que le joueur. `mode` : `MONSTER_MODE` `wander | chase`
   (traque si distance de chemin `<= chaseDistance`, retour en errance au-delà de
-  `chaseDistance + chaseHysteresis`) ; `heading` : `N | E | S | W | null` ;
+  `chaseDistance + chaseHysteresis`). Ouïe : si `hearingDistance > 0` (joueur qui court) et
+  distance `<= hearingDistance`, le monstre passe en traque avec `lured = true` (même `HUNT`,
+  aucun tirage) ; cette traque cesse à la décision suivante sans course ou hors de portée
+  d'ouïe, sauf à `<= chaseDistance` (`lured = false`, traque ordinaire) ; une traque ordinaire
+  qui dépasse l'hystérésis mais reste entendue continue avec `lured = true`, sans nouveau `HUNT` ; `heading` : `N | E | S | W | null` ;
   `graceRemaining > 0` : endormi. Le tirage d'errance n'est pas une fermeture stockée :
   `rngState` (uint32) est rejoué par `createRng` à chaque tirage. `stepMonster` renvoie
   `{ monster, events }` (événements `TURN` gelés `{ type, heading, pathDistance, x, y }`,
@@ -192,7 +198,8 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   mâchoire) ; `stats` : `RoundStats` du bilan (temps et distance, horloge distincte de
   `time`). `createRound({ grid, seed, exit, difficulty })` propage les erreurs de
   `difficultySettings`, `createPlayer` et `createMonster`. `stepRound(round, intent, dt,
-  turn)` rend `{ round, events, monsterStepped, ended }` gelé : manche finie -> même
+  turn)` rend `{ round, events, monsterStepped, ended, running }` gelé (`running` :
+  `intent.run` et déplacement réel pendant ce pas) : manche finie -> même
   référence, `events` vide, `ended` faux, horloges non avancées. `roundDanger(round)` : 0
   pendant la grâce et en fin de manche, sinon `dangerLevel(monster.pathDistance)`. Dans
   `main.js`, `round` vaut `null` après une génération (ou un changement de difficulté en
@@ -309,7 +316,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    `stepRound` fait, dans l'ordre : `time += dt`, `applyMouseTurn`, `stepPlayer` (`dt`
    borné à `MOVEMENT.maxDt`, collisions par axes séparés avec glissement), `advanceStats`,
    `checkVictory` ; ensuite, seulement si la partie continue, `stepMonster(monster,
-   player, dt, grid, settings.monster)` (pas borné à `MONSTER.maxDt`) puis `declareDefeat`
+   player, dt, grid, running ? settings.monsterRunning : settings.monster)` (pas borné à `MONSTER.maxDt`) puis `declareDefeat`
    si `isCatching(monster, player)` (le contact compte aussi pendant la grâce ; sortie et
    contact dans la même image -> victoire). `main.js` appelle ensuite
    `revealVisibleTiles(explored, currentGrid, round.player)` ; puis, si
