@@ -74,6 +74,8 @@ export const fr = Object.freeze({
   'captions.right': 'à droite',
   'captions.front': 'devant',
   'captions.back': 'derrière',
+  'captions.victory': '[fanfare de victoire]',
+  'victory.skipHint': 'Appuie sur une touche pour passer',
   'errors.size': 'La largeur et la hauteur doivent être des nombres entiers entre {min} et {max}.',
   'errors.seed': 'La graine doit être un nombre entier entre 0 et {max}.',
   'errors.generic': 'Impossible de générer le labyrinthe.',

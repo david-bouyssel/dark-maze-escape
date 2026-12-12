@@ -13,6 +13,7 @@ import { MONSTER_AUDIO_STATE, createMonsterAudio } from '../../src/audio/monster
 import {
   CRY, crySchedule, slurpSchedule, ALERT, alertSchedule,
 } from '../../src/audio/monster-cries.js';
+import { victorySchedule } from '../../src/audio/victory-music.js';
 
 const EPS = 1e-9;
 
@@ -1059,5 +1060,143 @@ describe('son spatialisé : sluuurp, fin de voix, coupure', () => {
     assert.equal(player.playAlert(0.5, 0.6), false);
     assert.equal(ctx.oscillators.length, 0);
     assert.equal(ctx.panners.length, 0);
+  });
+});
+
+// --- Fanfare de victoire (plan docs/design/victoire-musique-animation.md §3.2 et §6) ---------
+
+describe('playVictory', () => {
+  /** Lecteur dans l'état FINALE (fanfare programmée), avec les oscillateurs de la fanfare. */
+  function inVictory(contextOptions) {
+    const { ctx, player } = setup(contextOptions);
+    player.resume();
+    ctx.currentTime = 6;
+    assert.equal(player.playVictory(), true);
+    return { ctx, player, oscs: ctx.oscillators.slice() };
+  }
+
+  test('refusée hors RUNNING : IDLE, SUSPENDED, UNAVAILABLE, FINALE', () => {
+    const idle = setup();
+    assert.equal(idle.player.playVictory(), false);
+    assert.equal(idle.player.state, MONSTER_AUDIO_STATE.IDLE);
+    assert.equal(idle.factoryCalls(), 0);
+
+    const suspended = setup();
+    suspended.player.resume();
+    suspended.player.suspend();
+    assert.equal(suspended.player.playVictory(), false);
+    assert.equal(suspended.player.state, MONSTER_AUDIO_STATE.SUSPENDED);
+    assert.equal(suspended.ctx.oscillators.length, 0);
+
+    const unavailable = createMonsterAudio({ createContext: () => null });
+    unavailable.resume();
+    assert.equal(unavailable.playVictory(), false);
+    assert.equal(unavailable.state, MONSTER_AUDIO_STATE.UNAVAILABLE);
+
+    const { ctx, player, oscs } = inVictory();
+    assert.equal(player.playVictory(), false, 'déjà en FINALE');
+    assert.equal(player.playSlurp(), false);
+    assert.equal(ctx.oscillators.length, oscs.length);
+  });
+
+  test('refusée en muet, aucun oscillateur créé', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    player.setMuted(true);
+    assert.equal(player.playVictory(), false);
+    assert.equal(ctx.oscillators.length, 0);
+    assert.notEqual(player.state, MONSTER_AUDIO_STATE.FINALE);
+  });
+
+  test('coupe les voix en cours puis programme victorySchedule(currentTime)', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    assert.equal(player.play(0.5), true);
+    assert.equal(player.playCry(0.5), true);
+    const before = ctx.oscillators.slice();
+    ctx.currentTime = 2.5;
+    assert.equal(player.playVictory(), true);
+    for (const osc of before) assert.equal(osc.stopCalls.length, 2, 'voix antérieure non arrêtée');
+    const voices = victorySchedule(2.5);
+    assertMatchesSchedule(ctx, ctx.oscillators.slice(before.length), voices);
+  });
+
+  test('état FINALE ; aucun bong, cri ni alerte pendant la fanfare ; pas de suspend immédiat', () => {
+    const { ctx, player, oscs } = inVictory();
+    assert.equal(player.state, MONSTER_AUDIO_STATE.FINALE);
+    ctx.currentTime = 100;
+    assert.equal(player.play(0.5), false);
+    assert.equal(player.playCry(0.5), false);
+    assert.equal(player.playAlert(0.5), false);
+    assert.equal(ctx.oscillators.length, oscs.length);
+    assert.equal(ctx.suspendCalls, 0);
+  });
+
+  test('fin naturelle de la dernière voix -> SUSPENDED, contexte suspendu une fois', () => {
+    const { ctx, player, oscs } = inVictory();
+    for (const osc of oscs.slice(0, -1)) osc.onended();
+    assert.equal(player.state, MONSTER_AUDIO_STATE.FINALE, 'encore une voix');
+    assert.equal(ctx.suspendCalls, 0);
+    oscs[oscs.length - 1].onended();
+    assert.equal(player.state, MONSTER_AUDIO_STATE.SUSPENDED);
+    assert.equal(ctx.suspendCalls, 1);
+    for (const osc of oscs) assert.ok(osc.disconnected >= 1, 'voix non déconnectée');
+  });
+
+  test('suspend() en FINALE coupe la fanfare', () => {
+    const { ctx, player, oscs } = inVictory();
+    player.suspend();
+    assert.equal(player.state, MONSTER_AUDIO_STATE.SUSPENDED);
+    assert.ok(ctx.suspendCalls >= 1);
+    for (const osc of oscs) assert.equal(osc.stopCalls.length, 2, 'fanfare non coupée');
+  });
+
+  test('resume() en FINALE coupe la fanfare, nouvelle manche possible', () => {
+    const { ctx, player, oscs } = inVictory();
+    player.resume();
+    assert.equal(player.state, MONSTER_AUDIO_STATE.RUNNING);
+    for (const osc of oscs) assert.equal(osc.stopCalls.length, 2, 'fanfare non coupée');
+    ctx.currentTime += 10;
+    assert.equal(player.play(0.5), true);
+    for (const osc of oscs) osc.onended();
+    assert.equal(player.state, MONSTER_AUDIO_STATE.RUNNING, 'fin tardive sans effet');
+  });
+
+  test('setMuted(true) en FINALE coupe la fanfare', () => {
+    const { player, oscs } = inVictory();
+    player.setMuted(true);
+    assert.equal(player.state, MONSTER_AUDIO_STATE.SUSPENDED);
+    for (const osc of oscs) assert.equal(osc.stopCalls.length, 2);
+  });
+
+  test('panne de createOscillator -> false sans exception, voix créées nettoyées', () => {
+    for (const failAt of [0, 2]) {
+      const { ctx, player } = setup({ failOscillatorAt: failAt });
+      player.resume();
+      let result;
+      assert.doesNotThrow(() => { result = player.playVictory(); });
+      assert.equal(result, false);
+      assert.notEqual(player.state, MONSTER_AUDIO_STATE.FINALE);
+      for (const osc of ctx.oscillators) assert.ok(osc.disconnected >= 1, 'voix orpheline');
+    }
+  });
+
+  test('createGain qui lève -> false sans exception', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.createGain = () => { throw new Error('createGain failure'); };
+    let result;
+    assert.doesNotThrow(() => { result = player.playVictory(); });
+    assert.equal(result, false);
+  });
+
+  test('non-régression : playSlurp inchangé (3 voix conformes à slurpSchedule)', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.currentTime = 1.5;
+    assert.equal(player.playSlurp(), true);
+    assertMatchesSchedule(ctx, ctx.oscillators, slurpSchedule(1.5));
+    assert.equal(player.state, MONSTER_AUDIO_STATE.FINALE);
+    assert.equal(player.playVictory(), false, 'pas de fanfare par-dessus le sluuurp');
   });
 });

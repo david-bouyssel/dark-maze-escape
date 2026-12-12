@@ -19,7 +19,7 @@ import { findExit } from '../../src/game/exit.js';
 import { shortestPath } from '../../src/game/pathfinding.js';
 import { fr } from '../../src/i18n/fr.js';
 
-const ELEMENT_IDS = [
+const ELEMENT_IDS = [ 'victory-hint',
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
   'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance',
@@ -29,7 +29,7 @@ const ELEMENT_IDS = [
   'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
   'setup-back-button',
 ];
-const HIDDEN_AT_LOAD = new Set([ 'sound-captions',
+const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions',
   'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);

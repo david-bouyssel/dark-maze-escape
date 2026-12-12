@@ -12,7 +12,8 @@ src/                             # racine servie au navigateur (et seulement ell
   styles.css                     # mise en page + variables CSS sombres
   main.js                        # câblage DOM : écrans (showScreen), formulaire -> génération -> rendu,
                                  # bascule vue de dessus <-> FPS, clavier, boucle, audio,
-                                 # cycle de manche (startRound/endRound, écran de fin) ;
+                                 # cycle de manche (startRound/endRound, animation de victoire,
+                                 # écran de fin showEndScreen) ;
                                  # l'état de manche est délégué à game/round.js
   i18n/
     fr.js                        # ressources texte françaises (export nommé `fr`)
@@ -53,11 +54,14 @@ src/                             # racine servie au navigateur (et seulement ell
     sprites.js                   # projection des sprites au sol (pur) : projectSprites, isSpriteColumnVisible
     exit-texture.js              # texture de la porte de sortie (pur) : generateExitTexture, isExitFace, EXIT_FOG_SCALE
     monster-sprite.js            # sprite du monstre (pur) : generateMonsterSprite (3 images RGBA), monsterFrame (cycle de mâchoire), monsterFrameSprite
+    victory-animation.js         # animation de victoire (pure) : VICTORY_ANIMATION (2,4 s, 70 particules, graine fixe), createVictoryParticles, victoryFrame (glow, flash, particules, done) ; n'importe que ../maze/random.js
+    victory-renderer.js          # dessin de la victoire (canvas) : drawVictoryOverlay(canvas, frame, { palette? }) par-dessus l'image FPS ; n'importe que ./palette.js
   audio/
     bong.js                      # son « bong bong » (pur) : BONG, BONG_SYNTH, bongGain (distance de chemin -> gain), selectBongGain, bongSchedule
     monster-cries.js             # cris du monstre (pur) : ALERT, CRY, SLURP, ALERT_SYNTH, CRY_SYNTH, SLURP_SYNTH, alertGain, selectAlertGain, alertSchedule, cryGain, selectCryGain, crySchedule, slurpSchedule
     sound-captions.js            # sous-titres des sons (pur) : CAPTION, captionSide, selectCaptions, createCaptionState, stepCaptions (légendes « [bong bong] à gauche », « [alerte] », « [cri] »)
-    monster-audio.js               # lecteur Web Audio des sons du monstre (contexte injecté) : createMonsterAudio (play, playAlert, playCry, playSlurp, setMuted/isMuted : coupure indépendante de suspend/resume ; play/playAlert/playCry prennent un pan [-1, 1], playSlurp au centre), MONSTER_AUDIO_STATE
+    victory-music.js             # fanfare de victoire (pure) : VICTORY_MUSIC, VICTORY_SYNTH, victorySchedule (arpège montant puis accord, 2,6 s)
+    monster-audio.js               # lecteur Web Audio des sons du monstre et de la fanfare (contexte injecté) : createMonsterAudio (play, playAlert, playCry, playSlurp, playVictory, setMuted/isMuted : coupure indépendante de suspend/resume ; play/playAlert/playCry prennent un pan [-1, 1], playSlurp au centre), MONSTER_AUDIO_STATE
     spatial.js                   # panoramique stéréo (pur) : SPATIAL, stereoPan (joueur + monstre -> pan), relativeLateral
 scripts/
   static-server.mjs              # createStaticServer({ root }) : bibliothèque testable
@@ -76,8 +80,8 @@ tests/
 |---|---|---|
 | `src/maze/` | Logique pure | Aucun DOM, `window`, `Math.random`, `Date`. N'importe que `src/maze/`. Importable sous Node et navigateur. |
 | `src/game/` | Logique pure du jeu | Aucun DOM, `window`, `document`, `Math.random`, `Date`, `performance`, `requestAnimationFrame`. N'importe que `src/game/` et `src/maze/`. `loop.js` reçoit `requestFrame`/`cancelFrame` par injection, sans valeur par défaut globale. `pathfinding.js`, `exit.js` et `game-state.js` n'importent que `src/game/` et `../maze/grid.js` ; `pause.js` n'importe que `./game-state.js` ; `mouse-look.js` n'importe que `./player.js` (`normalizeAngle`) ; `monster.js` n'importe que `./pathfinding.js`, `../maze/random.js` et `../maze/grid.js` ; `share-link.js` n'importe que `../maze/maze.js` (`MAZE_LIMITS`) et `../maze/random.js` (`MAX_SEED`) et reçoit `location.search` / `location.href` de `main.js` ; `round.js` n'importe que `./player.js`, `./movement.js`, `./mouse-look.js`, `./monster.js`, `./game-state.js`, `./round-stats.js`, `./difficulty.js` et `./danger.js` (composition des appels existants, aucun BFS de plus) ; `danger.js`, `difficulty.js` et `render-quality.js` sont purs et n'importent rien (`render-quality.js` : `stepRenderQuality(state, dt)` et `columnWidthFor(state)` ; le dt vient de `createGameLoop`, `main.js` passe `columnWidth` à `drawFpsView`). Les BFS (`findExit`, monstre) ne tournent jamais à chaque image : une fois par génération, ou par arrivée du monstre sur une tuile. |
-| `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js`, `automap-renderer.js` et `title-renderer.js` touchent au contexte canvas. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
-| `src/audio/` | Son | `bong.js` est pur : aucun DOM, `window`, `Math.random`, `Date`, `performance`, aucune API Web Audio ; n'importe rien. `monster-cries.js` est pur au même titre et n'importe que `./bong.js` (réutilise `bongGain`). `sound-captions.js` est pur au même titre (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe que `./bong.js` et `./monster-cries.js` (sélecteurs de gain : une légende par type si gain > 0). `monster-audio.js` n'importe que `./bong.js` et `./monster-cries.js`, ne crée que des nœuds `createOscillator`, `createGain`, `createBiquadFilter` et `createStereoPanner` (ce dernier seulement s'il existe : sinon le son est joué au centre ; un échec du panner ne fait jamais abandonner le son ; jamais `createPanner`, `createBuffer` ni worklet). Le lecteur reçoit le contexte par la fabrique injectée `createContext` (création paresseuse au premier `resume()`) : jamais de `window`, `AudioContext` ou `webkitAudioContext` global, ni `fetch`, `decodeAudioData`, élément `<audio>`, `MediaStream` ou micro. Ses méthodes ne lèvent jamais. N'importe jamais `src/game/` : l'événement est lu par sa forme `{ type, pathDistance }` (`'turn'` recopié dans `TURN_EVENT_TYPE`, `'spot'` dans `SPOT_EVENT_TYPE`). Un seul `AudioContext` dans l'application : le cri et le sluuurp passent par le même lecteur. Aucun fichier son. `spatial.js` est pur (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe rien : il calcule le panoramique (`stereoPan`, `relativeLateral`) à partir de la position du joueur et du monstre ; `main.js` l'importe et passe un nombre `pan` au lecteur (qui n'importe pas `spatial.js`). |
+| `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js`, `automap-renderer.js`, `title-renderer.js` et `victory-renderer.js` touchent au contexte canvas. `victory-animation.js` reste pur et n'importe que `../maze/random.js`. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
+| `src/audio/` | Son | `bong.js` est pur : aucun DOM, `window`, `Math.random`, `Date`, `performance`, aucune API Web Audio ; n'importe rien. `monster-cries.js` est pur au même titre et n'importe que `./bong.js` (réutilise `bongGain`). `sound-captions.js` est pur au même titre (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe que `./bong.js` et `./monster-cries.js` (sélecteurs de gain : une légende par type si gain > 0). `victory-music.js` est pur au même titre (aucune API Web Audio ni DOM) et n'importe au plus `./monster-cries.js`. `monster-audio.js` n'importe que `./bong.js`, `./monster-cries.js` et `./victory-music.js`, ne crée que des nœuds `createOscillator`, `createGain`, `createBiquadFilter` et `createStereoPanner` (ce dernier seulement s'il existe : sinon le son est joué au centre ; un échec du panner ne fait jamais abandonner le son ; jamais `createPanner`, `createBuffer` ni worklet). Le lecteur reçoit le contexte par la fabrique injectée `createContext` (création paresseuse au premier `resume()`) : jamais de `window`, `AudioContext` ou `webkitAudioContext` global, ni `fetch`, `decodeAudioData`, élément `<audio>`, `MediaStream` ou micro. Ses méthodes ne lèvent jamais. N'importe jamais `src/game/` : l'événement est lu par sa forme `{ type, pathDistance }` (`'turn'` recopié dans `TURN_EVENT_TYPE`, `'spot'` dans `SPOT_EVENT_TYPE`). Un seul `AudioContext` dans l'application : le cri, le sluuurp et la fanfare de victoire passent par le même lecteur. Aucun fichier son. `spatial.js` est pur (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe rien : il calcule le panoramique (`stereoPan`, `relativeLateral`) à partir de la position du joueur et du monstre ; `main.js` l'importe et passe un nombre `pan` au lecteur (qui n'importe pas `spatial.js`). |
 | `src/game/touch-input.js` | Suivi des doigts (pur) | Aucun DOM, `window`, `document`, `performance`, `Date` ; n'importe que `./input.js`. Seul `main.js` lit les `PointerEvent` et passe par `touchActionFor` (liste blanche). |
 | `src/i18n/` | Ressources texte | Pur. `applyTranslations(root)` ne touche qu'au `root` reçu. |
 | `src/main.js` | Point d'entrée navigateur | Seul fichier qui lit/écrit le DOM global (en `textContent` uniquement), tire une graine aléatoire (`crypto.getRandomValues`), pose les écouteurs clavier/`blur`/`visibilitychange`, souris (`click` sur le canvas, `mousemove`, `pointerlockchange`, `pointerlockerror` sur `document`, Pointer Lock API), fournit `requestAnimationFrame`/`cancelAnimationFrame` à la boucle et la fabrique d'`AudioContext` au lecteur de bongs (seul fichier qui lit `window.AudioContext`, repli `window.webkitAudioContext`). |
@@ -225,6 +229,15 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   `playSlurp()` coupe toutes les voix, joue le sluuurp et passe en état `finale` (seul le
   sluuurp sonne) ; à la fin naturelle de sa dernière voix, le contexte est suspendu
   (`suspended`). `suspend()` et `resume()` en `finale` coupent le sluuurp.
+- **Fanfare de victoire** : `victorySchedule(startTime, gain)` donne des voix `SynthVoice`
+  (arpège do majeur montant puis accord tenu, 2,6 s, toutes >= 400 Hz). `playVictory()`
+  partage l'état `finale` du sluuurp : refusée (`false`) hors `running` ou en muet, sinon
+  coupe toutes les voix, joue la fanfare, puis contexte suspendu à la fin naturelle ;
+  `suspend()` et `resume()` en `finale` la coupent.
+- **Animation de victoire** : `victoryFrame(particles, t, { reducedMotion })` renvoie une
+  image gelée en coordonnées normalisées (`glow` 0 -> 1, `flash` un seul pic <= 0,35,
+  particules montantes, `done` à `VICTORY_ANIMATION.duration`) ; `reducedMotion` donne
+  directement l'image finale (`glow` 1, sans particule, `done`).
 - **Segments de murs** (`wallSegments(maze)`) : `{ x1, y1, x2, y2 }` en unités de cellule,
   sans doublon.
 
@@ -354,17 +367,32 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    la première image après `gameLoop.start()` a `dt = 0`.
 10. Fin de manche (`endRound()`, victoire ou défaite, lue dans `round.state.status`) :
     `gameLoop.stop()`, défaite : `monsterAudio.playSlurp()` (coupe bongs et cri, sluuurp par-dessus l'écran de
-    fin) ; victoire, ou sluuurp impossible : `monsterAudio.suspend()`, actions vidées,
-    `mapMode` repassé en mini, dernière image dessinée, titre et message `end.won*` ou
-    `end.lost*` en `textContent`, écran de fin (`#end-screen`, `role="alertdialog"`)
-    affiché par-dessus le canvas, focus sur « Rejouer ». Partie finie : seul Échap est
+    fin) ; victoire : `monsterAudio.playVictory()` (fanfare) ; son refusé (muet, pas
+    d'audio) : `monsterAudio.suspend()`. Puis actions vidées, `mapMode` repassé en mini,
+    annonce et légendes vidées, verrou du pointeur libéré. Défaite : dernière image
+    dessinée puis `showEndScreen()`. Victoire : animation (`victoryLoop`, seconde instance
+    de `createGameLoop`, jamais en même temps que `gameLoop`) : `victoryState = { time,
+    particles, reducedMotion }`, `#victory-hint` (`victory.skipHint`) affiché, légende
+    `captions.victory` dans `#sound-captions` (même son coupé) ; chaque image dessine
+    `drawFpsFrame()` puis `drawVictoryOverlay(canvas, victoryFrame(...))`. Fin (`done`, 2,4
+    s) ou saut : `finishVictory()` arrête la boucle, laisse l'image finale (glow 1), vide la
+    légende et appelle `showEndScreen()`. Saut : toute touche liée sans répétition (Échap
+    compris, on reste en FPS ; `preventDefault()` sur toute touche liée), clic sur le
+    canvas, `pointerdown` sur un bouton tactile, `blur`, page cachée.
+    `prefers-reduced-motion: reduce` (`window.matchMedia`, absent -> faux) : une image
+    statique puis `showEndScreen()` immédiat, la fanfare joue quand même. `startRound()` et
+    `exitFps()` arrêtent l'animation par sécurité. `render()` (redimensionnement) redessine
+    l'image finale dorée sous l'écran de fin d'une victoire. `showEndScreen()` (point
+    d'accroche unique de l'écran de fin) : titre et message `end.won*` ou `end.lost*` et
+    bilan en `textContent`, écran de fin (`#end-screen`, `role="alertdialog"`) affiché
+    par-dessus le canvas, focus sur « Rejouer ». Partie finie : seul Échap est
     traité, les autres touches liées sont ignorées sans `preventDefault()` (Tab, Entrée,
     Espace restent utilisables sur les boutons). « Rejouer » : `startRound()`,
     `monsterAudio.resume()` puis `gameLoop.start()` (même labyrinthe, même sortie). « Nouveau labyrinthe » de l'écran
     de fin : génération avec une graine aléatoire et la taille courante des champs ; si
     succès, on reste en FPS (`startRound()`, `monsterAudio.resume()`, `gameLoop.start()`), sinon l'erreur
-    s'affiche et l'écran de fin reste. Le verrou du pointeur est libéré une fois l'écran
-    de fin affiché (boutons cliquables).
+    s'affiche et l'écran de fin reste. Le verrou du pointeur est libéré dès la fin de
+    manche (boutons de l'écran de fin cliquables).
 11. Sortie (bouton ou Échap) : `gameLoop.stop()`, `monsterAudio.suspend()`, actions vidées, écran de fin et
     objectif masqués, vue de dessus restaurée (`drawMaze`, `aria-label` d'origine), focus
     sur le bouton d'entrée. La position du joueur est conservée tant que le labyrinthe ne
@@ -372,8 +400,9 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     l'écran de pause masqué : une réentrée reprend la manche hors pause. Le verrou du
     pointeur est libéré après le retour à la vue de dessus.
 12. `blur` de la fenêtre ou `visibilitychange` (page cachée) : actions vidées (pas de
-    touche « collée »), puis `pauseRound('blur')` ou `pauseRound('hidden')` (sans effet
-    hors FPS ou partie finie : le sluuurp n'est jamais coupé par `blur`). Page cachée :
+    touche « collée »), animation de victoire sautée (`finishVictory()`, sans pause), puis
+    `pauseRound('blur')` ou `pauseRound('hidden')` (sans effet
+    hors FPS ou partie finie : le sluuurp et la fanfare ne sont jamais coupés par `blur`). Page cachée :
     `monsterAudio.suspend()` aussi hors FPS. Page de nouveau visible en FPS, partie en
     cours et hors pause : `monsterAudio.resume()` (contexte déjà débloqué par le geste
     initial). En pause, rien ne repart : la reprise est toujours explicite. Toute entrée
@@ -393,6 +422,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     `captions.*`, zone masquée sans légende ou hors FPS). `clearCaptions()` vide l'état et la
     zone au démarrage de manche (`startRound`), en fin de manche (`endRound`), en pause
     (`pauseRound`) et à la sortie FPS (`exitFps`). Les légendes ne dépendent pas de `monsterAudio`.
+    Seule exception : la légende `captions.victory`, posée directement pendant l'animation
+    de victoire et vidée à l'affichage de l'écran de fin.
 
 Aucune donnée ne quitte le navigateur ; le seul réseau est le chargement des fichiers
 statiques depuis leur origine (local ou GitHub Pages). Le son est synthétisé en Web Audio (API locale), sans

@@ -77,6 +77,8 @@ function spyPlayer(ctx) {
     play: wrap('play'),
     playCry: wrap('playCry'),
     playSlurp: wrap('playSlurp'),
+    playVictory: wrap('playVictory'),
+    setMuted: wrap('setMuted'),
     get state() { return real.state; },
   };
 }
@@ -101,10 +103,16 @@ function makeWorld(width, height, seed) {
   };
 }
 
-/** endRound() de main.js, point 4.3 du plan. */
+/**
+ * endRound() de main.js : point 4.3 du plan monster-cries, puis plan
+ * victoire-musique-animation §4.1 : victoire -> playVictory, défaite -> playSlurp ; suspend
+ * seulement si la fin de partie est refusée.
+ */
 function endRound(world) {
   world.ended = true;
-  if (world.state.status !== GAME_STATUS.LOST || !world.audio.playSlurp()) {
+  const won = world.state.status === GAME_STATUS.WON;
+  const finalePlayed = won ? world.audio.playVictory() : world.audio.playSlurp();
+  if (!finalePlayed) {
     world.audio.suspend();
   }
 }
@@ -219,16 +227,34 @@ describe('joueur immobile au départ : un seul cri, puis le sluuurp à la captur
   }
 });
 
-describe('victoire : suspend immédiat, aucun sluuurp', () => {
-  test('8 x 8, graine 42 : course jusqu\'à la sortie -> WON, suspend, pas de playSlurp', () => {
+describe('victoire : playVictory, suspend seulement en cas d\'échec, aucun sluuurp', () => {
+  test('8 x 8, graine 42 : course jusqu\'à la sortie -> WON, fanfare en FINALE, pas de suspend', () => {
     const world = makeWorld(8, 8, 42);
     world.audio.resume();
     simulate(world, 120, exitPilot(world));
     assert.equal(world.state.status, GAME_STATUS.WON);
     assert.equal(calls(world, 'playSlurp').length, 0);
+    assert.equal(calls(world, 'playVictory').length, 1);
+    assert.equal(calls(world, 'playVictory')[0].result, true);
+    assert.equal(calls(world, 'suspend').length, 0, 'suspend immédiat en victoire');
+    assert.equal(world.audio.state, MONSTER_AUDIO_STATE.FINALE);
+    assert.equal(world.ctx.filters, 0, 'aucune voix du sluuurp');
+    // Fin naturelle de la fanfare -> SUSPENDED.
+    const before = world.ctx.suspendCalls;
+    for (const osc of world.ctx.oscillators) osc.onended?.();
+    assert.equal(world.audio.state, MONSTER_AUDIO_STATE.SUSPENDED);
+    assert.equal(world.ctx.suspendCalls, before + 1);
+  });
+
+  test('son coupé : playVictory refusé -> suspend immédiat, SUSPENDED', () => {
+    const world = makeWorld(8, 8, 42);
+    world.audio.resume();
+    world.audio.setMuted(true);
+    simulate(world, 120, exitPilot(world));
+    assert.equal(world.state.status, GAME_STATUS.WON);
+    assert.equal(calls(world, 'playVictory')[0].result, false);
     assert.equal(calls(world, 'suspend').length, 1);
     assert.equal(world.audio.state, MONSTER_AUDIO_STATE.SUSPENDED);
-    assert.equal(world.ctx.filters, 0, 'aucune voix du sluuurp');
   });
 });
 

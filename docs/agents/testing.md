@@ -97,7 +97,7 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/unit/bong.test.js` | constantes `BONG` et `BONG_SYNTH` (gel, coups graves, durée <= `minInterval`), `bongGain` (formule quadratique, repères, silence à partir de 36, continuité, surcharge, erreurs), `selectBongGain` (maximum des `turn`, types ignorés, événements réels de `stepMonster`, erreurs), `bongSchedule` (4 voix, valeurs exactes, gel, erreurs) |
 | `tests/unit/monster-audio.test.js` | faux `AudioContext` injecté : création paresseuse, `UNAVAILABLE`, rejets absorbés, paramètres conformes à `bongSchedule`, gain borné, délai `minInterval`, `suspend` (arrêt des voix), `onended`, exception en cours de programmation, `playCry` (paramètres conformes à `crySchedule`, délai `CRY.minInterval`, indépendance cri/bong), `playAlert` (4 voix en passe-bande conformes à `alertSchedule`, délai `ALERT.minInterval`), `playSlurp` (voix coupées, filtres chaînés, état `FINALE`, fin naturelle -> `SUSPENDED`), `suspend`/`resume` en `FINALE`, pannes de `createBiquadFilter` et `createOscillator` |
 | `tests/unit/monster-cries.test.js` | constantes `CRY`, `SLURP`, `CRY_SYNTH`, `SLURP_SYNTH` (gel, `SPOT_EVENT_TYPE` égal à `MONSTER_EVENT.SPOT`), cri aigu (>= 1000 Hz jusqu'à 0.35 s, >= 500 Hz partout), sluuurp grave (fin <= 100 Hz, coupure décroissante), durées, `cryGain`, `selectCryGain`, `crySchedule` et `slurpSchedule` (voix, invariants, vibrato, filtres, gel, erreurs) |
-| `tests/functional/fps-monster-cries.test.js` | simulation de `update` (par `stepRound`) et `endRound` : un seul cri au début de la traque, défaite -> sluuurp sans `suspend` immédiat puis `SUSPENDED`, victoire -> `suspend` sans sluuurp, « Rejouer » et sortie FPS pendant le sluuurp |
+| `tests/functional/fps-monster-cries.test.js` | simulation de `update` (par `stepRound`) et `endRound` : un seul cri au début de la traque, défaite -> sluuurp sans `suspend` immédiat puis `SUSPENDED`, victoire -> `playVictory` sans sluuurp, `suspend` seulement en cas d'échec, « Rejouer » et sortie FPS pendant le sluuurp |
 | `tests/functional/fps-bong.test.js` | simulation de `update` : premier bong à la fin de la grâce, gains croissants à l'approche, silence au-delà de la portée, cycle `resume`/`suspend` (entrée, sortie, retour, fin de partie) |
 | `tests/unit/mouse-look.test.js` | `MOUSE_LOOK` (gel, valeurs finies positives), `mouseTurnDelta` (signe, valeur, borne `maxEventDelta`, valeurs non finies ou non nombres -> 0, surcharge et erreurs d'`options`), `accumulateTurn` (somme, borne `maxFrameTurn`, `delta` non fini ignoré, `pending` non fini -> 0), `applyMouseTurn` (x et y inchangés, normalisation, gel, même référence pour 0 ou non fini, erreurs, pureté), même sens que `stepPlayer` avec `turn: 1` |
 | `tests/functional/fps-mouse-look.test.js` | `main.js` réel sous faux DOM (`requestPointerLock`, `exitPointerLock`, `pointerLockElement` espionnés) : verrou au clic en FPS seulement (pas en tactile, partie finie, pause), refus absorbés, rotation verrouillée seulement, cumul vidé par `blur`/`startRound`, perte du verrou -> pause, libération à la sortie, en fin de manche et en pause sans double pause, Échap verrouillé, non-régression clavier |
@@ -215,7 +215,17 @@ Cris du monstre : cri aigu à l'instant où le monstre se met à traquer, pas de
 pendant la poursuite ; nouveau cri seulement après l'avoir semé puis être revenu à
 portée. Contact : « sluuurp » complet par-dessus l'écran « Attrapé ! », plus aucun bong ni
 cri. Échap ou changement d'onglet pendant le sluuurp : coupure immédiate. « Rejouer »
-pendant le sluuurp : coupure, puis bongs normaux. Victoire : silence immédiat. Console
+pendant le sluuurp : coupure, puis bongs normaux. Console sans erreur.
+
+Victoire : à l'entrée dans la sortie, fanfare (arpège montant puis accord, environ 2,6 s,
+plus aucun bong ni cri), halo doré et étincelles montantes sur la vue FPS, indication
+« Appuie sur une touche pour passer » en bas et légende « [fanfare de victoire] » ; écran
+de fin après 2,4 s par-dessus une image dorée figée. Une touche (Z, Échap…), un clic sur
+la vue ou un bouton tactile pendant l'animation : écran de fin aussitôt, on reste en FPS ;
+une touche encore tenue en entrant dans la sortie ne passe pas l'animation. Changement
+d'onglet pendant l'animation : écran de fin et fanfare coupée. Son coupé (X) : animation
+et légende sans fanfare. Système réglé sur « réduire les animations » : écran de fin
+immédiat sur l'image dorée, fanfare jouée. « Rejouer » ensuite : partie normale, console
 sans erreur.
 
 Son spatialisé : au casque, monstre à gauche -> bong à gauche ; on tourne de 180° -> bong

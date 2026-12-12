@@ -427,3 +427,18 @@ test('écrans : index.html référence les nouvelles clés via data-i18n', () =>
   assert.match(canvasTag[0], /data-i18n-aria-label="title\.artLabel"/);
   assert.ok(html.includes('data-i18n="title.tagline"'), 'title.tagline non référencée');
 });
+
+// Victoire : musique et animation (plan docs/design/victoire-musique-animation.md §5).
+test('victoire : victory.skipHint et captions.victory, #victory-hint masqué et aria-hidden', () => {
+  assert.equal(fr['victory.skipHint'], 'Appuie sur une touche pour passer');
+  assert.equal(fr['captions.victory'], '[fanfare de victoire]');
+  const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
+  const tag = html.match(/<[^>]*\bid="victory-hint"[^>]*>/);
+  assert.ok(tag, '#victory-hint absent');
+  assert.match(tag[0], /data-i18n="victory\.skipHint"/);
+  assert.match(tag[0], /aria-hidden="true"/);
+  assert.match(tag[0], /\shidden[\s>]/);
+  // Dans #maze-stage (bas de la vue pendant l'animation).
+  const stage = html.indexOf('id="maze-stage"');
+  assert.ok(stage >= 0 && stage < html.indexOf('id="victory-hint"'), '#victory-hint hors de #maze-stage');
+});

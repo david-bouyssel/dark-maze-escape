@@ -70,9 +70,9 @@ function hitsFor(files, patterns) {
 describe('sécurité statique : src/audio/ et accès Web Audio', () => {
   const audioFiles = listFiles(audioDir);
 
-  test('src/audio/ ne contient que bong.js, monster-audio.js, monster-cries.js, sound-captions.js et spatial.js', () => {
+  test('src/audio/ ne contient que bong.js, monster-audio.js, monster-cries.js, sound-captions.js, spatial.js et victory-music.js', () => {
     assert.deepEqual(audioFiles.map(rel).sort(),
-      ['src/audio/bong.js', 'src/audio/monster-audio.js', 'src/audio/monster-cries.js', 'src/audio/sound-captions.js', 'src/audio/spatial.js']);
+      ['src/audio/bong.js', 'src/audio/monster-audio.js', 'src/audio/monster-cries.js', 'src/audio/sound-captions.js', 'src/audio/spatial.js', 'src/audio/victory-music.js']);
   });
 
   test('sound-captions.js : pur (aucune API Web Audio, aucun DOM, imports limités à bong.js et monster-cries.js)', () => {
@@ -133,26 +133,31 @@ describe('sécurité statique : src/audio/ et accès Web Audio', () => {
     assert.deepEqual(hits, [], `Motifs interdits :\n${hits.join('\n')}`);
   });
 
-  test('imports de src/audio/ : bong.js rien, monster-cries.js ./bong.js, monster-audio.js ./bong.js et ./monster-cries.js', () => {
+  test('imports de src/audio/ : bong.js rien, monster-cries.js ./bong.js, monster-audio.js ./bong.js, ./monster-cries.js et ./victory-music.js', () => {
     const importsOf = (name) =>
       [...stripComments(readFileSync(path.join(audioDir, name), 'utf8')).matchAll(/^\s*import\b[^;]*?from\s*['"]([^'"]+)['"]/gm)]
         .map((m) => m[1]);
     assert.deepEqual(importsOf('bong.js'), []);
     assert.deepEqual(importsOf('monster-cries.js'), ['./bong.js']);
-    assert.deepEqual(importsOf('monster-audio.js').sort(), ['./bong.js', './monster-cries.js']);
-    for (const name of ['bong.js', 'monster-audio.js', 'monster-cries.js']) {
+    assert.deepEqual(importsOf('monster-audio.js').sort(), ['./bong.js', './monster-cries.js', './victory-music.js']);
+    for (const name of ['bong.js', 'monster-audio.js', 'monster-cries.js', 'victory-music.js']) {
       const code = stripComments(readFileSync(path.join(audioDir, name), 'utf8'));
       assert.equal([...code.matchAll(/^\s*import\b/gm)].length, importsOf(name).length, `import non statique dans ${name}`);
     }
   });
 
-  test('main.js : playSlurp seulement dans endRound et seulement en défaite, sinon suspend immédiat', () => {
+  test('main.js : playSlurp/playVictory seulement dans endRound (défaite/victoire), sinon suspend immédiat', () => {
     const main = stripComments(readFileSync(path.join(srcDir, 'main.js'), 'utf8'));
     assert.equal([...main.matchAll(/\bplaySlurp\s*\(/g)].length, 1, 'un seul appel de playSlurp');
+    assert.equal([...main.matchAll(/\bplayVictory\s*\(/g)].length, 1, 'un seul appel de playVictory');
     const endRound = main.match(/function endRound\(\) \{([\s\S]*?)\n\}/)[1];
     assert.match(endRound,
-      /if\s*\(\s*round\.state\.status\s*!==\s*GAME_STATUS\.LOST\s*\|\|\s*!monsterAudio\.playSlurp\(\)\s*\)\s*\{\s*monsterAudio\.suspend\(\);\s*\}/,
-      'victoire (ou sluuurp refusé) : suspend immédiat');
+      /const\s+finalePlayed\s*=\s*won\s*\?\s*monsterAudio\.playVictory\(\)\s*:\s*monsterAudio\.playSlurp\(\)\s*;/,
+      'victoire : fanfare, défaite : sluuurp');
+    assert.match(endRound,
+      /if\s*\(\s*!finalePlayed\s*\)\s*\{\s*monsterAudio\.suspend\(\);\s*\}/,
+      'fanfare ou sluuurp refusé : suspend immédiat');
+    assert.match(endRound, /const\s+won\s*=\s*round\.state\.status\s*===\s*GAME_STATUS\.WON\s*;/);
     assert.equal([...main.matchAll(/\bplayCry\s*\(/g)].length, 1, 'un seul appel de playCry');
     assert.match(main, /monsterAudio\.playCry\(\s*cryGainValue\s*,\s*pan\s*\)/);
     assert.equal([...main.matchAll(/\bplayAlert\s*\(/g)].length, 1, 'un seul appel de playAlert');
@@ -822,7 +827,7 @@ describe('sécurité : monster-audio.js face à un contexte audio hostile', () =
 
 // --- 4. Câblage réel de src/main.js (DOM factice) --------------------------------------
 
-const ELEMENT_IDS = [
+const ELEMENT_IDS = [ 'victory-hint',
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
   'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance', 'replay-button', 'end-new-maze-button',
@@ -832,7 +837,7 @@ const ELEMENT_IDS = [
   'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen',
   'setup-back-button',
 ];
-const HIDDEN_AT_LOAD = new Set([ 'sound-captions',
+const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions',
   'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);

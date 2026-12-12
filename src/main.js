@@ -37,6 +37,8 @@ import {
   revealVisibleTiles,
 } from './render/automap.js';
 import { drawAutomap } from './render/automap-renderer.js';
+import { VICTORY_ANIMATION, createVictoryParticles, victoryFrame } from './render/victory-animation.js';
+import { drawVictoryOverlay } from './render/victory-renderer.js';
 import {
   MONSTER_FRAME_COUNT,
   MONSTER_FRAME_KINDS,
@@ -91,6 +93,7 @@ const pauseMessage = document.getElementById('pause-message');
 const resumeButton = document.getElementById('resume-button');
 const roundStatus = document.getElementById('round-status');
 const soundCaptions = document.getElementById('sound-captions');
+const victoryHint = document.getElementById('victory-hint');
 const sharePanel = document.getElementById('share-panel');
 const shareLinkInput = document.getElementById('share-link');
 const shareCopyButton = document.getElementById('share-copy-button');
@@ -148,6 +151,13 @@ let captionState = createCaptionState();
 /** Clé de la dernière liste de légendes dessinée (évite de reconstruire le DOM à chaque image). */
 let renderedCaptionKey = '';
 let resizeFrame = 0;
+/** Particules de l'animation de victoire (gelées, identiques à chaque victoire) ; créées à la première victoire. */
+let victoryParticles = null;
+/**
+ * Animation de victoire en cours ({ time (s), particles, reducedMotion }) ; null hors
+ * animation. Jamais non null pendant que gameLoop tourne.
+ */
+let victoryState = null;
 
 /**
  * Fabrique du contexte audio (seul accès à window.AudioContext du projet).
@@ -202,7 +212,31 @@ const gameLoop = createGameLoop({
     }
   },
   render() {
-    drawFpsFrame();
+    // Round over: endRound already drew the last image (defeat) or the victory overlay
+    // (reduced motion, golden image); render() runs after update() even once stopped.
+    if (!isRoundOver(round)) {
+      drawFpsFrame();
+    }
+  },
+  requestFrame: (callback) => requestAnimationFrame(callback),
+  cancelFrame: (id) => cancelAnimationFrame(id),
+});
+
+/** Boucle de l'animation de victoire (round fini : gameLoop est toujours arrêtée en même temps). */
+const victoryLoop = createGameLoop({
+  update(dt) {
+    if (victoryState !== null) {
+      victoryState = { ...victoryState, time: victoryState.time + dt };
+    }
+  },
+  render() {
+    if (victoryState === null) {
+      return;
+    }
+    const frame = drawVictoryFrame(victoryState.time, victoryState.reducedMotion);
+    if (frame.done) {
+      finishVictory();
+    }
   },
   requestFrame: (callback) => requestAnimationFrame(callback),
   cancelFrame: (id) => cancelAnimationFrame(id),
@@ -397,12 +431,43 @@ function drawFpsFrame() {
   drawAutomap(canvas, currentGrid, explored, player, mapMode, { exit: currentExit });
 }
 
+/**
+ * Dessine une image FPS puis, par-dessus, l'animation de victoire à l'instant donné.
+ * @param {number} time s depuis la victoire (borné par victoryFrame)
+ * @param {boolean} reducedMotion prefers-reduced-motion: une seule image statique
+ * @returns {{ done: boolean }} état de l'image (victoryFrame)
+ */
+function drawVictoryFrame(time, reducedMotion) {
+  victoryParticles ??= createVictoryParticles();
+  drawFpsFrame();
+  const frame = victoryFrame(victoryParticles, time, { reducedMotion });
+  drawVictoryOverlay(canvas, frame);
+  return frame;
+}
+
+/** @returns {boolean} vrai si l'utilisateur demande moins d'animations (matchMedia absent -> faux) */
+function prefersReducedMotion() {
+  if (typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
+  } catch {
+    return false;
+  }
+}
+
 function render() {
   if (viewMode === VIEW_TOP && currentMaze) {
     drawMaze(canvas, currentMaze, { exit: currentExit });
-  } else if (viewMode === VIEW_FPS && round !== null && !gameLoop.isRunning()) {
+  } else if (viewMode === VIEW_FPS && round !== null && !gameLoop.isRunning() && !victoryLoop.isRunning()) {
     // Round over or paused: keep the last frame (and the map) visible under the overlay.
-    drawFpsFrame();
+    // Victory: the golden last image of the animation stays under the end screen.
+    if (isRoundOver(round) && round.state.status === GAME_STATUS.WON) {
+      drawVictoryFrame(VICTORY_ANIMATION.duration, prefersReducedMotion());
+    } else {
+      drawFpsFrame();
+    }
   }
 }
 
@@ -621,6 +686,7 @@ function startRound() {
     showError('errors.round');
     return false;
   }
+  stopVictory();
   round = nextRound;
   explored = createExploredMask(currentGrid);
   renderQuality = createRenderQuality();
@@ -638,14 +704,87 @@ function startRound() {
  */
 function endRound() {
   gameLoop.stop();
-  // Defeat: the slurp plays over the end screen and cuts every other sound.
-  if (round.state.status !== GAME_STATUS.LOST || !monsterAudio.playSlurp()) {
+  const won = round.state.status === GAME_STATUS.WON;
+  // Victory: the fanfare, defeat: the slurp; each plays over the end screen and cuts every
+  // other sound. Refused (muted, no audio): sounds suspended.
+  const finalePlayed = won ? monsterAudio.playVictory() : monsterAudio.playSlurp();
+  if (!finalePlayed) {
     monsterAudio.suspend();
   }
   clearHeldActions();
   mapMode = AUTOMAP_MODE.MINI;
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
+  clearRoundStatus();
+  clearCaptions();
+  // State already over: the pointerlockchange that follows does nothing.
+  releasePointerLock();
+  if (won) {
+    startVictory();
+    return;
+  }
   drawFpsFrame();
+  showEndScreen();
+}
+
+/**
+ * Lance l'animation de victoire (end screen masqué tant qu'elle dure). Reduced motion :
+ * une seule image statique, puis l'écran de fin sans attendre.
+ */
+function startVictory() {
+  victoryParticles ??= createVictoryParticles();
+  victoryState = { time: 0, particles: victoryParticles, reducedMotion: prefersReducedMotion() };
+  showVictoryCaption();
+  if (victoryState.reducedMotion) {
+    finishVictory();
+    return;
+  }
+  victoryHint.hidden = false;
+  victoryLoop.start();
+}
+
+/** Légende de la fanfare dans la zone des légendes (affichée même son coupé). */
+function showVictoryCaption() {
+  const element = document.createElement('p');
+  element.className = 'caption caption-front';
+  element.textContent = t('captions.victory');
+  soundCaptions.replaceChildren(element);
+  // Any later clearCaptions() redraws (empty key differs).
+  renderedCaptionKey = 'victory';
+  soundCaptions.hidden = false;
+}
+
+/** Arrête l'animation de victoire sans afficher l'écran de fin (sans effet hors animation). */
+function stopVictory() {
+  victoryLoop.stop();
+  victoryState = null;
+  victoryHint.hidden = true;
+}
+
+/**
+ * Fin de l'animation de victoire (durée écoulée ou saut) : dernière image (glow 1) laissée,
+ * puis écran de fin. Sans effet hors animation.
+ */
+function finishVictory() {
+  if (victoryState === null) {
+    return;
+  }
+  const { reducedMotion } = victoryState;
+  stopVictory();
+  drawVictoryFrame(VICTORY_ANIMATION.duration, reducedMotion);
+  clearCaptions();
+  showEndScreen();
+}
+
+/** @returns {boolean} vrai pendant l'animation de victoire */
+function isVictoryPlaying() {
+  return victoryState !== null;
+}
+
+/**
+ * Affiche l'écran de fin de la manche terminée (titres, bilan) avec le focus sur
+ * « Rejouer ». Point d'accroche unique de l'écran de fin (score, revoir la partie).
+ */
+function showEndScreen() {
   const won = round.state.status === GAME_STATUS.WON;
   endTitle.textContent = t(won ? 'end.wonTitle' : 'end.lostTitle');
   endMessage.textContent = t(won ? 'end.wonMessage' : 'end.lostMessage');
@@ -656,11 +795,7 @@ function endRound() {
   endStatDistance.textContent = t('end.statDistance', {
     value: formatDistance(round.stats.distance),
   });
-  clearRoundStatus();
-  clearCaptions();
   endScreen.hidden = false;
-  // State already over: the pointerlockchange that follows does nothing.
-  releasePointerLock();
   replayButton.focus();
 }
 
@@ -769,6 +904,7 @@ function exitFps() {
     return;
   }
   gameLoop.stop();
+  stopVictory();
   monsterAudio.suspend();
   clearHeldActions();
   viewMode = VIEW_TOP;
@@ -860,7 +996,16 @@ function touchButtonOf(event) {
 
 function onTouchPointerDown(event) {
   const button = touchButtonOf(event);
-  if (button === null || viewMode !== VIEW_FPS || isCurrentRoundOver()) {
+  if (button === null || viewMode !== VIEW_FPS) {
+    return;
+  }
+  // Victory animation: any touch button skips it.
+  if (isVictoryPlaying()) {
+    event.preventDefault();
+    finishVictory();
+    return;
+  }
+  if (isCurrentRoundOver()) {
     return;
   }
   const action = touchActionFor(button.dataset.action);
@@ -926,6 +1071,11 @@ function releasePointerLock() {
  * @param {MouseEvent} event
  */
 function onCanvasClick(event) {
+  // Victory animation: a click skips it (no pointer lock, the round is over).
+  if (viewMode === VIEW_FPS && isVictoryPlaying()) {
+    finishVictory();
+    return;
+  }
   if (
     !isMouseLookActive()
     || isPointerLocked()
@@ -984,6 +1134,15 @@ const PAUSED_KEY_HANDLERS = Object.freeze({
 function onKeyDown(event) {
   const action = boundKeyDownAction(event);
   if (action === null) {
+    return;
+  }
+  // Victory animation: any bound key (Escape included) skips it, staying in FPS. A key
+  // still held from the walk into the exit (auto-repeat) does not skip.
+  if (isVictoryPlaying()) {
+    event.preventDefault();
+    if (!event.repeat) {
+      finishVictory();
+    }
     return;
   }
   // Round over: only Escape, the sound key and the run key are handled; other keys keep
@@ -1105,6 +1264,8 @@ function init() {
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', () => {
     clearHeldActions();
+    // Victory animation: skipped (no pause, the round is over).
+    finishVictory();
     pauseRound(PAUSE_REASON.BLUR);
   });
   document.addEventListener('mousemove', onMouseMove);
@@ -1115,6 +1276,8 @@ function init() {
     if (document.hidden) {
       clearHeldActions();
       monsterAudio.suspend();
+      // Victory animation: skipped; the suspend above already cut the fanfare.
+      finishVictory();
       pauseRound(PAUSE_REASON.HIDDEN);
     } else if (viewMode === VIEW_FPS && !isCurrentRoundOver() && !isPaused(pauseState)) {
       // Context already unlocked by the initial gesture; never created here outside FPS.

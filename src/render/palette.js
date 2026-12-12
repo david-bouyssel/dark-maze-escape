@@ -44,4 +44,8 @@ export const PALETTE = Object.freeze({
   titleBackground: '#07050a', // fond très sombre
   titleWall: '#6a6573', // murs du labyrinthe
   titleGlow: '#b00000', // halo rouge du monstre
+  // Teintes de l'animation de victoire (canvas uniquement).
+  victoryGlow: '#ffc861', // lumière dorée venue de la porte
+  victoryFlash: '#ffffff', // voile blanc bref
+  victorySpark: '#fff3d1', // étincelles
 });
