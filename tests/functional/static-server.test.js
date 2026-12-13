@@ -394,3 +394,11 @@ test('écrans : GET /game/screens.js et /render/title-renderer.js -> 200 text/ja
     for (const symbol of symbols) assert.ok(body.includes(symbol), `${path} ${symbol}`);
   }
 });
+
+test('règles (T7) : GET / contient rules-screen et rules-back-button', async () => {
+  const res = await fetch(`${base}/`);
+  assert.equal(res.status, 200);
+  const body = await res.text();
+  assert.match(body, /id=["']rules-screen["']/);
+  assert.match(body, /id=["']rules-back-button["']/);
+});

@@ -21,7 +21,7 @@ const ELEMENT_IDS = [ 'victory-hint',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
-  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy', 
+  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'rules-title', 'rules-back-button', 'title-rules-button', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy', 
   'setup-back-button',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];
@@ -139,8 +139,19 @@ function press(type, code, modifiers) {
   return event;
 }
 
+// L'annonce de manche (requestAnimationFrame, zone sr-only) partage la file : on ne
+// compte et ne joue que les images de la boucle de jeu.
+function isAnnounceFrame(cb) {
+  return String(cb).includes('roundStatus');
+}
+
+function loopFrameCount() {
+  return [...frames.values()].filter((cb) => !isAnnounceFrame(cb)).length;
+}
+
 function runFrame(t) {
-  const [[id, cb]] = frames;
+  const entries = [...frames];
+  const [id, cb] = entries.find(([, fn]) => !isAnnounceFrame(fn)) ?? entries[0];
   frames.delete(id);
   cb(t);
 }
@@ -195,15 +206,15 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
       assert.equal(press('keydown', code).defaultPrevented, false, `keydown ${code}`);
       assert.equal(press('keyup', code).defaultPrevented, false, `keyup ${code}`);
     }
-    assert.equal(frames.size, 0, 'aucune boucle de jeu hors FPS');
+    assert.equal(loopFrameCount(), 0, 'aucune boucle de jeu hors FPS');
   });
 
   test('entrée en FPS : une seule image en attente, formulaire masqué', () => {
     enterButton().dispatch('click', {});
     assert.equal(form().hidden, true);
-    assert.equal(frames.size, 1);
+    assert.equal(loopFrameCount(), 1);
     enterButton().dispatch('click', {}); // double clic : pas de seconde boucle
-    assert.equal(frames.size, 1);
+    assert.equal(loopFrameCount(), 1);
   });
 
   test('FPS : preventDefault sur keydown des touches liées sans modificateur', () => {
@@ -254,22 +265,22 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     press('keydown', 'ArrowLeft');
     for (const t of [0, 16, NaN, -1e9, 1e12, Infinity, 48, undefined, 64, 80]) {
       assert.doesNotThrow(() => runFrame(t), `image t=${String(t)}`);
-      assert.equal(frames.size, 1, 'une seule image replanifiée');
+      assert.equal(loopFrameCount(), 1, 'une seule image replanifiée');
     }
     // T6 : perte de focus = pause (boucle arrêtée), aucune reprise au retour visible.
     fakeWindow.dispatch('blur', {});
-    assert.equal(frames.size, 0, 'blur : boucle arrêtée (pause)');
+    assert.equal(loopFrameCount(), 0, 'blur : boucle arrêtée (pause)');
     fakeDocument.hidden = true;
     fakeDocument.dispatch('visibilitychange', {});
     fakeDocument.hidden = false;
     fakeDocument.dispatch('visibilitychange', {});
-    assert.equal(frames.size, 0, 'retour visible : aucune reprise implicite');
+    assert.equal(loopFrameCount(), 0, 'retour visible : aucune reprise implicite');
     assert.equal(elements.get('pause-screen').hidden, false, 'écran de pause affiché');
     assert.equal(press('keydown', 'KeyP').defaultPrevented, true, 'P reprend');
     press('keyup', 'KeyP');
-    assert.equal(frames.size, 1, 'reprise explicite : une seule image en attente');
+    assert.equal(loopFrameCount(), 1, 'reprise explicite : une seule image en attente');
     for (let i = 0; i < 20; i++) runFrame(100 + i * 16);
-    assert.equal(frames.size, 1);
+    assert.equal(loopFrameCount(), 1);
     assert.equal(elements.get('maze-error').textContent, '');
   });
 
@@ -277,7 +288,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     const event = press('keydown', 'Escape');
     assert.equal(event.defaultPrevented, true);
     assert.equal(form().hidden, false);
-    assert.equal(frames.size, 0, 'image en attente annulée');
+    assert.equal(loopFrameCount(), 0, 'image en attente annulée');
     for (const code of [...BOUND, 'Escape']) {
       assert.equal(press('keydown', code).defaultPrevented, false, `après sortie : keydown ${code}`);
     }
@@ -294,6 +305,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   function generateSmallMaze() {
     elements.get('maze-width').value = '3';
     elements.get('maze-height').value = '3';
+    elements.get('maze-seed').value = '42';
     form().dispatch('submit', { preventDefault() {} });
     assert.equal(elements.get('maze-error').textContent, '', 'génération 3 x 3 sans erreur');
   }
@@ -326,7 +338,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     let t = startTime;
     let first = true;
     let held = null;
-    for (let i = 0; i < 2000 && frames.size > 0 && endScreen().hidden; i++) {
+    for (let i = 0; i < 2000 && loopFrameCount() > 0 && endScreen().hidden; i++) {
       const node = path[Math.min(target, path.length - 1)];
       const ex = node.tx + 0.5 - local.x;
       const ey = node.ty + 0.5 - local.y;
@@ -348,7 +360,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     }
     if (held) press('keyup', held);
     assert.equal(endScreen().hidden, false, 'écran de fin affiché à la sortie');
-    assert.equal(frames.size, 0, 'boucle arrêtée en fin de manche');
+    assert.equal(loopFrameCount(), 0, 'boucle arrêtée en fin de manche');
     return t;
   }
 
@@ -356,7 +368,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     generateSmallMaze();
     assert.equal(endScreen().hidden, true);
     enterButton().dispatch('click', {});
-    assert.equal(frames.size, 1);
+    assert.equal(loopFrameCount(), 1);
     assert.equal(elements.get('fps-goal').hidden, false, 'objectif affiché en FPS');
     walkToExit(1_000_000);
     assert.notEqual(elements.get('end-title').textContent, '');
@@ -376,40 +388,40 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     for (const mod of MODIFIERS) {
       assert.equal(press('keydown', 'Escape', mod).defaultPrevented, false, 'Échap + modificateur ignoré');
     }
-    assert.equal(frames.size, 0, 'aucune touche ne relance la boucle');
+    assert.equal(loopFrameCount(), 0, 'aucune touche ne relance la boucle');
     assert.equal(endScreen().hidden, false, 'écran de fin toujours visible');
     const event = press('keydown', 'Escape');
     assert.equal(event.defaultPrevented, true, 'Échap traitée en fin de manche');
     assert.equal(form().hidden, false, 'retour à la vue de dessus');
     assert.equal(endScreen().hidden, true, 'écran de fin masqué');
-    assert.equal(frames.size, 0);
+    assert.equal(loopFrameCount(), 0);
   });
 
   test('boutons de fin hors FPS : sans effet (aucune boucle lancée)', () => {
     elements.get('replay-button').dispatch('click', {});
     elements.get('end-new-maze-button').dispatch('click', {});
-    assert.equal(frames.size, 0);
+    assert.equal(loopFrameCount(), 0);
     assert.equal(form().hidden, false);
   });
 
   test('Rejouer et Nouveau labyrinthe : une seule boucle, manche neuve, clics répétés sûrs', () => {
     enterButton().dispatch('click', {});
-    assert.equal(frames.size, 1, 'une partie finie reprend en manche neuve');
+    assert.equal(loopFrameCount(), 1, 'une partie finie reprend en manche neuve');
     assert.equal(endScreen().hidden, true);
     let t = walkToExit(2_000_000);
     elements.get('replay-button').dispatch('click', {});
     elements.get('replay-button').dispatch('click', {});
-    assert.equal(frames.size, 1, 'double clic Rejouer : une seule boucle');
+    assert.equal(loopFrameCount(), 1, 'double clic Rejouer : une seule boucle');
     assert.equal(endScreen().hidden, true);
     t = walkToExit(t + 1000);
     elements.get('end-new-maze-button').dispatch('click', {});
     elements.get('end-new-maze-button').dispatch('click', {});
-    assert.equal(frames.size, 1, 'double clic Nouveau labyrinthe : une seule boucle');
+    assert.equal(loopFrameCount(), 1, 'double clic Nouveau labyrinthe : une seule boucle');
     assert.equal(endScreen().hidden, true);
     assert.equal(form().hidden, true, 'on reste en FPS');
     assert.equal(elements.get('maze-error').textContent, '');
     press('keydown', 'Escape');
-    assert.equal(frames.size, 0);
+    assert.equal(loopFrameCount(), 0);
   });
 
   test('HUD et textes : aucune écriture HTML (innerHTML/outerHTML/insertAdjacentHTML)', () => {

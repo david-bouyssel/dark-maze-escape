@@ -164,10 +164,71 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.equal(app.el('maze-error').textContent, '');
   });
 
-  test('bouton Scores visible (T6) ; Règles masqué tant que T7 n\'est pas livré', async () => {
+  test('bouton Scores visible (T6) ; bouton Règles visible (T7)', async () => {
     const app = await loadMain('');
     assert.equal(app.el('title-scores-button').hidden, false);
-    assert.equal(app.el('title-rules-button').hidden, true);
+    assert.equal(app.el('title-rules-button').hidden, false);
+    assert.equal(app.el('rules-screen').hidden, true);
+  });
+
+  test('règles (T7) : titre -> Règles -> focus sur le titre de l’écran, aucun autre écran', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    assert.deepEqual(app.visible(), ['rules']);
+    assert.equal(app.focused(), 'rules-title');
+    assert.equal(app.el('game-screen').hidden, true);
+    assert.equal(app.inFps(), false);
+  });
+
+  test('règles (T7) : « Retour à l’écran titre » -> titre, focus sur « Règles du jeu »', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    app.click('rules-back-button');
+    assert.deepEqual(app.visible(), ['title']);
+    assert.equal(app.focused(), 'title-rules-button');
+  });
+
+  test('règles (T7) : Échap -> titre, focus sur « Règles du jeu », preventDefault', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    assert.equal(app.key('Escape'), true);
+    assert.deepEqual(app.visible(), ['title']);
+    assert.equal(app.focused(), 'title-rules-button');
+  });
+
+  test('règles (T7) : Échap répété (auto-répétition) ignoré', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    let prevented = false;
+    app.window.dispatch('keydown', { code: 'Escape', key: 'Escape', repeat: true, preventDefault() { prevented = true; } });
+    assert.deepEqual(app.visible(), ['rules']);
+    assert.equal(prevented, false);
+  });
+
+  test('règles (T7) : Échap avec Ctrl/Alt/Meta ignoré', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    for (const mod of ['ctrlKey', 'altKey', 'metaKey']) {
+      app.window.dispatch('keydown', { code: 'Escape', key: 'Escape', repeat: false, [mod]: true, preventDefault() {} });
+    }
+    assert.deepEqual(app.visible(), ['rules']);
+  });
+
+  test('règles (T7) : touches de jeu (ZQSD, M, P) sans effet sur l’écran des règles', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    for (const code of ['KeyW', 'KeyM', 'KeyP', 'KeyX', 'Space']) app.key(code);
+    assert.deepEqual(app.visible(), ['rules']);
+    assert.equal(app.inFps(), false);
+  });
+
+  test('règles (T7) : Retour depuis les règles puis « Nouvelle partie » fonctionne', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    app.key('Escape');
+    app.click('title-new-game-button');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.equal(app.focused(), 'fps-enter-button');
   });
 
   test('« Nouvelle partie » -> choix du labyrinthe, focus sur « Jouer », labyrinthe déjà généré', async () => {

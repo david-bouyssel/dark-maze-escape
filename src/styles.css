@@ -166,6 +166,46 @@ body {
   border-top: 1px solid var(--color-wall);
 }
 
+/* Rules screen: reading width of about 60 characters, left aligned, scrolls if needed. */
+.screen-rules {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 60ch;
+  margin: 0 auto;
+  overflow-y: auto;
+  overflow-wrap: break-word;
+  text-align: left;
+}
+
+.screen-rules > h3,
+.screen-rules > p,
+.screen-rules > ul {
+  width: 100%;
+}
+
+.screen-rules h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  text-align: center;
+}
+
+.screen-rules h3 {
+  margin: 12px 0 0;
+  font-size: 1.2rem;
+}
+
+.screen-rules p,
+.screen-rules ul {
+  margin: 0;
+}
+
+.screen-rules #rules-back-button {
+  align-self: center;
+  margin-top: 12px;
+}
+
 .app-header {
   text-align: center;
 }

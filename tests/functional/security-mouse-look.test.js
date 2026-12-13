@@ -100,7 +100,7 @@ const ELEMENT_IDS = [ 'victory-hint',
   'replay-button', 'end-new-maze-button', 'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
-  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy', 
+  'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'rules-title', 'rules-back-button', 'title-rules-button', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy', 
   'setup-back-button',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];
@@ -231,8 +231,19 @@ function press(type, code) {
 }
 function tap(code) { press('keydown', code); press('keyup', code); }
 
+// L'annonce de manche (requestAnimationFrame, zone sr-only) partage la file : on ne
+// compte et ne joue que les images de la boucle de jeu.
+function isAnnounceFrame(cb) {
+  return String(cb).includes('roundStatus');
+}
+
+function loopFrameCount() {
+  return [...frames.values()].filter((cb) => !isAnnounceFrame(cb)).length;
+}
+
 function runFrame(t) {
-  const [[id, cb]] = frames;
+  const entries = [...frames];
+  const [id, cb] = entries.find(([, fn]) => !isAnnounceFrame(fn)) ?? entries[0];
   frames.delete(id);
   cb(t);
 }
@@ -304,7 +315,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
     fakeDocument.pointerLockElement = null;
     assert.doesNotThrow(() => fakeDocument.dispatch('pointerlockchange', {}));
     assert.doesNotThrow(() => fakeDocument.dispatch('pointerlockerror', {}));
-    assert.equal(frames.size, 0, 'aucune boucle lancée');
+    assert.equal(loopFrameCount(), 0, 'aucune boucle lancée');
     assert.equal(form().hidden, false);
     assert.equal(pauseScreen().hidden, true);
   });
@@ -314,7 +325,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
 
     before(() => {
       elements.get('fps-enter-button').dispatch('click', {});
-      assert.equal(frames.size, 1);
+      assert.equal(loopFrameCount(), 1);
       frameLog(T);
       baseline = frameLog(T);
       assert.equal(frameLog(T), baseline, 'précondition : image stable à dt = 0');
@@ -341,7 +352,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
       assert.equal(rejections, 0, 'aucune promesse rejetée non gérée');
       lock.requestMode = 'grant';
       assert.equal(fakeDocument.pointerLockElement, null);
-      assert.equal(frames.size, 1, 'partie toujours en cours');
+      assert.equal(loopFrameCount(), 1, 'partie toujours en cours');
       assert.equal(pauseScreen().hidden, true, 'un refus ne met pas en pause');
       assert.doesNotThrow(() => fakeDocument.dispatch('pointerlockerror', {}));
       assert.equal(elements.get('maze-error').textContent, '');
@@ -378,7 +389,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
         assert.doesNotThrow(() => mouse(value), String(typeof value));
       }
       assert.equal(frameLog(T), baseline, 'aucune rotation pour des valeurs non finies ou non nombres');
-      assert.equal(frames.size, 1);
+      assert.equal(loopFrameCount(), 1);
       assert.equal(elements.get('maze-error').textContent, '');
     });
 
@@ -400,14 +411,14 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
       mouse(300); // en attente, jamais appliqué
       tap('KeyP');
       assert.equal(pauseScreen().hidden, false);
-      assert.equal(frames.size, 0);
+      assert.equal(loopFrameCount(), 0);
       assert.equal(lock.exits, exits + 1, 'verrou libéré en pause');
       assert.equal(fakeDocument.pointerLockElement, null);
       fakeDocument.pointerLockElement = canvas; // verrou forgé pendant la pause
       for (let i = 0; i < 50; i++) mouse(300);
       click();
       fakeDocument.pointerLockElement = null;
-      assert.equal(frames.size, 0, 'aucune reprise implicite');
+      assert.equal(loopFrameCount(), 0, 'aucune reprise implicite');
       tap('KeyP');
       assert.equal(pauseScreen().hidden, true);
       assert.equal(frameLog(T), baseline, 'aucun cumul ne survit à la pause');
@@ -419,9 +430,9 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
       fakeDocument.pointerLockElement = null;
       fakeDocument.dispatch('pointerlockchange', {});
       assert.equal(pauseScreen().hidden, false);
-      assert.equal(frames.size, 0);
+      assert.equal(loopFrameCount(), 0);
       assert.doesNotThrow(() => fakeDocument.dispatch('pointerlockchange', {}));
-      assert.equal(frames.size, 0);
+      assert.equal(loopFrameCount(), 0);
       tap('KeyP');
       assert.equal(frameLog(T), baseline);
     });
@@ -448,7 +459,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
       fakeDocument.pointerLockElement = null;
       tap('KeyP');
       assert.equal(pauseScreen().hidden, true);
-      assert.equal(frames.size, 1);
+      assert.equal(loopFrameCount(), 1);
       assert.equal(frameLog(T), baseline);
     });
 
@@ -459,12 +470,12 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
       elements.get('fps-exit-button').dispatch('click', {});
       assert.equal(form().hidden, false);
       assert.equal(lock.exits, exits + 1);
-      assert.equal(frames.size, 0);
+      assert.equal(loopFrameCount(), 0);
       fakeDocument.pointerLockElement = canvas;
       for (let i = 0; i < 20; i++) mouse(300);
       fakeDocument.dispatch('pointerlockchange', {});
       fakeDocument.pointerLockElement = null;
-      assert.equal(frames.size, 0);
+      assert.equal(loopFrameCount(), 0);
       assert.equal(pauseScreen().hidden, true, 'pas de pause hors FPS');
       elements.get('fps-enter-button').dispatch('click', {});
       frameLog(T);
@@ -477,6 +488,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
     elements.get('fps-exit-button').dispatch('click', {});
     elements.get('maze-width').value = '3';
     elements.get('maze-height').value = '3';
+    elements.get('maze-seed').value = '42';
     form().dispatch('submit', { preventDefault() {} });
     elements.get('fps-enter-button').dispatch('click', {});
     click();
@@ -500,7 +512,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
     let held = null;
     const exits = lock.exits;
     const endScreen = elements.get('end-screen');
-    for (let i = 0; i < 2000 && frames.size > 0 && endScreen.hidden; i++) {
+    for (let i = 0; i < 2000 && loopFrameCount() > 0 && endScreen.hidden; i++) {
       const node = path[Math.min(target, path.length - 1)];
       const ex = node.tx + 0.5 - local.x;
       const ey = node.ty + 0.5 - local.y;
@@ -530,7 +542,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
     fakeDocument.dispatch('pointerlockchange', {});
     fakeDocument.pointerLockElement = null;
     fakeDocument.dispatch('pointerlockchange', {});
-    assert.equal(frames.size, 0, 'aucune relance');
+    assert.equal(loopFrameCount(), 0, 'aucune relance');
     assert.equal(pauseScreen().hidden, true, 'pas de pause en fin de partie');
   });
 

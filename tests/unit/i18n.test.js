@@ -442,3 +442,26 @@ test('victoire : victory.skipHint et captions.victory, #victory-hint masqué et 
   const stage = html.indexOf('id="maze-stage"');
   assert.ok(stage >= 0 && stage < html.indexOf('id="victory-hint"'), '#victory-hint hors de #maze-stage');
 });
+
+// --- Écran des règles (T7, plan docs/design/ecran-regles.md) ---
+
+test('règles : chaque data-i18n de #rules-screen existe dans fr.js, chaîne non vide', () => {
+  const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
+  const start = html.indexOf('id="rules-screen"');
+  assert.ok(start >= 0, '#rules-screen absent');
+  const section = html.slice(start, html.indexOf('</section>', start));
+  const keys = [...section.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 10, `trop peu de clés dans #rules-screen : ${keys.length}`);
+  for (const key of keys) {
+    assert.equal(typeof fr[key], 'string', `clé absente de fr.js : ${key}`);
+    assert.notEqual(fr[key].trim(), '', `chaîne vide : ${key}`);
+  }
+});
+
+test('règles : les touches de rules.controlsKeyboard (R, M, P, X, Échap) existent dans KEY_BINDINGS', async () => {
+  const { KEY_BINDINGS } = await import('../../src/game/input.js');
+  for (const [code, letter] of [['KeyR', 'R'], ['KeyM', 'M'], ['KeyP', 'P'], ['KeyX', 'X'], ['Escape', 'Échap']]) {
+    assert.ok(Object.hasOwn(KEY_BINDINGS, code), `${code} absente de KEY_BINDINGS`);
+    assert.match(fr['rules.controlsKeyboard'], new RegExp(`(^|[^A-Za-zÀ-ÿ])${letter}([^A-Za-zÀ-ÿ]|$)`), letter);
+  }
+});

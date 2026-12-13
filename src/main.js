@@ -138,6 +138,9 @@ const scoreBodies = new Map(SCORE_TABLE_ORDER.map((id) => [id, document.getEleme
 const gameScreen = document.getElementById('game-screen');
 const scoresScreen = document.getElementById('scores-screen');
 const rulesScreen = document.getElementById('rules-screen');
+const rulesTitle = document.getElementById('rules-title');
+const rulesBackButton = document.getElementById('rules-back-button');
+const titleRulesButton = document.getElementById('title-rules-button');
 const setupBackButton = document.getElementById('setup-back-button');
 
 const VIEW_TOP = 'top';
@@ -620,6 +623,8 @@ function applyScreen(screen, { focus }) {
   } else if (screen === SCREEN.SCORES) {
     renderScoreTables();
     if (focus) scoresBackButton.focus();
+  } else if (screen === SCREEN.RULES) {
+    if (focus) rulesTitle.focus();
   } else if (screen === SCREEN.SETUP) {
     // The game screen was hidden: its canvas is sized again now that it is visible.
     render();
@@ -637,6 +642,17 @@ function showScreen(next) {
     return;
   }
   applyScreen(screen, { focus: true });
+}
+
+/**
+ * Retour de l'écran des règles vers le titre ; le focus revient sur le bouton « Règles du jeu ».
+ */
+function leaveRules() {
+  if (currentScreen !== SCREEN.RULES) {
+    return;
+  }
+  showScreen(SCREEN.TITLE);
+  titleRulesButton.focus();
 }
 
 function hideEndScreen() {
@@ -1527,12 +1543,16 @@ const PAUSED_KEY_HANDLERS = Object.freeze({
 });
 
 function onKeyDown(event) {
-  // Best scores screen (outside the FPS view): Escape goes back to the title screen.
-  if (currentScreen === SCREEN.SCORES) {
+  // Best scores and rules screens (outside the FPS view): Escape goes back to the title screen.
+  if (currentScreen === SCREEN.SCORES || currentScreen === SCREEN.RULES) {
     if (actionForCode(event.code) === ACTION.EXIT && !event.repeat
       && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
-      showScreen(SCREEN.TITLE);
+      if (currentScreen === SCREEN.RULES) {
+        leaveRules();
+      } else {
+        showScreen(SCREEN.TITLE);
+      }
     }
     return;
   }
@@ -1664,6 +1684,8 @@ function init() {
   setupBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
   titleScoresButton.addEventListener('click', () => showScreen(SCREEN.SCORES));
   scoresBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
+  titleRulesButton.addEventListener('click', () => showScreen(SCREEN.RULES));
+  rulesBackButton.addEventListener('click', leaveRules);
   fpsEnterButton.addEventListener('click', enterFps);
   fpsExitButton.addEventListener('click', exitFps);
   soundToggleButton.addEventListener('click', toggleSound);
