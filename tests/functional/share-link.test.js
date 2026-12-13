@@ -289,6 +289,40 @@ describe('main.js : partage par URL (DOM factice)', () => {
     assert.equal(app.el('maze-seed').value, '12');
   });
 
+  // Plan docs/design/message-lien-invalide.md, cas 1 à 4 (lien `?seed=-1`).
+  test('lien invalide : « Jouer » efface le message, en FPS comme au retour au choix', async () => {
+    const app = await loadMain({ search: '?seed=-1', randoms: [21] });
+    assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
+    app.el('fps-enter-button').dispatch('click');
+    assert.equal(app.el('maze-error').textContent, '', 'message présent en FPS');
+    app.el('fps-exit-button').dispatch('click');
+    assert.equal(app.el('maze-form').hidden, false);
+    assert.equal(app.el('maze-error').textContent, '', 'message revenu au retour au choix');
+  });
+
+  test('lien invalide : retour à l\'écran titre puis « Nouvelle partie » sans message', async () => {
+    const app = await loadMain({ search: '?seed=-1', randoms: [22] });
+    assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
+    app.el('setup-back-button').dispatch('click');
+    app.el('title-new-game-button').dispatch('click');
+    assert.equal(app.el('maze-error').textContent, '');
+  });
+
+  test('lien invalide : changer le niveau seul garde le message', async () => {
+    const app = await loadMain({ search: '?seed=-1', randoms: [23] });
+    const select = app.el('maze-difficulty');
+    select.value = 'easy';
+    select.dispatch('change');
+    assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
+  });
+
+  test('lien invalide : saisie refusée soumise remplace le message par errors.size', async () => {
+    const app = await loadMain({ search: '?seed=-1', randoms: [24] });
+    assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
+    submitForm(app, { width: '99', height: '16', seed: '1' });
+    assert.equal(app.el('maze-error').textContent, t('errors.size', { min: 2, max: 64 }));
+  });
+
   test('#share-link mis à jour à chaque génération (formulaire, graine vide)', async () => {
     const app = await loadMain({ search: '?seed=42&w=10&h=8', randoms: [5000, 6000] });
     assert.equal(linkOf(app).search, '?seed=42&w=10&h=8');

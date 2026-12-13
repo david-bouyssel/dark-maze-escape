@@ -636,7 +636,12 @@ function showScreen(next) {
   if (screen === currentScreen) {
     return;
   }
+  const leftScreen = currentScreen;
   applyScreen(screen, { focus: true });
+  // Leaving the setup screen clears its messages (e.g. invalid shared link).
+  if (leftScreen === SCREEN.SETUP) {
+    clearError();
+  }
 }
 
 /**
@@ -1277,6 +1282,8 @@ function enterFps() {
   if ((round === null || isRoundOver(round)) && !startRound()) {
     return;
   }
+  // Playing clears the setup messages (e.g. invalid shared link).
+  clearError();
   viewMode = VIEW_FPS;
   // Guard on viewMode only, not on the screen: PLAY is set directly so that the screen
   // always follows the view (viewMode === VIEW_FPS if and only if PLAY).
