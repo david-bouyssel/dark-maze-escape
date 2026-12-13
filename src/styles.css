@@ -682,6 +682,27 @@ body.fps-active #maze-canvas {
   border-color: var(--color-text);
 }
 
+/* FPS view: the page is exactly one viewport tall and the scene takes the height left by
+   the header, the info, the buttons and the help, so the whole 3D view stays on screen. */
+body.fps-active .app {
+  height: 100vh;
+  height: 100dvh;
+  padding: 8px;
+  gap: 8px;
+}
+
+body.fps-active .app-header,
+body.fps-active #maze-info {
+  display: none;
+}
+
+body.fps-active #maze-stage {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 160px;
+  overflow: hidden;
+}
+
 @media (pointer: coarse), (max-width: 600px) {
   #fps-help {
     display: none;
@@ -702,7 +723,10 @@ body.fps-active #maze-canvas {
 
   body.fps-active .play-area {
     display: grid;
+    flex: 1 1 0;
+    min-height: 0;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(160px, 1fr) auto;
     grid-template-areas:
       "stage stage"
       "move actions";
@@ -711,7 +735,7 @@ body.fps-active #maze-canvas {
 
   body.fps-active #maze-stage {
     grid-area: stage;
-    height: min(50vh, 100vw - 16px);
+    height: auto;
     min-height: 0;
     touch-action: none;
   }
@@ -726,6 +750,11 @@ body.fps-active #maze-canvas {
 
   body.fps-active .touch-pad:not([hidden]) {
     display: grid;
+  }
+
+  /* End screen shown: the touch buttons are inert, the stage grows and « Replay » stays visible. */
+  body.fps-active .play-area:has(#end-screen:not([hidden])) .touch-pad:not([hidden]) {
+    display: none;
   }
 
   body.fps-active .help {
