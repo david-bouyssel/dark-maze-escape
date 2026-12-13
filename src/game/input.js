@@ -37,7 +37,6 @@ export const KEY_BINDINGS = Object.freeze({
   Semicolon: ACTION.TOGGLE_MAP, // M on AZERTY
   KeyP: ACTION.PAUSE, // P on AZERTY and QWERTY
   KeyX: ACTION.TOGGLE_SOUND, // X on AZERTY and QWERTY
-  KeyR: ACTION.TOGGLE_RUN, // R on AZERTY and QWERTY
 });
 
 /**
@@ -105,6 +104,58 @@ export function computeIntent(pressedActions, options = {}) {
     turn: axis(turnRight, turnLeft),
     run: runHeld !== alwaysRun,
   });
+}
+
+/**
+ * @typedef {Object} RunMode  objet gelé
+ * @property {boolean} capsLock   dernier état connu de Verr Maj
+ * @property {boolean} alwaysRun  « toujours courir » : on court sans tenir Maj
+ */
+
+/**
+ * Mode de course initial : Verr Maj éteint, marche par défaut.
+ * @returns {RunMode}
+ */
+export function createRunMode() {
+  return Object.freeze({ capsLock: false, alwaysRun: false });
+}
+
+/**
+ * Suit l'état réel de Verr Maj. Si l'état change, « toujours courir » prend cet état.
+ * Sans changement (ou valeur non booléenne), le mode renvoyé est la même référence : une
+ * bascule tactile n'est pas écrasée par une touche quelconque.
+ * @param {RunMode} mode
+ * @param {unknown} capsLock état lu sur l'événement (getModifierState('CapsLock'))
+ * @returns {RunMode}
+ * @throws {TypeError} mode non objet
+ */
+export function syncCapsLock(mode, capsLock) {
+  assertRunMode(mode);
+  if (typeof capsLock !== 'boolean' || capsLock === mode.capsLock) {
+    return mode;
+  }
+  return Object.freeze({ capsLock, alwaysRun: capsLock });
+}
+
+/**
+ * Bascule « toujours courir » (bouton tactile). L'état de Verr Maj est conservé.
+ * @param {RunMode} mode
+ * @returns {RunMode} nouveau mode gelé
+ * @throws {TypeError} mode non objet
+ */
+export function toggleRunMode(mode) {
+  assertRunMode(mode);
+  return Object.freeze({ capsLock: mode.capsLock, alwaysRun: !mode.alwaysRun });
+}
+
+/**
+ * @param {unknown} mode
+ * @throws {TypeError} mode non objet
+ */
+function assertRunMode(mode) {
+  if (mode === null || typeof mode !== 'object') {
+    throw new TypeError('mode must be a RunMode');
+  }
 }
 
 /**

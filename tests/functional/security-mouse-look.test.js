@@ -95,7 +95,7 @@ describe('mouse-look.js : entrées hostiles bornées', () => {
 
 const ELEMENT_IDS = [ 'victory-hint',
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
-  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
+  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'toggle-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance',
   'replay-button', 'end-new-maze-button', 'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
@@ -105,7 +105,7 @@ const ELEMENT_IDS = [ 'victory-hint',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];
 const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions', 'end-replay-button', 'replay-controls',
-  'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
+  'fps-exit-button', 'sound-toggle-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);
 const htmlWrites = [];
@@ -299,8 +299,8 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
     }
   });
 
-  test('écouteurs : rien de nouveau sur window, souris/verrou sur document, clic sur le canvas', () => {
-    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'resize']);
+  test('écouteurs : seul pointerdown (Verr Maj) ajouté sur window, souris/verrou sur document, clic sur le canvas', () => {
+    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'pointerdown', 'resize']);
     assert.deepEqual([...fakeDocument.listeners.keys()].sort(),
       ['mousemove', 'pointerlockchange', 'pointerlockerror', 'visibilitychange']);
     assert.deepEqual([...canvas.listeners.keys()], ['click']);

@@ -141,10 +141,12 @@ describe('sécurité du câblage tactile de main.js (DOM factice)', () => {
       for (const type of host.listeners.keys()) {
         // T11 : pointerlockchange/pointerlockerror (API Pointer Lock) sont attendus sur document.
         if (host === fakeDocument && (type === 'pointerlockchange' || type === 'pointerlockerror')) continue;
+        // T3 : pointerdown sur window ne sert qu'à lire Verr Maj (souris).
+        if (host === fakeWindow && type === 'pointerdown') continue;
         assert.ok(!/^(pointer|touch|lostpointer)/.test(type), type);
       }
     }
-    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'resize']);
+    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'pointerdown', 'resize']);
   });
 
   test('vue de dessus : pointerdown ignoré (pas de preventDefault, pas de capture)', () => {

@@ -74,7 +74,7 @@ DOM se vérifient manuellement (voir plus bas).
 |---|---|
 | `tests/unit/grid.test.js` | `isWallTile` (cohérence avec `tiles`, hors grille, non entier) |
 | `tests/unit/player.test.js` | départ, orientation, gel, erreurs, `normalizeAngle` |
-| `tests/unit/input.test.js` | `KEY_BINDINGS`, `actionForCode`, `computeIntent` |
+| `tests/unit/input.test.js` | `KEY_BINDINGS`, `actionForCode`, `computeIntent`, `createRunMode`, `syncCapsLock` (Verr Maj), `toggleRunMode` (bouton « Toujours courir ») |
 | `tests/unit/movement.test.js` | vitesses, rotation, bornage de `dt`, collisions, glissement, non-tunnel |
 | `tests/unit/loop.test.js` | ordre `update`/`render`, `dt`, `start` idempotent, `stop` |
 | `tests/unit/raycaster.test.js` | distances DDA, anti fish-eye, angles alignés, `projectColumn`, `fogFactor`, `FOG_DISTANCE`, `mixColor` |

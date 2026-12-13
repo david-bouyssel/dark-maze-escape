@@ -86,7 +86,7 @@ test('index.html : aucun texte alphabétique visible en dur', () => {
 const EXPECTED_FPS = {
   'fps.enter': 'Jouer',
   'fps.exit': 'Retour au choix de labyrinthe',
-  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : R — Carte : M — Pause : P — Son : X — Quitter : Échap',
+  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : Verr Maj (Maj : marcher) — Carte : M — Pause : P — Son : X — Quitter : Échap',
   'canvas.labelFps': 'Vue à la première personne dans le labyrinthe',
   'canvas.labelFpsMap': 'Carte des zones explorées du labyrinthe',
 };
@@ -370,21 +370,24 @@ test('partage : index.html, bloc #share-panel sous #maze-error, libellés via da
 
 // --- Toujours courir (T2, plan docs/design/always-run.md) ---
 
-test('toujours courir : run.alwaysOn / run.alwaysOff et fps.helpTouch du plan', () => {
-  assert.equal(fr['run.alwaysOn'], 'Toujours courir : activé (R)');
-  assert.equal(fr['run.alwaysOff'], 'Toujours courir : désactivé (R)');
-  assert.equal(t('run.alwaysOn'), 'Toujours courir : activé (R)');
-  assert.equal(t('run.alwaysOff'), 'Toujours courir : désactivé (R)');
-  assert.ok(fr['fps.help'].includes('— Toujours courir : R —'), fr['fps.help']);
-  assert.ok(fr['fps.helpTouch'].includes('« Courir » accélère (ou fait marcher si « Toujours courir » est activé).'));
+test('toujours courir : textes Verr Maj et bascule tactile du plan', () => {
+  assert.equal(fr['run.alwaysOn'], undefined);
+  assert.equal(fr['run.alwaysOff'], undefined);
+  assert.equal(t('touch.alwaysRun'), 'Toujours courir');
+  assert.equal(t('touch.alwaysRunLabel'), 'Toujours courir');
+  assert.ok(fr['fps.help'].includes('— Toujours courir : Verr Maj (Maj : marcher) —'), fr['fps.help']);
+  assert.ok(fr['fps.helpTouch'].includes('« Toujours courir » active ou coupe la course permanente'));
 });
 
-test('toujours courir : index.html référence always-run-button avec une clé run.* existante', () => {
+test('toujours courir : bouton tactile toggle-run-button, plus de always-run-button', () => {
   const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
-  const tag = html.match(/<[a-z0-9]+[^>]*id=["']always-run-button["'][^>]*>/);
-  assert.ok(tag, 'élément always-run-button absent');
-  const key = tag[0].match(/data-i18n=["']([^"']+)["']/)?.[1];
-  assert.ok(key && typeof fr[key] === 'string', `clé inconnue : ${key}`);
+  assert.doesNotMatch(html, /always-run-button/);
+  const tag = html.match(/<button[^>]*id=["']toggle-run-button["'][^>]*>/);
+  assert.ok(tag, 'élément toggle-run-button absent');
+  assert.match(tag[0], /data-action="toggleRun"/);
+  assert.match(tag[0], /aria-pressed="false"/);
+  assert.match(tag[0], /data-i18n="touch\.alwaysRun"/);
+  assert.match(tag[0], /data-i18n-aria-label="touch\.alwaysRunLabel"/);
 });
 
 // --- Refonte de l'interface (plan docs/design/refonte-interface.md, §5) ---
@@ -458,9 +461,9 @@ test('règles : chaque data-i18n de #rules-screen existe dans fr.js, chaîne non
   }
 });
 
-test('règles : les touches de rules.controlsKeyboard (R, M, P, X, Échap) existent dans KEY_BINDINGS', async () => {
+test('règles : les touches de rules.controlsKeyboard (M, P, X, Échap) existent dans KEY_BINDINGS', async () => {
   const { KEY_BINDINGS } = await import('../../src/game/input.js');
-  for (const [code, letter] of [['KeyR', 'R'], ['KeyM', 'M'], ['KeyP', 'P'], ['KeyX', 'X'], ['Escape', 'Échap']]) {
+  for (const [code, letter] of [['KeyM', 'M'], ['KeyP', 'P'], ['KeyX', 'X'], ['Escape', 'Échap']]) {
     assert.ok(Object.hasOwn(KEY_BINDINGS, code), `${code} absente de KEY_BINDINGS`);
     assert.match(fr['rules.controlsKeyboard'], new RegExp(`(^|[^A-Za-zÀ-ÿ])${letter}([^A-Za-zÀ-ÿ]|$)`), letter);
   }

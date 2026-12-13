@@ -26,7 +26,7 @@ src/                             # racine servie au navigateur (et seulement ell
     grid.js                      # grille de tuiles (toTileGrid) + isWallTile
   game/                          # logique pure du jeu (vue FPS)
     player.js                    # createPlayer(grid), normalizeAngle, PLAYER_RADIUS
-    input.js                     # ACTION (dont TOGGLE_SOUND, KeyX, TOGGLE_RUN, KeyR), KEY_BINDINGS (KeyboardEvent.code), computeIntent
+    input.js                     # ACTION (dont TOGGLE_SOUND, KeyX, TOGGLE_RUN bouton tactile), KEY_BINDINGS (KeyboardEvent.code), computeIntent, RunMode (createRunMode, syncCapsLock, toggleRunMode)
     touch-input.js               # TOUCH_ACTIONS, touchActionFor, TouchState (pressTouch/releaseTouch/touchActions) : doigts -> actions
     movement.js                  # stepPlayer (rotation, déplacement, collisions), MOVEMENT
     mouse-look.js                # rotation à la souris (pur) : MOUSE_LOOK, mouseTurnDelta, accumulateTurn, applyMouseTurn
@@ -128,7 +128,10 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   Rayon de collision `PLAYER_RADIUS = 0.2`.
 - **Intent** (`computeIntent(pressedActions, { alwaysRun })`, objet gelé) : `move`, `strafe`, `turn`
   (`-1|0|1`), `run` (booléen). Les actions opposées s'annulent. `alwaysRun` (« Toujours
-  courir », touche R, `main.js`) inverse la course : `run = Maj xor alwaysRun`.
+  courir », `main.js`) inverse la course : `run = Maj xor alwaysRun`. Il suit l'état de
+  Verr Maj (lu sur `keydown`, `keyup` et `pointerdown` souris, avant tout filtre, via
+  `syncCapsLock`) et le bouton tactile `toggleRun` (`toggleRunMode`, sans appui maintenu).
+  Pas de touche R.
 - **RayHit** (`castRays`) : `distance` perpendiculaire (anti fish-eye, `>= MIN_DISTANCE`),
   `side` (`'x'|'y'`), `tileX`, `tileY`, `wallX` dans `[0, 1)`.
 - **TextureData** (`generateWallTexture(kind, palette, size)`, objet gelé) : `width`,
@@ -331,7 +334,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    l'action quels que soient les modificateurs, sans `preventDefault()`.
 8 bis. Pointeurs (tactile, souris) : écouteurs délégués sur `#touch-pad-move` et
    `#touch-pad-actions` (affichés en FPS, visibles par CSS sur écran compact :
-   `(pointer: coarse), (max-width: 600px)`). `pointerdown` sur un `[data-action]` :
+   `(pointer: coarse), (max-width: 600px)`). Le bouton « Toujours courir »
+   (`data-action="toggleRun"`) est bascule, non maintenu. `pointerdown` sur un `[data-action]` :
    ignoré hors FPS ou partie finie ; `touchActionFor`, `preventDefault()`,
    `setPointerCapture` (dans un `try/catch`) ; `pause` -> `pauseRound('manual')` ou
    `resumeRound()` (bascule, sans état ; en pause, tout autre bouton est ignoré) ;

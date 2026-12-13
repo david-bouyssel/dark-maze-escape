@@ -331,9 +331,8 @@ body {
   background: var(--color-accent);
 }
 
-/* Son coupé ou « Toujours courir » activé : bouton enfoncé (ombre intérieure, fond assombri). */
-#sound-toggle-button[aria-pressed="true"],
-#always-run-button[aria-pressed="true"] {
+/* Son coupé : bouton enfoncé (ombre intérieure, fond assombri). */
+#sound-toggle-button[aria-pressed="true"] {
   background-image: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3));
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6);
   transform: translateY(1px);
@@ -652,11 +651,6 @@ body.fps-active #maze-canvas {
   grid-template-columns: repeat(2, minmax(56px, auto));
 }
 
-/* Fifth action button: full row, so the pad stays a 2-column grid. */
-.touch-pad-actions [data-action="pause"] {
-  grid-column: 1 / -1;
-}
-
 .touch-button {
   min-width: 56px;
   white-space: nowrap;
@@ -677,9 +671,22 @@ body.fps-active #maze-canvas {
   touch-action: none;
 }
 
-.touch-button.is-pressed {
+/* Held button, or « Toujours courir » activé (aria-pressed) : même mise en évidence. */
+.touch-button.is-pressed,
+.touch-button[aria-pressed="true"] {
   background: var(--color-accent);
   border-color: var(--color-text);
+}
+
+/* « Toujours courir » : libellé sur deux lignes centrées, police et marges réduites pour
+   tenir dans la cellule du pavé d'actions à 360 et 375 px de large. */
+.touch-button[data-action="toggleRun"] {
+  white-space: normal;
+  font-size: 0.8rem;
+  line-height: 1.1;
+  padding: 0 2px;
+  text-align: center;
+  overflow-wrap: normal;
 }
 
 /* FPS view: the page is exactly one viewport tall and the scene takes the height left by

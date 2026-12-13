@@ -1,19 +1,15 @@
-// Mode « toujours courir » (T2, plan docs/design/always-run.md) sur le câblage réel de
-// src/main.js, avec un DOM factice (aucune dépendance) : bouton caché hors FPS et visible en
-// FPS, clic et touche R qui basculent libellé et aria-pressed, R sans répétition, R en pause
-// et sur l'écran de fin, état conservé entre vues et après « Rejouer », et joueur plus
-// rapide en mode toujours courir (distance sur 1 s ~ x1,8).
+// Mode « toujours courir » (plan docs/design/courir-verr-maj.md) sur le câblage réel de
+// src/main.js, avec un DOM factice (aucune dépendance) : le mode suit Verr Maj (clavier et
+// souris), le bouton tactile le bascule (ignoré en pause et en fin de manche), R est sans
+// effet, et joueur plus rapide en mode toujours courir (distance sur 1 s ~ x1,8).
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { fr } from '../../src/i18n/fr.js';
 import { computeIntent } from '../../src/game/input.js';
 import { stepPlayer } from '../../src/game/movement.js';
 
-const translate = (k) => fr[k];
-
 const ELEMENT_IDS = [ 'victory-hint',
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
-  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
+  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'toggle-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance', 'replay-button', 'end-new-maze-button',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
@@ -23,7 +19,7 @@ const ELEMENT_IDS = [ 'victory-hint',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
 ];
 const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions', 'end-replay-button', 'replay-controls',
-  'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
+  'fps-exit-button', 'sound-toggle-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);
 const htmlWrites = [];
@@ -81,15 +77,8 @@ function makeElement(id) {
     getContext() { return fake2d(); },
     insertAdjacentHTML() { htmlWrites.push(`${id}.insertAdjacentHTML`); },
   };
-  // Rendu initial de index.html : libellés et aria-pressed des boutons de son et de course.
-  if (id === 'sound-toggle-button') {
-    el.textContent = translate('sound.mute');
-    el.setAttribute('aria-pressed', 'false');
-  }
-  if (id === 'always-run-button') {
-    el.textContent = translate('run.alwaysOff');
-    el.setAttribute('aria-pressed', 'false');
-  }
+  // Rendu initial de index.html : aria-pressed du bouton tactile de course.
+  if (id === 'toggle-run-button') el.setAttribute('aria-pressed', 'false');
   for (const prop of ['innerHTML', 'outerHTML']) {
     Object.defineProperty(el, prop, { get() { return ''; }, set() { htmlWrites.push(`${id}.${prop}`); } });
   }
@@ -100,10 +89,17 @@ elements.get('maze-difficulty').value = 'normal';
 fakeDocument.getElementById = (id) => elements.get(id) ?? null;
 fakeDocument.createElement = (tag) => ({ tagName: tag, textContent: '', className: '' });
 const el = (id) => elements.get(id);
-const runButton = () => el('always-run-button');
-const runLabel = () => runButton().textContent;
-const runPressed = () => runButton().getAttribute('aria-pressed');
-const alwaysOn = () => runLabel() === translate('run.alwaysOn');
+const runPressed = () => el('toggle-run-button').getAttribute('aria-pressed');
+const caps = (value) => ({ getModifierState: (name) => name === 'CapsLock' && value });
+/** Appui tactile sur le bouton « Toujours courir » du pavé d'actions. */
+function tapRun() {
+  const button = new FakeElement();
+  button.dataset = { action: 'toggleRun' };
+  button.classList = makeClassList();
+  button.setPointerCapture = () => {};
+  button.closest = () => button;
+  el('touch-pad-actions').dispatch('pointerdown', { target: button, pointerId: 1, preventDefault() {} });
+}
 const paused = () => el('pause-screen').hidden === false;
 const endShown = () => el('end-screen').hidden === false;
 
@@ -196,80 +192,51 @@ describe('toujours courir (T2) : câblage de main.js (DOM factice)', () => {
     }
   });
 
-  test('vue de dessus : bouton caché, R sans effet et non bloquée, libellé initial', () => {
-    assert.equal(runButton().hidden, true);
-    assert.equal(key('keydown', 'KeyR').defaultPrevented, false, 'R non bloquée hors FPS');
-    assert.equal(runLabel(), translate('run.alwaysOff'));
+  test('vue de dessus : R sans effet ni preventDefault ; Verr Maj pris en compte avant « Jouer »', () => {
+    assert.equal(key('keydown', 'KeyR').defaultPrevented, false);
+    assert.equal(runPressed(), 'false');
+    key('keydown', 'CapsLock', caps(true));
+    assert.equal(runPressed(), 'true');
+    key('keyup', 'CapsLock', caps(false));
     assert.equal(runPressed(), 'false');
   });
 
-  test('FPS : bouton visible ; clic bascule libellé et aria-pressed, second clic rétablit', () => {
+  test('FPS : tap bascule deux fois ; une touche sans changement de Verr Maj ne l\'écrase pas', () => {
     el('fps-enter-button').dispatch('click', {});
-    assert.equal(runButton().hidden, false, 'bouton visible en FPS');
-    runButton().dispatch('click', {});
-    assert.equal(runLabel(), translate('run.alwaysOn'));
+    assert.equal(key('keydown', 'KeyR').defaultPrevented, false, 'R sans effet en FPS');
+    tapRun();
     assert.equal(runPressed(), 'true');
-    runButton().dispatch('click', {});
-    assert.equal(runLabel(), translate('run.alwaysOff'));
+    key('keydown', 'KeyW', { key: 'W', ...caps(false) });
+    key('keyup', 'KeyW', caps(false));
+    assert.equal(runPressed(), 'true', 'bascule tactile conservée');
+    tapRun();
     assert.equal(runPressed(), 'false');
   });
 
-  test('touche R bascule ; auto-répétition et Ctrl+R sans effet (Ctrl+R reste au navigateur)', () => {
-    const ev = key('keydown', 'KeyR');
-    assert.equal(ev.defaultPrevented, true);
-    assert.equal(alwaysOn(), true);
-    assert.equal(runPressed(), 'true');
-    key('keyup', 'KeyR');
-    assert.equal(key('keydown', 'KeyR', { repeat: true }).defaultPrevented, true);
-    assert.equal(alwaysOn(), true, 'répétition ignorée');
-    assert.equal(key('keydown', 'KeyR', { ctrlKey: true }).defaultPrevented, false);
-    assert.equal(alwaysOn(), true, 'Ctrl+R ignorée');
-    key('keyup', 'KeyR');
-    key('keydown', 'KeyR');
-    assert.equal(alwaysOn(), false, 'R rétablit');
-    assert.equal(runPressed(), 'false');
-    key('keyup', 'KeyR');
-  });
-
-  test('pause : R bascule le mode sans reprendre la manche, puis P reprend', () => {
-    key('keydown', 'KeyP');
+  test('pause : tap sans effet, Verr Maj suivi ; état conservé entre vues', () => {
+    key('keydown', 'KeyP', caps(false));
     assert.equal(paused(), true);
-    assert.equal(key('keydown', 'KeyR').defaultPrevented, true);
-    assert.equal(alwaysOn(), true, 'R en pause bascule');
-    assert.equal(paused(), true, 'R ne reprend pas la manche');
-    key('keyup', 'KeyR');
-    key('keydown', 'KeyP');
-    assert.equal(paused(), false);
-    key('keyup', 'KeyP');
-  });
-
-  test('état conservé entre vues : Échap puis réentrée gardent libellé et aria-pressed', () => {
-    assert.equal(alwaysOn(), true);
-    key('keydown', 'Escape');
-    assert.equal(runButton().hidden, true, 'bouton caché hors FPS');
-    key('keyup', 'Escape');
-    el('fps-enter-button').dispatch('click', {});
-    assert.equal(runButton().hidden, false);
-    assert.equal(runLabel(), translate('run.alwaysOn'));
+    tapRun();
+    assert.equal(runPressed(), 'false', 'tap ignoré en pause');
+    key('keydown', 'CapsLock', caps(true));
     assert.equal(runPressed(), 'true');
-    runButton().dispatch('click', {});
-    assert.equal(alwaysOn(), false);
+    assert.equal(paused(), true);
+    key('keydown', 'Escape', caps(true));
+    el('fps-enter-button').dispatch('click', {});
+    assert.equal(runPressed(), 'true');
   });
 
-  test('fin de manche : R reste active sur l\'écran de fin ; « Rejouer » conserve l\'état', () => {
-    runButton().dispatch('click', {});
-    assert.equal(alwaysOn(), true);
+  test('fin de manche : tap sans effet, Verr Maj suivi ; « Rejouer » conserve l\'état', () => {
     // Le monstre immobile rattrape le joueur : défaite (budget borné, déterministe).
     runFrames(40000);
     assert.equal(endShown(), true, 'écran de fin atteint');
-    assert.equal(key('keydown', 'KeyR').defaultPrevented, true, 'R active sur l\'écran de fin');
-    assert.equal(alwaysOn(), false);
-    key('keyup', 'KeyR');
-    runButton().dispatch('click', {});
-    assert.equal(alwaysOn(), true);
+    tapRun();
+    assert.equal(runPressed(), 'true', 'tap ignoré en fin de manche');
+    key('keydown', 'CapsLock', caps(false));
+    assert.equal(runPressed(), 'false');
+    key('keydown', 'CapsLock', caps(true));
     el('replay-button').dispatch('click', {});
     assert.equal(endShown(), false, 'nouvelle manche');
-    assert.equal(alwaysOn(), true, 'l\'état survit à « Rejouer »');
     assert.equal(runPressed(), 'true');
   });
 

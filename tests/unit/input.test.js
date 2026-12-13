@@ -1,6 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTION, KEY_BINDINGS, actionForCode, computeIntent } from '../../src/game/input.js';
+import {
+  ACTION, KEY_BINDINGS, actionForCode, computeIntent,
+  createRunMode, syncCapsLock, toggleRunMode,
+} from '../../src/game/input.js';
 
 const EXPECTED_ACTION = {
   FORWARD: 'forward',
@@ -35,7 +38,6 @@ const EXPECTED_BINDINGS = {
   Semicolon: 'toggleMap',
   KeyP: 'pause',
   KeyX: 'toggleSound',
-  KeyR: 'toggleRun',
 };
 
 describe('ACTION et KEY_BINDINGS', () => {
@@ -149,8 +151,8 @@ describe('computeIntent', () => {
 });
 
 describe('toujours courir (T2, options.alwaysRun)', () => {
-  test('KeyR -> toggleRun, et toggleRun ignoré dans l\'intention', () => {
-    assert.equal(actionForCode('KeyR'), ACTION.TOGGLE_RUN);
+  test('KeyR non liée, et toggleRun (tactile) ignoré dans l\'intention', () => {
+    assert.equal(actionForCode('KeyR'), null);
     assert.deepEqual({ ...computeIntent([ACTION.TOGGLE_RUN]) }, { move: 0, strafe: 0, turn: 0, run: false });
     assert.deepEqual({ ...computeIntent(['forward', ACTION.TOGGLE_RUN]) }, { move: 1, strafe: 0, turn: 0, run: false });
   });
@@ -198,5 +200,66 @@ describe('toujours courir (T2, options.alwaysRun)', () => {
 
   test('résultat gelé avec options', () => {
     assert.ok(Object.isFrozen(computeIntent(['forward'], { alwaysRun: true })));
+  });
+});
+
+describe('toujours courir (T3) : Verr Maj et bascule tactile (createRunMode, syncCapsLock, toggleRunMode)', () => {
+  test('createRunMode : Verr Maj éteint, marche par défaut, gelé', () => {
+    const m = createRunMode();
+    assert.deepEqual({ ...m }, { capsLock: false, alwaysRun: false });
+    assert.ok(Object.isFrozen(m));
+  });
+
+  test('syncCapsLock : changement de Verr Maj -> alwaysRun suit, nouvel objet gelé', () => {
+    const m0 = createRunMode();
+    const on = syncCapsLock(m0, true);
+    assert.notEqual(on, m0);
+    assert.deepEqual({ ...on }, { capsLock: true, alwaysRun: true });
+    assert.ok(Object.isFrozen(on));
+    const off = syncCapsLock(on, false);
+    assert.deepEqual({ ...off }, { capsLock: false, alwaysRun: false });
+    assert.deepEqual({ ...m0 }, { capsLock: false, alwaysRun: false }, 'entrée non modifiée');
+  });
+
+  test('syncCapsLock : état identique -> même référence', () => {
+    const m = createRunMode();
+    assert.equal(syncCapsLock(m, false), m);
+    const on = syncCapsLock(m, true);
+    assert.equal(syncCapsLock(on, true), on);
+  });
+
+  test('syncCapsLock : valeur non booléenne -> même référence', () => {
+    const m = createRunMode();
+    for (const v of [undefined, null, 0, 1, 'true', {}, NaN]) {
+      assert.equal(syncCapsLock(m, v), m, String(v));
+    }
+  });
+
+  test('syncCapsLock : mode non objet -> TypeError', () => {
+    for (const bad of [null, undefined, 1, 'x']) {
+      assert.throws(() => syncCapsLock(bad, true), TypeError, String(bad));
+    }
+  });
+
+  test('toggleRunMode : inverse alwaysRun, conserve capsLock, gelé', () => {
+    const m0 = createRunMode();
+    const m1 = toggleRunMode(m0);
+    assert.deepEqual({ ...m1 }, { capsLock: false, alwaysRun: true });
+    assert.ok(Object.isFrozen(m1));
+    assert.deepEqual({ ...toggleRunMode(m1) }, { capsLock: false, alwaysRun: false });
+    const onCaps = syncCapsLock(m0, true);
+    assert.deepEqual({ ...toggleRunMode(onCaps) }, { capsLock: true, alwaysRun: false });
+  });
+
+  test('bascule tactile conservée quand Verr Maj n\'a pas changé', () => {
+    let m = toggleRunMode(createRunMode());
+    m = syncCapsLock(m, false);
+    assert.equal(m.alwaysRun, true, 'touche sans changement de Verr Maj');
+  });
+
+  test('toggleRunMode : mode non objet -> TypeError', () => {
+    for (const bad of [null, undefined, 1]) {
+      assert.throws(() => toggleRunMode(bad), TypeError, String(bad));
+    }
   });
 });

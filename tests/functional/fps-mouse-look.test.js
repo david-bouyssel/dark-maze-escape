@@ -228,8 +228,9 @@ describe('rotation à la souris : main.js sous DOM factice', () => {
     }
   });
 
-  test('§6.9 écouteurs : mousemove, pointerlockchange, pointerlockerror sur document', () => {
-    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'resize']);
+  test('§6.9 écouteurs : pointerdown (Verr Maj, T3) sur window ; mousemove, pointerlockchange, pointerlockerror sur document', () => {
+    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'pointerdown', 'resize']);
+    assert.equal(fakeWindow.listeners.get('pointerdown')?.length, 1, 'pointerdown');
     for (const type of ['mousemove', 'pointerlockchange', 'pointerlockerror']) {
       assert.equal(fakeDocument.listeners.get(type)?.length, 1, type);
     }

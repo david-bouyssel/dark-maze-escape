@@ -16,7 +16,7 @@ import { shortestPath } from '../../src/game/pathfinding.js';
 
 const ELEMENT_IDS = [ 'victory-hint',
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
-  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
+  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'toggle-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance', 'replay-button', 'end-new-maze-button',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
@@ -27,7 +27,7 @@ const ELEMENT_IDS = [ 'victory-hint',
 ];
 /** Éléments masqués au chargement, comme dans src/index.html. */
 const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions', 'end-replay-button', 'replay-controls',
-  'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help', 'fps-goal', 'end-screen',
+  'fps-exit-button', 'sound-toggle-button', 'fps-help', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
 ]);
 /** Toute écriture HTML (innerHTML, outerHTML, insertAdjacentHTML) est journalisée ici. */
@@ -163,7 +163,7 @@ const BOUND = [
 const UNBOUND = [
   'Tab', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Space', 'Enter',
   'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'AltLeft',
-  'MetaLeft', 'KeyZ',
+  'MetaLeft', 'KeyZ', 'KeyR', 'CapsLock',
 ];
 const MODIFIERS = [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true, shiftKey: true }];
 
@@ -194,11 +194,42 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   });
 
   test('initialisation : seuls les écouteurs globaux attendus sont posés', () => {
-    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'resize']);
+    assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'pointerdown', 'resize']);
     assert.deepEqual([...fakeDocument.listeners.keys()].sort(),
       ['mousemove', 'pointerlockchange', 'pointerlockerror', 'visibilitychange']);
     assert.equal(elements.get('maze-error').textContent, '', 'aucune erreur au démarrage');
     assert.notEqual(elements.get('maze-info').textContent, '');
+  });
+
+  const runPressed = () => elements.get('toggle-run-button').getAttribute('aria-pressed');
+  const withCaps = (value) => ({ getModifierState: (name) => name === 'CapsLock' && value });
+
+  test('Verr Maj : état lu hors FPS, sans preventDefault ; valeurs hostiles ou absentes ignorées', () => {
+    for (const value of [undefined, null, 1, 'true', {}]) {
+      press('keydown', 'CapsLock', { getModifierState: () => value });
+      assert.equal(runPressed(), null, `ignoré : ${String(value)}`);
+    }
+    assert.doesNotThrow(() => press('keydown', 'KeyW')); // sans getModifierState
+    assert.equal(press('keydown', 'CapsLock', withCaps(true)).defaultPrevented, false);
+    assert.equal(runPressed(), 'true');
+    assert.equal(press('keyup', 'CapsLock', withCaps(false)).defaultPrevented, false);
+    assert.equal(runPressed(), 'false');
+  });
+
+  test('pointerdown : souris seule lue ; tactile, stylet et type forgé ignorés ; jamais de preventDefault', () => {
+    for (const pointerType of ['touch', 'pen', undefined, '', 'MOUSE']) {
+      const event = { pointerType, ...withCaps(true), preventDefault() { assert.fail('preventDefault'); } };
+      fakeWindow.dispatch('pointerdown', event);
+      assert.equal(runPressed(), 'false', String(pointerType));
+    }
+    const mouseDown = (value) => fakeWindow.dispatch('pointerdown', {
+      pointerType: 'mouse', ...withCaps(value), preventDefault() { assert.fail('preventDefault'); },
+    });
+    mouseDown(true);
+    assert.equal(runPressed(), 'true');
+    mouseDown(false);
+    assert.equal(runPressed(), 'false');
+    assert.doesNotThrow(() => fakeWindow.dispatch('pointerdown', { pointerType: 'mouse' }));
   });
 
   test('vue de dessus : aucune touche (même liée) n\'est bloquée', () => {
@@ -227,7 +258,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   });
 
   test('FPS : jamais de preventDefault avec Ctrl/Meta/Alt (raccourcis navigateur préservés)', () => {
-    for (const code of [...BOUND, 'Escape', 'KeyR', 'KeyL', 'KeyT', 'KeyW']) {
+    for (const code of [...BOUND, 'Escape', 'KeyR', 'CapsLock', 'KeyL', 'KeyT', 'KeyW']) {
       for (const mod of MODIFIERS) {
         assert.equal(press('keydown', code, mod).defaultPrevented, false, `keydown ${code} ${JSON.stringify(mod)}`);
       }
