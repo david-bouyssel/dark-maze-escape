@@ -174,7 +174,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   test('règles (T7) : titre -> Règles -> focus sur le titre de l’écran, aucun autre écran', async () => {
     const app = await loadMain('');
     app.click('title-rules-button');
-    assert.deepEqual(app.visible(), ['rules']);
+    assert.deepEqual(app.visible(), ['title', 'rules']);
     assert.equal(app.focused(), 'rules-title');
     assert.equal(app.el('game-screen').hidden, true);
     assert.equal(app.inFps(), false);
@@ -201,7 +201,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     app.click('title-rules-button');
     let prevented = false;
     app.window.dispatch('keydown', { code: 'Escape', key: 'Escape', repeat: true, preventDefault() { prevented = true; } });
-    assert.deepEqual(app.visible(), ['rules']);
+    assert.deepEqual(app.visible(), ['title', 'rules']);
     assert.equal(prevented, false);
   });
 
@@ -211,14 +211,14 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     for (const mod of ['ctrlKey', 'altKey', 'metaKey']) {
       app.window.dispatch('keydown', { code: 'Escape', key: 'Escape', repeat: false, [mod]: true, preventDefault() {} });
     }
-    assert.deepEqual(app.visible(), ['rules']);
+    assert.deepEqual(app.visible(), ['title', 'rules']);
   });
 
   test('règles (T7) : touches de jeu (ZQSD, M, P) sans effet sur l’écran des règles', async () => {
     const app = await loadMain('');
     app.click('title-rules-button');
     for (const code of ['KeyW', 'KeyM', 'KeyP', 'KeyX', 'Space']) app.key(code);
-    assert.deepEqual(app.visible(), ['rules']);
+    assert.deepEqual(app.visible(), ['title', 'rules']);
     assert.equal(app.inFps(), false);
   });
 
@@ -322,5 +322,51 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.deepEqual(app.visible(), ['game']);
     assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
     assert.equal(app.el('maze-error').hidden, false);
+  });
+
+  test('règles (T7) : titre visible mais inerte sous les règles, actif après retour', async () => {
+    const app = await loadMain('');
+    assert.ok(!app.el('title-screen').inert, 'titre inerte avant ouverture');
+    app.click('title-rules-button');
+    assert.equal(app.el('title-screen').inert, true);
+    assert.equal(app.el('title-screen').hidden, false);
+    app.click('rules-back-button');
+    assert.equal(app.el('title-screen').inert, false);
+    assert.deepEqual(app.visible(), ['title']);
+  });
+
+  test('règles (T7) : clic sur le voile ferme les règles, focus sur « Règles du jeu »', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    const veil = app.el('rules-screen');
+    veil.dispatch('click', { target: veil });
+    assert.deepEqual(app.visible(), ['title']);
+    assert.equal(app.focused(), 'title-rules-button');
+  });
+
+  test('règles (T7) : clic sur un enfant du panneau ne ferme pas les règles', async () => {
+    const app = await loadMain('');
+    app.click('title-rules-button');
+    const veil = app.el('rules-screen');
+    veil.dispatch('click', { target: app.el('rules-title') });
+    veil.dispatch('click', { target: app.el('rules-back-button') });
+    assert.deepEqual(app.visible(), ['title', 'rules']);
+  });
+
+  test('règles (T7) : panneau role="dialog", aria-modal="true", relié à #rules-title', () => {
+    const dialog = html.match(/<div class="rules-dialog"[^>]*>/);
+    assert.ok(dialog, 'panneau .rules-dialog absent');
+    assert.match(dialog[0], /\srole="dialog"/);
+    assert.match(dialog[0], /\saria-modal="true"/);
+    assert.match(dialog[0], /\saria-labelledby="rules-title"/);
+  });
+
+  test('règles (T7) : difficultés en liste de 3 li', () => {
+    const start = html.indexOf('data-i18n="rules.difficultyTitle"');
+    const end = html.indexOf('data-i18n="rules.scoreTitle"');
+    assert.ok(start >= 0 && end > start, 'section difficultés introuvable');
+    const block = html.slice(start, end);
+    assert.match(block, /<ul\b/);
+    assert.equal((block.match(/<li\b/g) ?? []).length, 3);
   });
 });

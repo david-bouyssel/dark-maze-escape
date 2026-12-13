@@ -299,8 +299,9 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    « Nouvelle partie » -> SETUP (aucune régénération), « Retour à l'écran titre »
    (`#setup-back-button`) -> TITLE (manche conservée). `viewMode === 'fps'` si et seulement
    si `currentScreen === PLAY` : `enterFps()` / `exitFps()` posent PLAY / SETUP eux-mêmes,
-   leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. Le bouton
-   `#title-rules-button` reste `hidden` tant que son écran n'existe pas.
+   leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. « Règles du jeu » (`#title-rules-button`) -> RULES : boîte modale
+   (`#rules-screen`, voile, panneau `.rules-dialog` qui défile seul) par-dessus l'écran titre, rendu
+   inerte (`titleScreen.inert`) et laissé visible derrière. Fermeture (« Fermer », Échap, clic sur le voile) -> TITLE.
 3. Soumission (clic « Générer » ou Entrée) : si le champ graine est vide ou égal à la graine du
    labyrinthe affiché, `main.js` tire une graine au hasard (`forceRandomSeed`) ; sinon il reproduit
    la graine saisie. `main.js` valide les champs (entiers, `MAZE_LIMITS`, `MAX_SEED`) ; si invalide,

@@ -608,7 +608,9 @@ function renderTitleArt() {
  */
 function applyScreen(screen, { focus }) {
   currentScreen = screen;
-  titleScreen.hidden = screen !== SCREEN.TITLE;
+  // Rules are a dialog over the title screen: the title stays visible behind it, but inert.
+  titleScreen.hidden = screen !== SCREEN.TITLE && screen !== SCREEN.RULES;
+  titleScreen.inert = screen === SCREEN.RULES;
   scoresScreen.hidden = screen !== SCREEN.SCORES;
   rulesScreen.hidden = screen !== SCREEN.RULES;
   gameScreen.hidden = screen !== SCREEN.SETUP && screen !== SCREEN.PLAY && screen !== SCREEN.REPLAY;
@@ -619,6 +621,7 @@ function applyScreen(screen, { focus }) {
     renderScoreTables();
     if (focus) scoresBackButton.focus();
   } else if (screen === SCREEN.RULES) {
+    // titleScreen.inert est déjà retiré hors RULES, avant ce focus.
     if (focus) rulesTitle.focus();
   } else if (screen === SCREEN.SETUP) {
     // The game screen was hidden: its canvas is sized again now that it is visible.
@@ -895,7 +898,7 @@ function onResize() {
   }
   resizeFrame = requestAnimationFrame(() => {
     resizeFrame = 0;
-    if (currentScreen === SCREEN.TITLE) {
+    if (currentScreen === SCREEN.TITLE || currentScreen === SCREEN.RULES) {
       renderTitleArt();
     } else {
       render();
@@ -1707,6 +1710,12 @@ function init() {
   scoresBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
   titleRulesButton.addEventListener('click', () => showScreen(SCREEN.RULES));
   rulesBackButton.addEventListener('click', leaveRules);
+  // Click on the veil (outside the dialog panel) closes the rules; a click inside does not.
+  rulesScreen.addEventListener('click', (event) => {
+    if (event.target === rulesScreen) {
+      leaveRules();
+    }
+  });
   fpsEnterButton.addEventListener('click', enterFps);
   fpsExitButton.addEventListener('click', exitFps);
   soundToggleButton.addEventListener('click', toggleSound);

@@ -183,44 +183,77 @@ body {
   border-top: 1px solid var(--color-wall);
 }
 
-/* Rules screen: reading width of about 60 characters, left aligned, scrolls if needed. */
+/* Rules: modal dialog over the title screen (veil). The body scrolls; the footer with the close button stays outside the scrolling area. */
 .screen-rules {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 16px;
+  background: rgba(13, 10, 17, 0.8);
+}
+
+.rules-dialog {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 60ch;
-  margin: 0 auto;
-  overflow-y: auto;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-wall);
+  border-radius: var(--radius);
+  background: var(--color-background);
+  box-shadow: var(--shadow);
   overflow-wrap: break-word;
   text-align: left;
 }
 
-.screen-rules > h3,
-.screen-rules > p,
-.screen-rules > ul {
+.rules-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 24px 24px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rules-body > h3,
+.rules-body > p,
+.rules-body > ul {
   width: 100%;
 }
 
-.screen-rules h2 {
+.rules-body h2 {
   margin: 0;
   font-size: clamp(1.8rem, 5vw, 2.6rem);
   text-align: center;
 }
 
-.screen-rules h3 {
+.rules-body h3 {
   margin: 12px 0 0;
   font-size: 1.2rem;
 }
 
-.screen-rules p,
-.screen-rules ul {
+.rules-body p,
+.rules-body ul {
   margin: 0;
 }
 
-.screen-rules #rules-back-button {
-  align-self: center;
-  margin-top: 12px;
+.rules-footer {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 12px 24px;
+  border-top: 1px solid var(--color-wall);
+  background: var(--color-background);
 }
 
 .app-header {
