@@ -44,7 +44,7 @@ import {
   togglePlayback,
 } from './game/replay.js';
 import { drawMaze } from './render/canvas-renderer.js';
-import { TITLE_ART, drawTitleArt } from './render/title-renderer.js';
+import { drawTitleArt } from './render/title-renderer.js';
 import { drawFpsView } from './render/fps-renderer.js';
 import {
   AUTOMAP_MODE,
@@ -166,8 +166,6 @@ let viewMode = VIEW_TOP;
  * (le replay part de l'écran de fin et y revient, sans quitter la vue FPS).
  */
 let currentScreen = SCREEN.TITLE;
-/** Labyrinthe fixe de l'illustration de l'écran titre (TITLE_ART) ; null avant le premier dessin ou si sa génération a échoué. */
-let titleMaze = null;
 /** Masque des tuiles explorées du labyrinthe courant (mutable) ; null avant génération. */
 let explored = null;
 /** Mode d'affichage de la carte en FPS. */
@@ -587,22 +585,9 @@ function render() {
   }
 }
 
-/**
- * Dessine l'illustration de l'écran titre (labyrinthe fixe TITLE_ART + mâchoire ouverte du
- * monstre). Labyrinthe impossible à générer : rien n'est dessiné, sans erreur.
- */
+/** Dessine l'illustration de l'écran titre (pixel art fixe, sans état). */
 function renderTitleArt() {
-  if (titleMaze === null) {
-    try {
-      titleMaze = generateMaze({ width: TITLE_ART.width, height: TITLE_ART.height, seed: TITLE_ART.seed });
-    } catch {
-      return;
-    }
-  }
-  drawTitleArt(titleCanvas, {
-    maze: titleMaze,
-    monsterImage: monsterImages.get(MONSTER_FRAME_KINDS[2]),
-  });
+  drawTitleArt(titleCanvas);
 }
 
 /**

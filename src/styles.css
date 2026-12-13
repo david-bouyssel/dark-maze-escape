@@ -66,7 +66,7 @@ body {
   display: contents;
 }
 
-/* Title screen: title, illustration (16:9, full width) and stacked buttons, centred. */
+/* Title screen: title, pixel-art illustration (16:10) and stacked buttons, centred. */
 .screen-title {
   display: flex;
   flex-direction: column;
@@ -90,11 +90,28 @@ body {
 
 .title-art canvas {
   display: block;
-  max-width: 100%;
+  width: min(100%, 480px);
   height: auto;
   margin: 0 auto;
-  border-radius: 24px;
+  image-rendering: pixelated;
+  border-radius: 4px;
   box-shadow: var(--shadow);
+}
+
+@media (max-width: 600px) {
+  .title-art canvas {
+    width: min(100%, 320px);
+  }
+}
+
+@media (max-height: 500px) {
+  .title-art canvas {
+    width: 160px;
+  }
+
+  .screen-title {
+    gap: 8px;
+  }
 }
 
 .title-buttons {

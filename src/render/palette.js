@@ -44,6 +44,10 @@ export const PALETTE = Object.freeze({
   titleBackground: '#07050a', // fond très sombre
   titleWall: '#6a6573', // murs du labyrinthe
   titleGlow: '#b00000', // halo rouge du monstre
+  titleSkin: '#6a4a80', // peau du monstre, teinte claire
+  titleSkinDark: '#3d2b4f', // peau du monstre, ombre
+  titleEye: '#e8ff7a', // œil du monstre
+  titleTooth: '#f2efe6', // dents, cornes et griffes
   // Teintes de l'animation de victoire (canvas uniquement).
   victoryGlow: '#ffc861', // lumière dorée venue de la porte
   victoryFlash: '#ffffff', // voile blanc bref

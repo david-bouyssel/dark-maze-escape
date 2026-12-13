@@ -148,7 +148,7 @@ DOM) se vérifient manuellement.
 
 ## Vérification manuelle
 `npm start`, ouvrir `http://127.0.0.1:8080/` : écran titre seul au chargement (titre,
-illustration du labyrinthe et du monstre avec halo rouge, « Nouvelle partie ») ;
+illustration pixel art en fausse 3D : couloir, monstre qui dépasse d'un angle, « Nouvelle partie ») ;
 « Nouvelle partie » -> écran de choix du labyrinthe (labyrinthe affiché, « Jouer » et
 « Retour à l'écran titre ») ; « Retour à l'écran titre » -> écran titre ; lien partagé
 (`?seed=…`, valide ou non) -> écran de choix directement ; en 375 x 812, illustration

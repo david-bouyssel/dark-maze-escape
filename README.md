@@ -14,7 +14,7 @@ traverse toute la chaîne d'agents, de la conception au commit.
 
 ## Le jeu
 
-Parcours : écran titre (illustration du labyrinthe et du monstre, « Nouvelle partie »),
+Parcours : écran titre (illustration pixel art en fausse 3D : couloir et monstre, « Nouvelle partie »),
 puis écran de choix du labyrinthe, puis la partie (« Jouer »).
 
 État actuel : génération d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le

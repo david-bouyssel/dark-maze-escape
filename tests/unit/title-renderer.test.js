@@ -1,129 +1,202 @@
-// Plan docs/design/refonte-interface.md (T5), §3 « Illustration » et §6 : drawTitleArt sous un
-// contexte 2D factice. Ne lève jamais ; TITLE_ART gelé et dans MAZE_LIMITS ; aucun import de
-// src/game/.
+// Plan docs/design/titre-amiga.md (T1) : illustration « Amiga » de l'écran titre, dessinée
+// en grille 160 x 100 par fillRect sous un contexte 2D factice. Ne lève jamais ; TITLE_ART
+// gelé ; seul import : ./palette.js ; aucun dégradé, trait ni drawImage.
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TITLE_ART, drawTitleArt } from '../../src/render/title-renderer.js';
 import { PALETTE } from '../../src/render/palette.js';
-import { MAZE_LIMITS, generateMaze } from '../../src/maze/maze.js';
 
-const maze = generateMaze({ width: TITLE_ART.width, height: TITLE_ART.height, seed: TITLE_ART.seed });
+const GRID_W = 160;
+const GRID_H = 100;
 
-/** Contexte factice qui journalise les appels (nom) et les affectations (nom=valeur). */
-function fakeContext(log) {
-  const gradient = { stops: [], addColorStop(o, c) { this.stops.push([o, c]); } };
-  return new Proxy({}, {
-    get(target, prop) {
-      if (prop in target) return target[prop];
-      if (prop === 'createRadialGradient' || prop === 'createLinearGradient') {
-        return () => { log.push(String(prop)); return gradient; };
-      }
-      return (...args) => { log.push(String(prop)); log.args.push([String(prop), args]); };
-    },
-    set(target, prop, value) {
-      log.push(`${String(prop)}=${typeof value === 'object' ? 'object' : String(value)}`);
-      target[prop] = value;
-      return true;
+/**
+ * Contexte 2D factice : enregistre chaque appel de méthode (nom et arguments, plus le
+ * fillStyle courant pour fillRect). Les propriétés affectées restent lisibles.
+ */
+function fakeContext(calls) {
+  const target = { fillStyle: '#000000' };
+  return new Proxy(target, {
+    get(obj, prop) {
+      if (prop in obj) return obj[prop];
+      if (typeof prop !== 'string') return undefined;
+      return (...args) => {
+        calls.push({ name: prop, args, fillStyle: obj.fillStyle });
+      };
     },
   });
 }
 
+/** Canvas factice ; `context` : 'fake' (par défaut), null, ou un objet à renvoyer. */
 function fakeCanvas({ clientWidth = 640, context = 'fake', parentWidth } = {}) {
-  const log = [];
-  log.args = [];
+  const calls = [];
   const canvas = {
-    width: 300, height: 150, clientWidth, style: {},
+    width: 300,
+    height: 150,
+    clientWidth,
+    style: {},
     parentElement: parentWidth === undefined ? null : { clientWidth: parentWidth },
-    getContext: () => (context === 'fake' ? fakeContext(log) : context),
+    getContext: () => (context === 'fake' ? fakeContext(calls) : context),
   };
-  return { canvas, log };
+  return { canvas, calls };
 }
 
+/**
+ * Rejoue les fillRect dans la grille : chaque pixel reçoit la dernière couleur peinte.
+ * Vérifie que chaque rectangle est entier, de taille positive et dans la grille 160 x 100.
+ */
+function paintGrid(calls) {
+  const color = new Array(GRID_W * GRID_H).fill(null);
+  for (const call of calls) {
+    if (call.name !== 'fillRect') continue;
+    const [x, y, w, h] = call.args;
+    for (const v of [x, y, w, h]) assert.ok(Number.isInteger(v), `rectangle non entier : ${call.args}`);
+    assert.ok(w > 0 && h > 0, `rectangle vide : ${call.args}`);
+    assert.ok(x >= 0 && y >= 0 && x + w <= GRID_W && y + h <= GRID_H, `hors grille : ${call.args}`);
+    for (let j = y; j < y + h; j++) {
+      for (let i = x; i < x + w; i++) color[j * GRID_W + i] = call.fillStyle.toLowerCase();
+    }
+  }
+  return color;
+}
+
+const pixel = (color, x, y) => color[y * GRID_W + x];
+
 const savedDpr = Object.getOwnPropertyDescriptor(globalThis, 'devicePixelRatio');
+function withDpr(value) {
+  Object.defineProperty(globalThis, 'devicePixelRatio', { configurable: true, value, writable: true });
+}
 afterEach(() => {
   if (savedDpr) Object.defineProperty(globalThis, 'devicePixelRatio', savedDpr);
   else delete globalThis.devicePixelRatio;
 });
 
-describe('title-renderer.js (plan §3)', () => {
-  test('TITLE_ART gelé, taille dans MAZE_LIMITS, graine entière positive', () => {
+describe('title-renderer.js (plan T1, titre-amiga)', () => {
+  test('TITLE_ART gelé et de dimensions 160 x 100', () => {
     assert.ok(Object.isFrozen(TITLE_ART));
-    for (const key of ['width', 'height']) {
-      assert.ok(Number.isInteger(TITLE_ART[key]), key);
-      assert.ok(TITLE_ART[key] >= MAZE_LIMITS.minSize && TITLE_ART[key] <= MAZE_LIMITS.maxSize, key);
-    }
-    assert.ok(Number.isInteger(TITLE_ART.seed) && TITLE_ART.seed >= 0);
+    assert.equal(TITLE_ART.width, GRID_W);
+    assert.equal(TITLE_ART.height, GRID_H);
   });
 
-  test('aucun import de src/game/, seul import : ./palette.js', () => {
+  test('seul import : ./palette.js, aucun import de src/game/', () => {
     const code = readFileSync(new URL('../../src/render/title-renderer.js', import.meta.url), 'utf8');
     const imports = [...code.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]);
     assert.deepEqual(imports, ['./palette.js']);
     assert.doesNotMatch(code, /game\//);
   });
 
-  test('palette : clés title* présentes, #rrggbb', () => {
+  test('palette : nouvelles clés titleSkin, titleSkinDark, titleEye, titleTooth en #rrggbb ; clés existantes conservées', () => {
+    for (const key of ['titleSkin', 'titleSkinDark', 'titleEye', 'titleTooth']) {
+      assert.match(PALETTE[key], /^#[0-9a-f]{6}$/i, key);
+    }
     for (const key of ['titleBackground', 'titleWall', 'titleGlow']) {
       assert.match(PALETTE[key], /^#[0-9a-f]{6}$/i, key);
     }
   });
 
-  test('sans image du monstre : dessin (fond, murs, halo) sans drawImage, sans erreur', () => {
-    const { canvas, log } = fakeCanvas();
-    assert.doesNotThrow(() => drawTitleArt(canvas, { maze }));
-    assert.ok(log.includes('fillRect'), 'fond non dessiné');
-    assert.ok(log.includes('stroke'), 'murs non dessinés');
-    assert.ok(log.includes('createRadialGradient'), 'halo / vignette absents');
-    assert.equal(log.includes('drawImage'), false);
+  test('taille : clientWidth 480 à dpr 1 donne 480 x 300', () => {
+    withDpr(1);
+    const { canvas } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas);
+    assert.equal(canvas.width, 480);
+    assert.equal(canvas.height, 300);
   });
 
-  test('avec image : monstre dessiné sans lissage, après le halo', () => {
-    const { canvas, log } = fakeCanvas();
-    const image = { width: 32, height: 32 };
-    drawTitleArt(canvas, { maze, monsterImage: image });
-    const drawAt = log.indexOf('drawImage');
-    assert.ok(drawAt >= 0, 'monstre absent');
-    assert.ok(log.lastIndexOf('createRadialGradient') < drawAt, 'halo dessiné après le monstre');
-    assert.ok(log.lastIndexOf('imageSmoothingEnabled=false') >= 0 && log.lastIndexOf('imageSmoothingEnabled=false') < drawAt);
-    const [, args] = log.args.find(([name]) => name === 'drawImage');
-    assert.equal(args[0], image);
-    // Monstre dans la moitié inférieure, centré horizontalement (tiers inférieur visé).
-    const [, x, y, w, h] = args;
-    const cssHeight = 640 * 9 / 16;
-    assert.ok(Math.abs(x + w / 2 - 320) < 1, 'monstre non centré');
-    assert.ok(y + h / 2 > cssHeight / 2, 'monstre pas dans le bas de l’illustration');
-  });
-
-  test('ratio 16:9 et devicePixelRatio pris en compte', () => {
-    Object.defineProperty(globalThis, 'devicePixelRatio', { configurable: true, value: 2, writable: true });
-    const { canvas } = fakeCanvas({ clientWidth: 640 });
-    drawTitleArt(canvas, { maze });
-    assert.equal(canvas.width, 1280);
-    assert.equal(canvas.height, 720);
-  });
-
-  test('largeur nulle : repli sur le parent', () => {
-    const { canvas } = fakeCanvas({ clientWidth: 0, parentWidth: 320 });
-    drawTitleArt(canvas, { maze });
+  test('taille : clientWidth 320 à dpr 1 donne 320 x 200', () => {
+    withDpr(1);
+    const { canvas } = fakeCanvas({ clientWidth: 320 });
+    drawTitleArt(canvas);
     assert.equal(canvas.width, 320);
-    assert.equal(canvas.height, 180);
+    assert.equal(canvas.height, 200);
   });
 
-  test('contexte null, getContext qui lève, canvas ou options invalides : ne lève jamais', () => {
-    const { canvas } = fakeCanvas({ context: null });
-    assert.doesNotThrow(() => drawTitleArt(canvas, { maze }));
-    const throwing = { ...fakeCanvas().canvas, getContext() { throw new Error('boom'); } };
-    assert.doesNotThrow(() => drawTitleArt(throwing, { maze }));
-    for (const [c, o] of [[null, { maze }], [undefined, undefined], [fakeCanvas().canvas, undefined],
-      [fakeCanvas().canvas, { maze: null }], [fakeCanvas().canvas, { maze: {} }], [{}, { maze }]]) {
-      assert.doesNotThrow(() => drawTitleArt(c, o));
+  test('taille : clientWidth 320 à dpr 2 donne 640 x 400', () => {
+    withDpr(2);
+    const { canvas } = fakeCanvas({ clientWidth: 320 });
+    drawTitleArt(canvas);
+    assert.equal(canvas.width, 640);
+    assert.equal(canvas.height, 400);
+  });
+
+  test('taille : repli sur parentElement.clientWidth si clientWidth nul', () => {
+    withDpr(1);
+    const { canvas } = fakeCanvas({ clientWidth: 0, parentWidth: 320 });
+    drawTitleArt(canvas);
+    assert.equal(canvas.width, 320);
+    assert.equal(canvas.height, 200);
+  });
+
+  test('taille : le renderer ne modifie pas canvas.style', () => {
+    withDpr(1);
+    const { canvas } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas);
+    assert.deepEqual(canvas.style, {});
+  });
+
+  test('dessin : transform uniforme k, aucun drawImage, dégradé ni trait', () => {
+    withDpr(1);
+    const { canvas, calls } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas);
+    const k = canvas.width / GRID_W;
+    const transform = calls.find((c) => c.name === 'setTransform');
+    assert.ok(transform, 'setTransform absent');
+    assert.deepEqual(transform.args, [k, 0, 0, k, 0, 0]);
+    const names = new Set(calls.map((c) => c.name));
+    for (const forbidden of ['drawImage', 'createRadialGradient', 'createLinearGradient', 'stroke', 'arc']) {
+      assert.equal(names.has(forbidden), false, `${forbidden} interdit`);
+    }
+    assert.ok(names.has('fillRect'));
+  });
+
+  test('dessin : rectangles entiers dans la grille, et les 16000 pixels sont couverts', () => {
+    withDpr(1);
+    const { canvas, calls } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas);
+    const color = paintGrid(calls);
+    const covered = color.filter((c) => c !== null).length;
+    assert.equal(covered, GRID_W * GRID_H);
+  });
+
+  test('dessin : œil en (135,42) couleur titleEye ; aucun titleSkin pour x < 118', () => {
+    withDpr(1);
+    const { canvas, calls } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas);
+    const color = paintGrid(calls);
+    assert.equal(pixel(color, 135, 42), PALETTE.titleEye.toLowerCase());
+    const skin = PALETTE.titleSkin.toLowerCase();
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < 118; x++) {
+        assert.notEqual(pixel(color, x, y), skin, `titleSkin en (${x},${y})`);
+      }
     }
   });
 
+  test('dessin : deux appels successifs produisent le même dessin', () => {
+    withDpr(1);
+    const first = fakeCanvas({ clientWidth: 480 });
+    const second = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(first.canvas);
+    drawTitleArt(second.canvas);
+    assert.deepEqual(paintGrid(first.calls), paintGrid(second.calls));
+  });
+
   test('palette surchargée : couleur de fond reprise', () => {
-    const { canvas, log } = fakeCanvas();
-    drawTitleArt(canvas, { maze, palette: { titleBackground: '#010203' } });
-    assert.ok(log.includes('fillStyle=#010203'));
+    withDpr(1);
+    const { canvas, calls } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas, { palette: { titleBackground: '#010203' } });
+    assert.ok(calls.some((c) => c.name === 'fillRect' && c.fillStyle.toLowerCase() === '#010203'));
+  });
+
+  test('contexte null, getContext qui lève, canvas ou options invalides : ne lève jamais', () => {
+    const { canvas: noContext } = fakeCanvas({ context: null });
+    assert.doesNotThrow(() => drawTitleArt(noContext));
+    const throwing = { ...fakeCanvas().canvas, getContext() { throw new Error('boom'); } };
+    assert.doesNotThrow(() => drawTitleArt(throwing));
+    assert.doesNotThrow(() => drawTitleArt(null));
+    assert.doesNotThrow(() => drawTitleArt(undefined));
+    assert.doesNotThrow(() => drawTitleArt({}));
+    assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, null));
+    assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, { palette: null }));
+    assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, { palette: 42 }));
   });
 });

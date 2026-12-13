@@ -5,7 +5,7 @@ fichiers liés dans `docs/agents/`.
 
 ## Résumé du projet
 FPS « sombre » qui s'exécute dans le navigateur (version sombre). Parcours en écrans (`src/game/screens.js`) : écran titre
-(illustration générée en code du labyrinthe et du monstre, « Nouvelle partie »), écran de choix du labyrinthe (« Jouer »,
+(illustration pixel art générée en code : couloir en fausse 3D, monstre qui dépasse d'un angle, « Nouvelle partie »), écran de choix du labyrinthe (« Jouer »,
 « Retour à l'écran titre »), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
 Génération et affichage (vue de dessus, canvas 2D, palette sombre)
 d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le monstre), reproductible par graine. Balade en vue à la première

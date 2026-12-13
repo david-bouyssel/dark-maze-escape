@@ -48,7 +48,7 @@ src/                             # racine servie au navigateur (et seulement ell
     palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`)
     maze-geometry.js             # labyrinthe -> segments de murs (pur)
     canvas-renderer.js           # dessin de la vue de dessus (canvas)
-    title-renderer.js            # illustration de l'écran titre (canvas) : TITLE_ART (labyrinthe fixe), drawTitleArt(canvas, { maze, monsterImage, palette? }) ; n'importe que ./palette.js
+    title-renderer.js            # illustration de l'écran titre (canvas) : pixel art fixe en fausse 3D (couloir, monstre qui dépasse d'un angle), grille TITLE_ART 160×100, drawTitleArt(canvas, { palette? }) ; n'importe que ./palette.js
     raycaster.js                 # raycasting DDA pur : castRays, projectColumn, fogFactor, FOG_DISTANCE, mixColor
     wall-textures.js             # textures procédurales des murs FPS (pur) : motifs RGBA, choix par tuile, mapping texel
     surface-textures.js          # textures procédurales du sol et du plafond FPS (pur) : motifs RGBA, floor casting, taille du tampon
@@ -287,7 +287,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    lien » : `navigator.clipboard.writeText` seulement si `isSecureContext`, sinon ou en cas
    d'échec, sélection du champ et `share.copyManual`. `#share-panel` est masqué en FPS.
 2 bis. Écrans (`game/screens.js`, `currentScreen` dans `main.js`) : écran initial TITLE
-   (`#title-screen`, illustration `drawTitleArt` du labyrinthe fixe `TITLE_ART`, redessinée
+   (`#title-screen`, illustration `drawTitleArt` en pixel art fixe (grille `TITLE_ART`), redessinée
    au `resize` tant que l'écran est visible), ou SETUP si l'URL contient un lien de partage
    (valide ou non, pour que `errors.sharedLink` soit visible). `showScreen(next)` applique
    `navigate(currentScreen, next)` (transition refusée -> rien), masque les sections
