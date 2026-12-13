@@ -167,8 +167,10 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   hors de `GameState` ; remis à zéro par `startRound()` et `exitFps()`.
 - **Difficulté** (`difficulty.js`) : trois niveaux (`easy`, `normal`, `nightmare`), chacun
   `{ monster, monsterRunning, fogDistance }` gelé en profondeur. `monsterRunning` =
-  `monster` + `hearingDistance` (facile 0, normal 18, cauchemar 24 tuiles de chemin),
-  appliqué par `stepRound` quand le joueur court. `monster` surcharge `chaseSpeed`,
+  `monster` + `hearingDistance` (facile 0, normal 18, cauchemar 24 tuiles de chemin) +
+  `loseTime` (facile 1,5 ; normal 2,5 ; cauchemar 3,5 s) + `calmDuration` (facile 6 ; normal 4 ;
+  cauchemar 3 s), appliqué par `stepRound` quand le joueur court. `loseTime` et
+  `calmDuration` ne figurent que dans `monsterRunning` (0 dans `MONSTER`). `monster` surcharge `chaseSpeed`,
   `chaseDistance`, `graceDuration` et `sightDistance` de `MONSTER` (passé en `options` à
   `createMonster` et `stepMonster`) ; « Normal » vaut exactement `MONSTER` et
   `FOG_DISTANCE`. Le niveau est lu dans `#maze-difficulty` par `main.js` (liste blanche
@@ -197,14 +199,19 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   la même référence ; le premier état final l'emporte.
 - **MonsterState** (`createMonster(grid, seed, { exit })`, objet gelé) : `{ tx, ty,
   nextTx, nextTy, fromTx, fromTy, progress, x, y, mode, heading, pathDistance,
-  graceRemaining, rngState, seesPlayer, lured }`. Déplacement de tuile en tuile (centre à centre) ; `x, y`
+  graceRemaining, rngState, seesPlayer, lured, unseenTime, calmRemaining }`. Déplacement de tuile en tuile (centre à centre) ; `x, y`
   en tuiles, même repère que le joueur. `mode` : `MONSTER_MODE` `wander | chase`
   (traque si distance de chemin `<= chaseDistance`, retour en errance au-delà de
   `chaseDistance + chaseHysteresis`). Ouïe : si `hearingDistance > 0` (joueur qui court) et
   distance `<= hearingDistance`, le monstre passe en traque avec `lured = true` (même `HUNT`,
   aucun tirage) ; cette traque cesse à la décision suivante sans course ou hors de portée
   d'ouïe, sauf à `<= chaseDistance` (`lured = false`, traque ordinaire) ; une traque ordinaire
-  qui dépasse l'hystérésis mais reste entendue continue avec `lured = true`, sans nouveau `HUNT` ; `heading` : `N | E | S | W | null` ;
+  qui dépasse l'hystérésis mais reste entendue est perdue (errance) ; `heading` : `N | E | S | W | null` ;
+  perte de piste (joueur qui court, `loseTime > 0`) : une traque non `lured` s'arrête à
+  l'hystérésis, ou après `loseTime` s hors de vue (`unseenTime`, figé si le joueur ne court pas,
+  remis à 0 à la vue) ; elle passe alors en errance avec un répit `calmRemaining` (`calmDuration`
+  s) pendant lequel le bruit est ignoré et la traque ne reprend qu'à `<= chaseDistance` et en vue.
+  Vérifié en fin de pas, après la vue ; aucun BFS ni événement ajouté ;
   `graceRemaining > 0` : endormi. Le tirage d'errance n'est pas une fermeture stockée :
   `rngState` (uint32) est rejoué par `createRng` à chaque tirage. `stepMonster` renvoie
   `{ monster, events }` (événements `TURN` gelés `{ type, heading, pathDistance, x, y }`,

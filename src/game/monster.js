@@ -23,6 +23,12 @@
 //
 // Hearing (plan docs/design/course-attire-monstre.md): hearingDistance > 0 means the player
 // is running during this step. It adds no draw: without it, moves are unchanged.
+//
+// Losing the track (plan docs/design/semer-le-monstre.md): loseTime > 0 means the player is
+// running during this step too. A non-lured chase ends after loseTime s out of sight, or
+// when the player is beyond chaseDistance + chaseHysteresis. Either way the monster wanders
+// for calmDuration s: during this calm it ignores noise and resumes the chase only if the
+// player is within chaseDistance and in sight. Without running, no draw or move changes.
 
 import {
   hasLineOfSight, NEIGHBOR_OFFSETS, shortestPath, tileAt, tileDistances, UNREACHABLE,
@@ -55,6 +61,8 @@ export const MONSTER = Object.freeze({
   maxDt: 0.1, // s, step bound (like MOVEMENT.maxDt)
   sightDistance: 12, // euclidean tiles: sees the player within 12 tiles, no wall between
   hearingDistance: 0, // path tiles: hears a running player within d <= value; 0 = deaf
+  loseTime: 0, // s out of sight during a non-lured chase, player running; 0 = never loses
+  calmDuration: 0, // s of wander after losing the track while running; 0 = no calm
 });
 
 /** Caps dans l'ordre de NEIGHBOR_OFFSETS. */
@@ -86,6 +94,10 @@ const EMPTY_EVENTS = Object.freeze([]);
  *                                 pas (distance <= sightDistance) ; false pendant la grâce
  * @property {boolean} lured  traque déclenchée par l'ouïe (joueur qui court), au-delà de la
  *                            portée de traque normale
+ * @property {number} unseenTime  s, >= 0 : durée passée en traque non lured hors de vue
+ *                                (joueur qui court) ; remise à 0 à la vue ou hors traque
+ * @property {number} calmRemaining  s, >= 0 : répit restant après une perte de piste ; tant
+ *                                   qu'il est > 0, le bruit est ignoré
  */
 
 /**
@@ -197,6 +209,8 @@ export function createMonster(grid, seed, placement = {}, options) {
     rngState,
     seesPlayer: false,
     lured: false,
+    unseenTime: 0,
+    calmRemaining: 0,
   });
 }
 
@@ -222,8 +236,10 @@ export function createMonster(grid, seed, placement = {}, options) {
  *      sinon WANDER et ouïe -> CHASE, lured = true ;
  *      CHASE et lured : d <= chaseDistance -> lured = false ; sinon sans ouïe -> WANDER,
  *      lured = false ;
- *      CHASE et non lured, d > chaseDistance + chaseHysteresis : avec ouïe -> reste CHASE,
- *      lured = true (pas de nouveau HUNT) ; sinon WANDER.
+ *      CHASE et non lured, d > chaseDistance + chaseHysteresis : WANDER dans tous les cas
+ *      (ouïe comprise) ; si le joueur court (loseTime > 0), calmRemaining = calmDuration.
+ *      Pendant le répit (calmRemaining > 0), l'ouïe est ignorée : WANDER -> CHASE seulement
+ *      si d <= chaseDistance et seesPlayer.
  *   3. CHASE et d >= 1 : next = path[1]. CHASE et d === 0 : pas de tuile visée (attend
  *      au centre). Pas de tirage aléatoire en CHASE.
  *   4. WANDER : voisins sols dans l'ordre NEIGHBOR_OFFSETS, sauf la tuile from. Si vide,
@@ -239,7 +255,9 @@ export function createMonster(grid, seed, placement = {}, options) {
  *   et hasLineOfSight(grid, monstre, joueur). Si seesPlayer passe de false à true :
  *   événement SPOT { pathDistance, x, y } (position de fin de pas), après les TURN. Au plus
  *   un SPOT par pas ; jamais pendant la grâce (seesPlayer y reste false). Un pas compte
- *   donc au plus 8 TURN + 1 SPOT. La vue ne change ni le mode ni les tirages.
+ *   donc au plus 8 TURN + 1 SPOT. La vue ne change pas les tirages ; elle alimente la perte
+ *   de piste (unseenTime, loseTime, calmRemaining : updatePursuit), qui peut passer une
+ *   traque non lured en errance en fin de pas.
  * - x, y recalculés en fin de pas.
  * Coût : un BFS par décision, c'est-à-dire par arrivée sur une tuile (jamais à chaque
  * image, sauf monstre arrêté sur la tuile du joueur, cas de capture immédiate).
@@ -273,7 +291,11 @@ export function stepMonster(monster, player, dt, grid, options) {
     return Object.freeze({ monster: next, events: EMPTY_EVENTS });
   }
 
-  const s = { ...monster };
+  const s = {
+    ...monster,
+    unseenTime: monster.unseenTime ?? 0,
+    calmRemaining: monster.calmRemaining ?? 0,
+  };
   const events = [];
   let t = step;
   let hunted = false;
@@ -311,11 +333,39 @@ export function stepMonster(monster, player, dt, grid, options) {
       y: next.y,
     }));
   }
+  s.seesPlayer = sees;
+  updatePursuit(s, step, settings);
 
   return Object.freeze({
-    monster: sees === next.seesPlayer ? next : makeState({ ...s, seesPlayer: sees }),
+    monster: makeState(s),
     events: events.length === 0 ? EMPTY_EVENTS : Object.freeze(events),
   });
+}
+
+/**
+ * Perte de piste, en fin de pas, après la vue. Modifie s (copie de travail).
+ * - calmRemaining décroît de step (plancher 0).
+ * - Hors traque non lured, ou joueur qui voit le monstre : unseenTime = 0.
+ * - Traque non lured, joueur qui ne court pas (loseTime 0) : unseenTime figé.
+ * - Traque non lured, joueur qui court, hors de vue : unseenTime += step ; à loseTime
+ *   (atteint), errance avec répit calmDuration.
+ * @param {Object} s  état de travail mutable (seesPlayer déjà calculé)
+ * @param {number} step  secondes du pas, bornées à maxDt
+ * @param {typeof MONSTER} settings
+ */
+function updatePursuit(s, step, settings) {
+  if (s.calmRemaining > 0) s.calmRemaining = Math.max(0, s.calmRemaining - step);
+  if (s.mode !== MONSTER_MODE.CHASE || s.lured || s.seesPlayer) {
+    s.unseenTime = 0;
+    return;
+  }
+  if (settings.loseTime <= 0) return;
+  s.unseenTime += step;
+  if (s.unseenTime >= settings.loseTime) {
+    s.mode = MONSTER_MODE.WANDER;
+    s.unseenTime = 0;
+    s.calmRemaining = settings.calmDuration;
+  }
 }
 
 /**
@@ -363,12 +413,16 @@ function decide(s, player, grid, settings, events, canHunt) {
   const d = path ? path.length - 1 : Infinity;
   s.pathDistance = d;
 
+  const running = settings.loseTime > 0;
+  // Calm after losing the track: noise is ignored; the chase resumes only in sight.
+  const calm = s.calmRemaining > 0;
   const inRange = d <= settings.chaseDistance;
-  const hears = settings.hearingDistance > 0 && d <= settings.hearingDistance;
+  const sensed = inRange && (!calm || s.seesPlayer);
+  const hears = !calm && settings.hearingDistance > 0 && d <= settings.hearingDistance;
   let hunt = false;
-  if (s.mode === MONSTER_MODE.WANDER && (inRange || hears)) {
+  if (s.mode === MONSTER_MODE.WANDER && (sensed || hears)) {
     s.mode = MONSTER_MODE.CHASE;
-    s.lured = !inRange;
+    s.lured = !sensed;
     if (canHunt) {
       events.push(Object.freeze({
         type: MONSTER_EVENT.HUNT,
@@ -387,9 +441,9 @@ function decide(s, player, grid, settings, events, canHunt) {
     }
   } else if (s.mode === MONSTER_MODE.CHASE
     && d > settings.chaseDistance + settings.chaseHysteresis) {
-    // Still heard: keep chasing, so HUNT is not emitted again on the next tile.
-    if (hears) s.lured = true;
-    else s.mode = MONSTER_MODE.WANDER;
+    // Lost by distance, even while running: the noise does not keep a non-lured chase.
+    s.mode = MONSTER_MODE.WANDER;
+    if (running) s.calmRemaining = settings.calmDuration;
   }
 
   let target = null;
@@ -478,6 +532,8 @@ function makeState(s) {
     rngState: s.rngState,
     seesPlayer: s.seesPlayer === true,
     lured: s.lured === true,
+    unseenTime: s.unseenTime ?? 0,
+    calmRemaining: s.calmRemaining ?? 0,
   });
 }
 
@@ -547,6 +603,14 @@ function validateMonster(monster, grid) {
   }
   if (monster.lured !== undefined && typeof monster.lured !== 'boolean') {
     throw new TypeError('monster lured must be a boolean');
+  }
+  if (monster.unseenTime !== undefined
+    && (!isFiniteNumber(monster.unseenTime) || monster.unseenTime < 0)) {
+    throw new TypeError('monster unseenTime must be a finite number >= 0');
+  }
+  if (monster.calmRemaining !== undefined
+    && (!isFiniteNumber(monster.calmRemaining) || monster.calmRemaining < 0)) {
+    throw new TypeError('monster calmRemaining must be a finite number >= 0');
   }
 }
 

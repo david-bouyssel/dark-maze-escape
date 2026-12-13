@@ -13,27 +13,42 @@ export const DEFAULT_DIFFICULTY = DIFFICULTY.NORMAL;
 /** Ordre d'affichage du <select>. */
 export const DIFFICULTY_IDS = Object.freeze([DIFFICULTY.EASY, DIFFICULTY.NORMAL, DIFFICULTY.NIGHTMARE]);
 
-function level(monster, fogDistance, hearingDistance) {
+/**
+ * @param {object} monster  réglages de marche (surcharge de MONSTER)
+ * @param {number} fogDistance
+ * @param {{ hearingDistance: number, loseTime: number, calmDuration: number }} running
+ *        réglages ajoutés quand le joueur court
+ */
+function level(monster, fogDistance, running) {
   return Object.freeze({
     monster: Object.freeze(monster),
-    monsterRunning: Object.freeze({ ...monster, hearingDistance }),
+    monsterRunning: Object.freeze({ ...monster, ...running }),
     fogDistance,
   });
 }
 
 /**
  * id -> { monster, monsterRunning: Partial<MONSTER> gelés, fogDistance: number } gelé (gel
- * profond). monsterRunning = monster + hearingDistance, utilisé quand le joueur court
- * (0 en facile : la course n'attire pas le monstre).
+ * profond). monsterRunning = monster + hearingDistance, loseTime et calmDuration, utilisé
+ * quand le joueur court (hearingDistance 0 en facile : la course n'attire pas le monstre).
+ * loseTime et calmDuration ne figurent que dans monsterRunning (0 = marche, pas de perte).
  * Unités de MONSTER : tuiles et secondes ; fogDistance en tuiles.
  */
 export const DIFFICULTY_SETTINGS = Object.freeze({
-  [DIFFICULTY.EASY]: level({ chaseSpeed: 2.9, chaseDistance: 6, graceDuration: 5, sightDistance: 8 }, 8, 0),
-  [DIFFICULTY.NORMAL]: level({ chaseSpeed: 3.4, chaseDistance: 8, graceDuration: 3, sightDistance: 12 }, 6, 18),
+  [DIFFICULTY.EASY]: level(
+    { chaseSpeed: 2.9, chaseDistance: 6, graceDuration: 5, sightDistance: 8 },
+    8,
+    { hearingDistance: 0, loseTime: 1.5, calmDuration: 6 },
+  ),
+  [DIFFICULTY.NORMAL]: level(
+    { chaseSpeed: 3.4, chaseDistance: 8, graceDuration: 3, sightDistance: 12 },
+    6,
+    { hearingDistance: 18, loseTime: 2.5, calmDuration: 4 },
+  ),
   [DIFFICULTY.NIGHTMARE]: level(
     { chaseSpeed: 4.1, chaseDistance: 12, graceDuration: 1.5, sightDistance: 16 },
     4.5,
-    24,
+    { hearingDistance: 24, loseTime: 3.5, calmDuration: 3 },
   ),
 });
 

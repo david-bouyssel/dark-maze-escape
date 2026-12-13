@@ -92,3 +92,8 @@ Aucun lot : un développeur par item, tous en voie courte.
 - Tests à adapter si cassés : faux DOM sans la propriété ou l'élément attendu par
   `applyScreen` (`inert` sur `title-screen`), `tests/functional/static-server.test.js`.
 - Docs : `docs/agents/architecture.md` (écrans), `docs/agents/testing.md`.
+
+## Vague 8 : T8 (ajouté en cours de liste)
+
+- Plan : `docs/design/semer-le-monstre.md`. Note M, visuel : non.
+- Périmètre : fichiers de code et de tests listés dans le plan. Après T7 (`src/i18n/fr.js`).

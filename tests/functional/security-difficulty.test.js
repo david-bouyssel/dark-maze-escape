@@ -84,11 +84,13 @@ describe('sécurité : module difficulty.js face à des identifiants hostiles', 
       }
       assert.deepEqual(Object.keys(settings.monster).sort(),
         ['chaseDistance', 'chaseSpeed', 'graceDuration', 'sightDistance']);
-      // monsterRunning (course) : copie gelée, seule hearingDistance en plus (0 en facile).
-      const { hearingDistance, ...rest } = settings.monsterRunning;
+      // monsterRunning (course) : copie gelée, plus hearingDistance, loseTime, calmDuration.
+      const { hearingDistance, loseTime, calmDuration, ...rest } = settings.monsterRunning;
       assert.ok(Object.isFrozen(settings.monsterRunning), `${id}.monsterRunning`);
       assert.deepEqual(rest, { ...settings.monster }, id);
       assert.ok(Number.isFinite(hearingDistance) && hearingDistance >= 0, id);
+      assert.ok(Number.isFinite(loseTime) && loseTime > 0, `${id}.loseTime`);
+      assert.ok(Number.isFinite(calmDuration) && calmDuration > 0, `${id}.calmDuration`);
       assert.equal(hearingDistance === 0, id === DIFFICULTY.EASY, id);
     }
     assert.equal(DEFAULT_DIFFICULTY, DIFFICULTY.NORMAL);

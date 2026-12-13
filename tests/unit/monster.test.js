@@ -22,7 +22,7 @@ import {
   isCatching,
   monsterSprite,
 } from '../../src/game/monster.js';
-import { DIFFICULTY_SETTINGS } from '../../src/game/difficulty.js';
+import { DIFFICULTY_IDS, DIFFICULTY_SETTINGS } from '../../src/game/difficulty.js';
 import { gridFromRows } from './fps-test-grids.js';
 
 const EPS = 1e-9;
@@ -1058,19 +1058,20 @@ describe('ouïe : la course attire le monstre', () => {
     assert.equal(later.mode, MONSTER_MODE.CHASE);
   });
 
-  test('traque ordinaire au-delà de l\'hystérésis mais entendue : CHASE, lured, aucun HUNT répété', () => {
+  test('traque ordinaire au-delà de l\'hystérésis, même entendue : WANDER, calme, aucun HUNT', () => {
     const chase = { mode: MONSTER_MODE.CHASE, lured: false };
     const r = step(at(15, chase), RUNNING);
-    assert.equal(r.monster.mode, MONSTER_MODE.CHASE);
-    assert.equal(r.monster.lured, true);
+    assert.equal(r.monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(r.monster.lured, false);
     assert.equal(hunts(r.events), 0);
+    assert.ok(Math.abs(r.monster.calmRemaining - (RUNNING.calmDuration - 0.05)) < EPS, String(r.monster.calmRemaining));
     assert.equal(step(at(15, chase), NORMAL).monster.mode, MONSTER_MODE.WANDER);
-    // Sur la durée : le joueur immobile mais « entendu » ne redéclenche jamais HUNT.
-    let m = at(15, chase);
-    for (let i = 0; i < 100; i += 1) {
+    // Pendant le répit (1 s, monstre errant), le bruit ne redéclenche jamais HUNT.
+    let m = r.monster;
+    for (let i = 0; i < 20; i += 1) {
       const next = step(m, RUNNING);
       assert.equal(hunts(next.events), 0);
-      assert.equal(next.monster.mode, MONSTER_MODE.CHASE);
+      assert.equal(next.monster.mode, MONSTER_MODE.WANDER);
       m = next.monster;
     }
   });
@@ -1095,5 +1096,184 @@ describe('ouïe : la course attire le monstre', () => {
       assert.throws(() => step(at(12, { lured: value }), NORMAL), TypeError);
     }
     assert.equal(step(at(12), NORMAL).monster.lured, false);
+  });
+});
+
+// Semer le monstre en courant (plan docs/design/semer-le-monstre.md) : perte de piste hors
+// de vue (loseTime), répit (calmRemaining) pendant lequel le bruit est ignoré, champs forgés,
+// et simulation sur un escalier (segments de 4 tuiles, monstre 6 tuiles derrière).
+describe('semer le monstre : perte de piste et répit', () => {
+  const NORMAL = DIFFICULTY_SETTINGS.normal.monster;
+  const RUNNING = DIFFICULTY_SETTINGS.normal.monsterRunning;
+  const PLAYER = center(1, 1);
+  const hunts = (events) => events.filter((e) => e.type === MONSTER_EVENT.HUNT).length;
+  const step = (m, options, player = PLAYER) => stepMonster(m, player, 0.05, LONG, options);
+  const chasing = { mode: MONSTER_MODE.CHASE, lured: false };
+
+  test('constantes : loseTime et calmDuration à 0 par défaut (marche)', () => {
+    assert.equal(MONSTER.loseTime, 0);
+    assert.equal(MONSTER.calmDuration, 0);
+  });
+
+  test('création : unseenTime et calmRemaining à 0', () => {
+    const m = createMonster(LONG, 1);
+    assert.equal(m.unseenTime, 0);
+    assert.equal(m.calmRemaining, 0);
+  });
+
+  test('marche (loseTime 0) : unseenTime figé, jamais de perte hors de vue', () => {
+    const r = stepMonster(monsterAt(1, 1, { ...chasing, unseenTime: 1.0 }), center(3, 3), 0.05, L_GRID, NORMAL);
+    assert.equal(r.monster.mode, MONSTER_MODE.CHASE);
+    assert.equal(r.monster.unseenTime, 1.0);
+    assert.equal(r.monster.calmRemaining, 0);
+  });
+
+  test('course, hors de vue (L) : unseenTime += pas, sans perte avant loseTime', () => {
+    const r = stepMonster(monsterAt(1, 1, { ...chasing, unseenTime: 1.0 }), center(3, 3), 0.05, L_GRID, RUNNING);
+    assert.equal(r.monster.mode, MONSTER_MODE.CHASE);
+    assert.ok(Math.abs(r.monster.unseenTime - 1.05) < EPS, String(r.monster.unseenTime));
+  });
+
+  test('course : la vue remet unseenTime à 0', () => {
+    const r = step(monsterAt(5, 1, { ...chasing, seesPlayer: false, unseenTime: 1.5 }), RUNNING);
+    assert.equal(r.monster.seesPlayer, true);
+    assert.equal(r.monster.unseenTime, 0);
+    assert.equal(r.monster.mode, MONSTER_MODE.CHASE);
+  });
+
+  test('traque lured non concernée par la perte de piste', () => {
+    let m = monsterAt(11, 1, { mode: MONSTER_MODE.CHASE, lured: true });
+    for (let i = 0; i < 60; i += 1) {
+      m = step(m, RUNNING).monster;
+      assert.equal(m.mode, MONSTER_MODE.CHASE);
+      assert.equal(m.unseenTime, 0);
+    }
+  });
+
+  test('répit : bruit seul (d 12, non vu) ignoré en errance', () => {
+    const r = step(monsterAt(13, 1, { calmRemaining: 2 }), RUNNING);
+    assert.equal(r.monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(r.monster.lured, false);
+    assert.equal(hunts(r.events), 0);
+  });
+
+  test('répit : proximité sans vue (d 6, seesPlayer faux) ignorée', () => {
+    const r = step(monsterAt(7, 1, { calmRemaining: 2, seesPlayer: false }), RUNNING);
+    assert.equal(r.monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(hunts(r.events), 0);
+  });
+
+  test('répit : proximité avec vue (d 6, seesPlayer vrai) -> traque ordinaire, un HUNT', () => {
+    const r = step(monsterAt(7, 1, { calmRemaining: 2, seesPlayer: true }), RUNNING);
+    assert.equal(r.monster.mode, MONSTER_MODE.CHASE);
+    assert.equal(r.monster.lured, false);
+    assert.equal(hunts(r.events), 1);
+  });
+
+  test('fin du répit : calmRemaining décroît puis le bruit (d 12) reprend la traque', () => {
+    const during = step(monsterAt(13, 1, { calmRemaining: 0.05 }), RUNNING);
+    assert.equal(during.monster.mode, MONSTER_MODE.WANDER);
+    assert.equal(during.monster.calmRemaining, 0);
+    const after = step(monsterAt(13, 1, { calmRemaining: 0 }), RUNNING);
+    assert.equal(after.monster.mode, MONSTER_MODE.CHASE);
+    assert.equal(after.monster.lured, true);
+    assert.equal(hunts(after.events), 1);
+  });
+
+  test('champs forgés : unseenTime et calmRemaining négatifs ou non finis -> TypeError', () => {
+    for (const value of [-1, NaN, Infinity, '1', null]) {
+      assert.throws(() => step(monsterAt(1, 1, { unseenTime: value }), RUNNING), TypeError, String(value));
+      assert.throws(() => step(monsterAt(1, 1, { calmRemaining: value }), RUNNING), TypeError, String(value));
+    }
+    assert.equal(step(monsterAt(1, 1), RUNNING).monster.unseenTime, 0);
+  });
+
+  // Escalier : segments de 4 tuiles alternés Est / Sud, un seul chemin (pas de raccourci).
+  function stairGrid(segments, seg = 4) {
+    const pts = [[1, 1]];
+    let x = 1;
+    let y = 1;
+    for (let i = 0; i < segments; i += 1) {
+      for (let k = 0; k < seg; k += 1) {
+        if (i % 2 === 0) x += 1;
+        else y += 1;
+        pts.push([x, y]);
+      }
+    }
+    const width = Math.max(...pts.map((p) => p[0])) + 2;
+    const height = Math.max(...pts.map((p) => p[1])) + 2;
+    const on = new Set(pts.map(([a, b]) => `${a},${b}`));
+    const rows = [];
+    for (let ty = 0; ty < height; ty += 1) {
+      let row = '';
+      for (let tx = 0; tx < width; tx += 1) row += on.has(`${tx},${ty}`) ? '.' : '#';
+      rows.push(row);
+    }
+    return { grid: gridFromRows(rows), pts };
+  }
+
+  /** Position du joueur après `arc` tuiles le long du chemin (arrêt au bout). */
+  function pointOnPath(pts, arc) {
+    let rem = arc;
+    for (let i = 0; i + 1 < pts.length; i += 1) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[i + 1];
+      if (rem <= 1) return { x: ax + 0.5 + (bx - ax) * rem, y: ay + 0.5 + (by - ay) * rem };
+      rem -= 1;
+    }
+    const [x, y] = pts[pts.length - 1];
+    return { x: x + 0.5, y: y + 0.5 };
+  }
+
+  /**
+   * Joueur scripté sur l'escalier, à 4,5 t/s (course) ou 2,5 t/s (marche), monstre en traque 6
+   * tuiles derrière. S'arrête à la première perte de piste (WANDER) ou au contact.
+   */
+  function escape(stairs, id, running) {
+    const { monster, monsterRunning } = DIFFICULTY_SETTINGS[id];
+    const options = running ? monsterRunning : monster;
+    const speed = running ? MOVEMENT.walkSpeed * MOVEMENT.runFactor : MOVEMENT.walkSpeed;
+    const [mx, my] = stairs.pts[0];
+    let m = monsterAt(mx, my, chasing);
+    let lostAt = null;
+    let contactAt = null;
+    for (let t = 0.05; t < 60 && lostAt === null && contactAt === null; t += 0.05) {
+      const p = pointOnPath(stairs.pts, 6 + speed * t);
+      m = stepMonster(m, p, 0.05, stairs.grid, options).monster;
+      if (isCatching(m, p)) contactAt = t;
+      else if (m.mode === MONSTER_MODE.WANDER) lostAt = t;
+    }
+    return { lostAt, contactAt };
+  }
+
+  const stairs = stairGrid(40);
+
+  for (const id of DIFFICULTY_IDS) {
+    test(`escalier, ${id}, course 4,5 t/s : semé (WANDER) sans contact`, () => {
+      const r = escape(stairs, id, true);
+      assert.notEqual(r.lostAt, null, 'pas de perte de piste');
+      assert.equal(r.contactAt, null, 'contact avant la perte');
+    });
+
+    test(`escalier, ${id}, marche 2,5 t/s : rattrapé (contact, pas de perte)`, () => {
+      const r = escape(stairs, id, false);
+      assert.notEqual(r.contactAt, null, 'pas de contact');
+      assert.equal(r.lostAt, null, 'perte de piste en marchant');
+    });
+  }
+
+  test('couloir droit en courant (normal, cauchemar) : reste en traque 5 s, jamais de WANDER', () => {
+    // Facile : la perte se fait par distance (d > 12), pas par la vue ; hors de ce test.
+    const v = MOVEMENT.walkSpeed * MOVEMENT.runFactor;
+    for (const id of ['normal', 'nightmare']) {
+      const options = DIFFICULTY_SETTINGS[id].monsterRunning;
+      let m = monsterAt(1, 1, chasing);
+      for (let t = 0.05; t < 5 - 1e-9; t += 0.05) {
+        const p = { x: 7.5 + v * t, y: 1.5 };
+        m = stepMonster(m, p, 0.05, LONG, options).monster;
+        assert.equal(m.mode, MONSTER_MODE.CHASE, `${id} t=${t.toFixed(2)}`);
+        assert.equal(isCatching(m, p), false, `${id} contact`);
+      }
+    }
   });
 });

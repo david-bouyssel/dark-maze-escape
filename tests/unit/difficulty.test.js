@@ -58,14 +58,24 @@ describe('constantes', () => {
     }
   });
 
-  test('monsterRunning : présent, gelé, monster + hearingDistance seulement', () => {
+  test('monsterRunning : présent, gelé, monster + hearingDistance, loseTime, calmDuration', () => {
     for (const id of DIFFICULTY_IDS) {
       const { monster, monsterRunning } = DIFFICULTY_SETTINGS[id];
       assert.ok(Object.isFrozen(monsterRunning), id);
-      const { hearingDistance, ...rest } = monsterRunning;
+      const { hearingDistance, loseTime, calmDuration, ...rest } = monsterRunning;
       assert.deepEqual(rest, { ...monster }, id);
       assert.ok(Number.isFinite(hearingDistance), id);
+      assert.ok(Number.isFinite(loseTime) && loseTime > 0, `${id}.loseTime`);
+      assert.ok(Number.isFinite(calmDuration) && calmDuration > 0, `${id}.calmDuration`);
     }
+    assert.equal(MONSTER.loseTime, 0, 'marche : jamais de perte');
+    assert.equal(MONSTER.calmDuration, 0, 'marche : pas de répit');
+  });
+
+  test('semer en courant : loseTime 1,5 / 2,5 / 3,5 s et calmDuration 6 / 4 / 3 s', () => {
+    const [e, n, h] = ORDERED.map((id) => DIFFICULTY_SETTINGS[id].monsterRunning);
+    assert.deepEqual([e.loseTime, n.loseTime, h.loseTime], [1.5, 2.5, 3.5]);
+    assert.deepEqual([e.calmDuration, n.calmDuration, h.calmDuration], [6, 4, 3]);
   });
 
   test('ouïe : facile 0, normal 18, cauchemar 24, au-delà de la traque normale', () => {
