@@ -1,7 +1,8 @@
 // Replay de la partie gagnée (plan docs/design/replay-victoire.md §4 et §6, fonctionnels) :
 // 1. simulation stepRound jusqu'à la victoire + enregistrement, comme update() de main.js ;
 // 2. main.js réel sous faux DOM permissif : bouton « Revoir la partie » après victoire
-//    seulement, entrée / sortie du replay, Échap, contrôles, « Rejouer » efface le replay.
+//    ou défaite (plan docs/design/replay-defaite.md), entrée / sortie du replay, Échap,
+//    contrôles, « Rejouer » efface le replay.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMaze } from '../../src/maze/maze.js';
@@ -101,6 +102,42 @@ describe('enregistrement d\'une manche gagnée (simulation stepRound)', () => {
       near(at.monster.x, timeline[i].monster.x, 1e-3);
       near(at.monster.y, timeline[i].monster.y, 1e-3);
     }
+  });
+});
+
+/** Première graine dont un joueur immobile se fait attraper ; enregistre comme endRound(). */
+function findLosingRun() {
+  for (let seed = 1; seed < 200; seed += 1) {
+    const grid = toTileGrid(generateMaze({ width: SIZE, height: SIZE, seed }));
+    const exit = findExit(grid);
+    let round = createRound({ grid, seed, exit, difficulty: DEFAULT_DIFFICULTY });
+    const recording = createReplayRecording();
+    recordReplaySample(recording, round.stats.elapsed, round.player, round.monster, { force: true });
+    let dt = 0;
+    for (let i = 0; i < 40000 && round.state.status === 'playing'; i += 1) {
+      round = stepRound(round, computeIntent([], { alwaysRun: false }), dt, 0).round;
+      recordReplaySample(recording, round.stats.elapsed, round.player, round.monster);
+      dt = FRAME_MS / 1000;
+    }
+    if (round.state.status === 'lost') {
+      recordReplaySample(recording, round.stats.elapsed, round.player, round.monster, { force: true });
+      return { seed, round, replay: finishReplay(recording) };
+    }
+  }
+  throw new Error('no losing seed');
+}
+
+const LOSING = findLosingRun();
+
+describe('enregistrement d\'une manche perdue (simulation stepRound, joueur immobile)', () => {
+  test('dernier échantillon : joueur et monstre au contact (<= 0,6 tuile), durée = manche', () => {
+    const { replay, round } = LOSING;
+    assert.equal(round.state.status, 'lost');
+    assert.ok(replay.count >= 2);
+    const last = replaySampleAt(replay, replay.duration);
+    const gap = Math.hypot(last.player.x - last.monster.x, last.player.y - last.monster.y);
+    assert.ok(gap <= 0.6, `écart joueur-monstre ${gap} tuile(s)`);
+    near(replay.duration, round.stats.elapsed, 1e-9);
   });
 });
 
@@ -246,6 +283,8 @@ describe('main.js : accès au replay', () => {
     assert.equal(fr['replay.close'], 'Retour au bilan');
     assert.equal(fr['replay.speed'], 'Vitesse ×{value}');
     assert.equal(fr['replay.time'], '{current} / {total}');
+    assert.equal(fr['replay.titleLost'], 'Replay de ta défaite');
+    assert.equal(fr['replay.title'], 'Replay de ta victoire');
   });
 
   test('après une victoire : « Revoir la partie » visible ; contrôles masqués', () => {
@@ -335,19 +374,70 @@ describe('main.js : accès au replay', () => {
     assert.equal(endVisible(), true);
   });
 
-  test('« Rejouer » efface le replay : défaite ensuite -> bouton absent', () => {
+  test('« Rejouer » efface le replay : pendant la nouvelle manche, « Revoir la partie » sans effet', () => {
     el('replay-button').emit('click');
     assert.equal(endVisible(), false);
+    el('end-replay-button').emit('click');
+    assert.equal(inReplay(), false, 'pas de replay pendant la manche');
+  });
+
+  test('défaite : « Revoir la partie » visible, titre « Attrapé ! », score masqué', () => {
     // Immobile au départ : le monstre finit par attraper le joueur.
     for (let i = 0; i < 40000 && !endVisible(); i += 1) step();
     assert.equal(endVisible(), true, 'défaite atteinte');
-    assert.equal(el('end-replay-button').hidden, true, 'pas de replay après une défaite');
-    el('end-replay-button').emit('click');
-    assert.equal(inReplay(), false, 'clic sans effet');
+    assert.equal(el('end-title').textContent, fr['end.lostTitle']);
+    assert.equal(el('end-replay-button').hidden, false, 'replay visible après une défaite');
+    assert.equal(el('end-score').hidden, true, 'pas de bloc de score après une défaite');
   });
 
-  test('nouvelle victoire après la défaite : bouton de nouveau présent', () => {
+  test('entrée défaite : titre « Replay de ta défaite », lecture ×1', () => {
+    openReplay();
+    assert.equal(el('replay-title').textContent, fr['replay.titleLost']);
+    assert.equal(el('replay-play-button').attributes['aria-pressed'], 'true');
+    assert.equal(el('replay-speed-button').textContent, 'Vitesse ×1');
+  });
+
+  test('fin de lecture défaite : temps « t / t », boucle arrêtée, progression complète', () => {
+    for (let i = 0; i < 5000 && frames.size > 0; i += 1) step();
+    assert.equal(frames.size, 0, 'boucle arrêtée à la fin');
+    const m = TIME_RE.exec(el('replay-time').textContent);
+    assert.ok(m, `format du temps : « ${el('replay-time').textContent} »`);
+    assert.equal(`${m[1]}:${m[2]}`, `${m[3]}:${m[4]}`);
+    near(progress(), 1, 1e-6);
+  });
+
+  test('Échap défaite : « Attrapé ! », score masqué, focus sur « Revoir la partie »', () => {
+    openReplay();
+    const focus = el('end-replay-button').focusCount;
+    assert.equal(key('Escape').prevented, true);
+    assert.equal(inReplay(), false);
+    assert.equal(endVisible(), true);
+    assert.equal(el('end-title').textContent, fr['end.lostTitle']);
+    assert.equal(el('end-score').hidden, true, 'pas de score après une défaite');
+    assert.equal(el('end-replay-button').focusCount, focus + 1);
+    for (let i = 0; i < 3; i += 1) step();
+    assert.equal(frames.size, 0);
+  });
+
+  test('« Retour au bilan » défaite : « Attrapé ! », score masqué, replay toujours disponible', () => {
+    openReplay();
+    for (let i = 0; i < 5; i += 1) step();
+    el('replay-close-button').emit('click');
+    assert.equal(inReplay(), false);
+    assert.equal(endVisible(), true);
+    assert.equal(el('end-title').textContent, fr['end.lostTitle']);
+    assert.equal(el('end-score').hidden, true, 'pas de score après une défaite');
+    assert.equal(el('end-replay-button').hidden, false);
+    for (let i = 0; i < 3; i += 1) step();
+    assert.equal(frames.size, 0);
+  });
+
+  test('victoire après la défaite : bouton présent, titre « Replay de ta victoire »', () => {
     winRound();
     assert.equal(el('end-replay-button').hidden, false);
+    openReplay();
+    assert.equal(el('replay-title').textContent, fr['replay.title']);
+    el('replay-close-button').emit('click');
+    assert.equal(endVisible(), true);
   });
 });

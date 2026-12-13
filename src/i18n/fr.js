@@ -94,6 +94,7 @@ export const fr = Object.freeze({
   'rules.share': 'Sur l’écran de choix du labyrinthe, « Copier le lien » copie un lien qui rejoue le même labyrinthe.',
   'rules.back': 'Retour à l’écran titre',
   'replay.title': 'Replay de ta victoire',
+  'replay.titleLost': 'Replay de ta défaite',
   'replay.play': 'Lecture',
   'replay.pause': 'Pause',
   'replay.speed': 'Vitesse ×{value}',

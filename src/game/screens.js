@@ -5,7 +5,7 @@ export const SCREEN = Object.freeze({
   TITLE: 'title', // écran titre
   SETUP: 'setup', // choix du labyrinthe (vue de dessus)
   PLAY: 'play', // vue FPS (manche, pause, animation de victoire, écran de fin)
-  REPLAY: 'replay', // replay de la partie gagnée
+  REPLAY: 'replay', // replay de la partie terminée
   SCORES: 'scores', // meilleurs scores
   RULES: 'rules', // règles du jeu
 });

@@ -110,6 +110,7 @@ const replayButton = document.getElementById('replay-button');
 const endNewMazeButton = document.getElementById('end-new-maze-button');
 const endReplayButton = document.getElementById('end-replay-button');
 const replayControls = document.getElementById('replay-controls');
+const replayTitle = document.getElementById('replay-title');
 const replayPlayButton = document.getElementById('replay-play-button');
 const replaySpeedButton = document.getElementById('replay-speed-button');
 const replayRestartButton = document.getElementById('replay-restart-button');
@@ -210,7 +211,7 @@ let victoryState = null;
  * comme le masque d'exploration) ; null hors manche ou si sa création a échoué.
  */
 let replayRecording = null;
-/** Replay de la dernière manche gagnée (instantané gelé) ; null après une défaite, une nouvelle manche ou génération. */
+/** Replay de la dernière manche terminée, gagnée ou perdue (instantané gelé) ; null sans enregistrement, après une nouvelle manche ou génération. */
 let lastReplay = null;
 /** Lecture du replay ({ time, speedIndex, playing } gelé). */
 let replayPlayback = createReplayPlayback();
@@ -944,9 +945,10 @@ function startRound() {
 function endRound() {
   gameLoop.stop();
   const won = round.state.status === GAME_STATUS.WON;
-  // Final position (inside the exit on a victory); only a won round can be replayed.
+  // Final position (inside the exit on a victory, at the monster on a defeat); won or lost,
+  // the round can be replayed.
   recordReplay(true);
-  lastReplay = won && replayRecording !== null ? finishReplay(replayRecording) : null;
+  lastReplay = replayRecording !== null ? finishReplay(replayRecording) : null;
   lastScore = won ? recordScore() : null;
   // Victory: the fanfare, defeat: the slurp; each plays over the end screen and cuts every
   // other sound. Refused (muted, no audio): sounds suspended.
@@ -1038,7 +1040,7 @@ function showEndScreen() {
   endStatDistance.textContent = t('end.statDistance', {
     value: formatDistance(round.stats.distance),
   });
-  endReplayButton.hidden = !(won && lastReplay !== null);
+  endReplayButton.hidden = lastReplay === null;
   endScreen.hidden = false;
   showEndScore();
   replayButton.focus();
@@ -1117,17 +1119,18 @@ function syncReplayLoop() {
 }
 
 /**
- * « Revoir la partie » (écran de fin d'une manche gagnée) : écran REPLAY, lecture
- * automatique à ×1 depuis le début.
+ * « Revoir la partie » (écran de fin d'une manche terminée, gagnée ou perdue) : écran REPLAY,
+ * titre selon le résultat, lecture automatique à ×1 depuis le début.
  */
 function openReplay() {
-  if (lastReplay === null || !isCurrentRoundOver() || round.state.status !== GAME_STATUS.WON) {
+  if (lastReplay === null || !isCurrentRoundOver()) {
     return;
   }
   showScreen(SCREEN.REPLAY);
   if (currentScreen !== SCREEN.REPLAY) {
     return;
   }
+  replayTitle.textContent = t(round.state.status === GAME_STATUS.WON ? 'replay.title' : 'replay.titleLost');
   hideEndScreen();
   fpsExitButton.hidden = true;
   fpsHelp.hidden = true;
@@ -1160,7 +1163,7 @@ function closeReplay() {
   fpsGoal.hidden = false;
   setTouchPadsHidden(false);
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
-  // Last FPS image (golden victory image) under the end screen.
+  // Last FPS image (end-of-round image) under the end screen.
   render();
   showEndScreen();
   endReplayButton.focus();

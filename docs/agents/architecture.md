@@ -40,7 +40,7 @@ src/                             # racine servie au navigateur (et seulement ell
     danger.js                    # indicateur de danger (pur) : dangerLevel(pathDistance), DANGER (niveau 0..1 selon la distance de chemin)
     difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance), isDifficulty, difficultySettings
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
-    replay.js                    # replay de la partie gagnée (pur, n'importe rien) : REPLAY, createReplayRecording, recordReplaySample, finishReplay, replaySampleAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
+    replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording, recordReplaySample, finishReplay, replaySampleAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
     score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v1, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
     screens.js                   # écrans (pur, n'importe rien) : SCREEN (title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=, tout ou rien), buildShareUrl
@@ -415,14 +415,15 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     succès, on reste en FPS (`startRound()`, `monsterAudio.resume()`, `gameLoop.start()`), sinon l'erreur
     s'affiche et l'écran de fin reste. Le verrou du pointeur est libéré dès la fin de
     manche (boutons de l'écran de fin cliquables).
-10 bis. Replay de la partie gagnée : `startRound()` crée l'enregistrement et y met un
+10 bis. Replay de la manche terminée (gagnée ou perdue) : `startRound()` crée l'enregistrement et y met un
     échantillon forcé à 0 ; chaque `update(dt)`, après `stepRound`, appelle
     `recordReplaySample(recording, round.stats.elapsed, round.player, round.monster)` ;
-    `endRound()` ajoute un échantillon forcé (position finale) puis, victoire seulement,
-    `lastReplay = finishReplay(recording)` (sinon `null`). Génération, changement de niveau
+    `endRound()` ajoute un échantillon forcé (position finale) puis
+    `lastReplay = finishReplay(recording)` (`null` sans enregistrement). Génération, changement de niveau
     et `startRound()` oublient le replay. `showEndScreen()` affiche
-    `#end-replay-button` (`end.replayGame`) si la manche est gagnée et `lastReplay` non nul.
-    Clic : `showScreen(SCREEN.REPLAY)` (`viewMode` reste `fps`), écran de fin, aides FPS,
+    `#end-replay-button` (`end.replayGame`) si `lastReplay` non nul.
+    Clic : `#replay-title` réécrit (`replay.title` si gagnée, `replay.titleLost` si perdue),
+    `showScreen(SCREEN.REPLAY)` (`viewMode` reste `fps`), écran de fin, aides FPS,
     objectif, pavés tactiles, légendes et bouton de sortie FPS masqués, `#replay-controls`
     affiché sous le canvas, `aria-label` `replay.canvasLabel`, lecture automatique à ×1.
     `replayLoop` (troisième instance de `createGameLoop`) : `stepReplayPlayback` puis

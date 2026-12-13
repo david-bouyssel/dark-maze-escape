@@ -111,7 +111,7 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/functional/fps-monster-appearance.test.js` | sans DOM (faux canvas) : monstre derrière un mur non dessiné par `drawFpsView`, image dessinée = image de `monsterFrame`, grâce -> `monster-0`, aucun monstre dans `drawAutomap` ; dans `drawMaze`, le monstre n'apparaît que via l'option `replay` (source de `main.js`) |
 | `tests/unit/replay.test.js` | `createReplayRecording`, `recordReplaySample` (rythme, `force`, valeurs non finies ignorées, compaction, mémoire constante), `finishReplay` (copie, gel, `duration`), `replaySampleAt` (bornes, interpolation, angle par le plus court arc), `replayTrail`, lecture (`stepReplayPlayback`, `togglePlayback`, `cycleSpeed`), `tileToCellPoint`, pureté |
 | `tests/unit/canvas-replay.test.js` | `drawMaze` (faux contexte) : sans option `replay`, appels identiques à avant ; avec, un arc par marqueur et une polyligne |
-| `tests/functional/fps-replay.test.js` | simulation jusqu'à la victoire avec enregistrement (premier échantillon au départ, dernier dans la sortie, monstre identique) ; `main.js` sous faux DOM : bouton absent après défaite, présent après victoire, entrée et sortie du replay, Échap -> écran de fin, « Rejouer » efface le replay |
+| `tests/functional/replay-victoire.test.js` | simulation jusqu'à la victoire avec enregistrement (premier échantillon au départ, dernier dans la sortie, monstre identique) ; `main.js` sous faux DOM : bouton présent après victoire comme après défaite (titre « défaite » pour la seconde), entrée et sortie du replay, Échap -> écran de fin, « Rejouer » efface le replay |
 | `tests/unit/score.test.js` | `computeScore` (exemple du plan, facteurs, bornes, erreurs), `insertScore`, format v1 (aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
 | `tests/unit/score-store.test.js` | faux `document` / `location` : `load` (absent, voisins, doublon, valeur invalide, getter qui lève), `save` (chaîne exacte, `Secure` en https, setter qui lève) |
 | `tests/functional/fps-score.test.js` | `main.js` sous faux DOM et faux cookie : victoire -> écriture, relecture, écran des scores, cookie corrompu, défaite sans écriture |
@@ -239,8 +239,9 @@ et légende sans fanfare. Système réglé sur « réduire les animations » : �
 immédiat sur l'image dorée, fanfare jouée. « Rejouer » ensuite : partie normale, console
 sans erreur.
 
-Replay : après une victoire, « Revoir la partie » sur l'écran de fin (absent après une
-défaite). Vue de dessus du labyrinthe entier avec la sortie, point clair au départ et
+Replay : après une victoire ou une défaite, « Revoir la partie » sur l'écran de fin (titre
+« Replay de ta victoire » ou « Replay de ta défaite »). Défaite : écran « Attrapé ! » sans
+score, « Retour au bilan » ramène sur la dernière image FPS. Vue de dessus du labyrinthe entier avec la sortie, point clair au départ et
 triangle d'orientation, point rouge du monstre, trait du chemin derrière le point clair,
 barre de contrôle sous la vue (Lecture / Pause, Vitesse ×1 -> ×2 -> ×4, Recommencer,
 temps « 0:12 / 1:03 » et barre de progression). Fin de lecture : point clair sur la
