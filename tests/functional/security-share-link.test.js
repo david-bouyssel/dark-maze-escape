@@ -246,7 +246,7 @@ describe('scan statique du partage', () => {
 // --- Câblage de main.js (DOM factice, une instance du module par scénario) ---
 
 const ELEMENT_IDS = [ 'victory-hint',
-  'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
+  'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'maze-info',
   'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored',
   'end-stat-distance', 'replay-button', 'end-new-maze-button',
@@ -475,7 +475,7 @@ describe('main.js : lien partagé hostile (DOM factice)', () => {
   test('location absent de l\'hôte : chargement sans crash, panneau masqué', async () => {
     const { el } = await loadMain({ search: '' });
     delete globalThis.location;
-    el('new-maze-button').dispatch('click', {});
+    el('maze-form').dispatch('submit', { preventDefault() {} });
     assert.equal(el('share-link').value, '');
     assert.equal(el('share-panel').hidden, true);
     el('share-copy-button').dispatch('click', {});

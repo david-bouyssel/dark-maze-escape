@@ -301,9 +301,10 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    si `currentScreen === PLAY` : `enterFps()` / `exitFps()` posent PLAY / SETUP eux-mêmes,
    leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. Le bouton
    `#title-rules-button` reste `hidden` tant que son écran n'existe pas.
-3. Clic « Générer » / « Nouveau labyrinthe » : `main.js` valide les champs (entiers,
-   `MAZE_LIMITS`, `MAX_SEED`) ; si invalide, affiche un texte de ressource dans la zone
-   `role="alert"` et conserve le labyrinthe précédent.
+3. Soumission (clic « Générer » ou Entrée) : si le champ graine est vide ou égal à la graine du
+   labyrinthe affiché, `main.js` tire une graine au hasard (`forceRandomSeed`) ; sinon il reproduit
+   la graine saisie. `main.js` valide les champs (entiers, `MAZE_LIMITS`, `MAX_SEED`) ; si invalide,
+   affiche un texte de ressource dans la zone `role="alert"` et conserve le labyrinthe précédent.
 4. Saisie valide : `generateMaze` -> `drawMaze(canvas, maze)` -> mise à jour de la ligne
    d'information (`info.current`).
 5. Redimensionnement de la fenêtre : nouveau `drawMaze` du même labyrinthe (pas de

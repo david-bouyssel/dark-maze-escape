@@ -14,7 +14,6 @@ const EXPECTED = {
   'form.height': 'Hauteur',
   'form.seed': 'Graine (optionnelle)',
   'form.generate': 'Générer',
-  'form.newMaze': 'Nouveau labyrinthe',
   'info.current': 'Graine : {seed} — {width} × {height}',
   'canvas.label': 'Vue de dessus du labyrinthe',
   'errors.size': 'La largeur et la hauteur doivent être des nombres entiers entre {min} et {max}.',
@@ -46,6 +45,11 @@ test('textes conformes au plan (section 5)', () => {
   for (const [key, text] of Object.entries(EXPECTED)) {
     assert.equal(fr[key], text, key);
   }
+});
+
+test('form.newMaze retiré : le bouton de l\'écran de choix n\'existe plus, end.newMaze reste', () => {
+  assert.equal(Object.hasOwn(fr, 'form.newMaze'), false);
+  assert.equal(fr['end.newMaze'], 'Nouveau labyrinthe');
 });
 
 test('t sans paramètre renvoie le texte', () => {

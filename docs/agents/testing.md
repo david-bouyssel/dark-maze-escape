@@ -152,8 +152,8 @@ illustration pixel art en fausse 3D : couloir, monstre qui dépasse d'un angle, 
 « Nouvelle partie » -> écran de choix du labyrinthe (labyrinthe affiché, « Jouer » et
 « Retour à l'écran titre ») ; « Retour à l'écran titre » -> écran titre ; lien partagé
 (`?seed=…`, valide ou non) -> écran de choix directement ; en 375 x 812, illustration
-entière, boutons empilés, pas de défilement horizontal ; « Nouveau labyrinthe » change la graine et le dessin ; même graine + « Générer » deux fois
--> même dessin ; taille 65 -> message d'erreur, ancien labyrinthe conservé ;
+entière, boutons empilés, pas de défilement horizontal ; « Générer » sans toucher la graine change la graine et le dessin ; graine saisie différente + « Générer » reproduit ce labyrinthe ; graine affichée
+ressaisie telle quelle + « Générer » -> autre graine ; taille 65 -> message d'erreur, ancien labyrinthe conservé ;
 redimensionnement -> même labyrinthe redessiné ; console sans erreur.
 
 Vue FPS : « Jouer » -> vue FPS, formulaire masqué, aide visible ; Z/↑ avance,

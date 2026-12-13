@@ -89,7 +89,6 @@ const widthInput = document.getElementById('maze-width');
 const heightInput = document.getElementById('maze-height');
 const seedInput = document.getElementById('maze-seed');
 const difficultySelect = document.getElementById('maze-difficulty');
-const newMazeButton = document.getElementById('new-maze-button');
 const infoElement = document.getElementById('maze-info');
 const errorElement = document.getElementById('maze-error');
 const canvas = document.getElementById('maze-canvas');
@@ -1678,10 +1677,10 @@ function init() {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    generateFromForm({ forceRandomSeed: false });
-  });
-  newMazeButton.addEventListener('click', () => {
-    generateFromForm({ forceRandomSeed: true });
+    // Same seed as the displayed maze: draw a new one instead of reproducing it.
+    generateFromForm({
+      forceRandomSeed: currentMaze !== null && seedInput.value === String(currentMaze.seed),
+    });
   });
   difficultySelect.addEventListener('change', () => {
     onDifficultyChange();

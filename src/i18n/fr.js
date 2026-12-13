@@ -9,7 +9,6 @@ export const fr = Object.freeze({
   'form.height': 'Hauteur',
   'form.seed': 'Graine (optionnelle)',
   'form.generate': 'Générer',
-  'form.newMaze': 'Nouveau labyrinthe',
   'form.difficulty': 'Difficulté',
   'difficulty.easy': 'Facile',
   'difficulty.normal': 'Normal',

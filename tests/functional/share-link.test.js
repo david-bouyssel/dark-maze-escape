@@ -7,6 +7,7 @@
 //    formulaire limité à 10 chiffres.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { generateMaze } from '../../src/maze/maze.js';
 import { toTileGrid } from '../../src/maze/grid.js';
 import { findExit } from '../../src/game/exit.js';
@@ -44,7 +45,7 @@ describe('lien construit puis analysé : même partie que la génération direct
 // --- main.js réel sous DOM factice ---
 
 const ELEMENT_IDS = [ 'victory-hint',
-  'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
+  'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'maze-info',
   'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'always-run-button', 'fps-help',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored',
   'end-stat-distance', 'replay-button', 'end-new-maze-button',
@@ -283,15 +284,15 @@ describe('main.js : partage par URL (DOM factice)', () => {
   test('lien invalide : la génération suivante efface le message', async () => {
     const app = await loadMain({ search: '?seed=-1', randoms: [11, 12] });
     assert.equal(app.el('maze-error').textContent, fr['errors.sharedLink']);
-    app.el('new-maze-button').dispatch('click');
+    submitForm(app, { width: '16', height: '16', seed: '' });
     assert.equal(app.el('maze-error').textContent, '');
     assert.equal(app.el('maze-seed').value, '12');
   });
 
-  test('#share-link mis à jour à chaque génération (formulaire, Nouveau labyrinthe)', async () => {
+  test('#share-link mis à jour à chaque génération (formulaire, graine vide)', async () => {
     const app = await loadMain({ search: '?seed=42&w=10&h=8', randoms: [5000, 6000] });
     assert.equal(linkOf(app).search, '?seed=42&w=10&h=8');
-    app.el('new-maze-button').dispatch('click');
+    submitForm(app, { width: '10', height: '8', seed: '' });
     assert.equal(app.el('maze-seed').value, '5000');
     assert.equal(linkOf(app).search, '?seed=5000&w=10&h=8');
     submitForm(app, { width: '20', height: '12', seed: '77' });
@@ -343,7 +344,7 @@ describe('main.js : partage par URL (DOM factice)', () => {
     assert.deepEqual(calls, [app.el('share-link').value]);
     assert.equal(app.el('share-status').textContent, fr['share.copied']);
     assert.equal(app.el('share-link').selectCalls, 0);
-    app.el('new-maze-button').dispatch('click');
+    submitForm(app, { width: '10', height: '8', seed: '' });
     assert.equal(app.el('share-status').textContent, '');
   });
 
@@ -380,6 +381,63 @@ describe('main.js : partage par URL (DOM factice)', () => {
     submitForm(app, { width: '0000000016', height: '8', seed: '0000000042' });
     assert.equal(app.el('maze-error').textContent, '');
     assert.equal(linkOf(app).search, '?seed=42&w=16&h=8');
+  });
+});
+
+// Plan docs/design/bouton-generer.md : « Générer » sans bouton dédié sur l'écran de choix.
+describe('main.js : « Générer » tire une nouvelle graine quand la graine affichée est reprise', () => {
+  before(() => {
+    for (const n of GLOBALS) saved[n] = Object.getOwnPropertyDescriptor(globalThis, n);
+    installCrypto();
+  });
+  after(() => {
+    for (const n of GLOBALS) {
+      if (saved[n]) Object.defineProperty(globalThis, n, saved[n]); else delete globalThis[n];
+    }
+  });
+
+  test('Générer deux fois sans toucher la graine : deux graines différentes', async () => {
+    const app = await loadMain({ randoms: [101, 102, 103] });
+    assert.equal(app.el('maze-seed').value, '101');
+    submitForm(app, { width: '16', height: '16', seed: app.el('maze-seed').value });
+    assert.equal(app.el('maze-seed').value, '102');
+    submitForm(app, { width: '16', height: '16', seed: app.el('maze-seed').value });
+    assert.equal(app.el('maze-seed').value, '103');
+    assert.equal(linkOf(app).search, '?seed=103&w=16&h=16');
+  });
+
+  test('graine différente saisie : ce labyrinthe est reproduit, lien à jour', async () => {
+    const app = await loadMain({ randoms: [500] });
+    app.el('title-new-game-button').dispatch('click');
+    submitForm(app, { width: '16', height: '16', seed: '42' });
+    assert.equal(app.el('maze-error').textContent, '');
+    assert.equal(app.el('maze-seed').value, '42');
+    assert.equal(linkOf(app).search, '?seed=42&w=16&h=16');
+    // redraw(app) avant loadMain : requestAnimationFrame global est remplacé à chaque chargement.
+    const appDrawing = redraw(app);
+    const direct = await loadMain({ search: '?seed=42&w=16&h=16' });
+    assert.ok(appDrawing.length > 0, 'aucun dessin enregistré');
+    assert.deepEqual(appDrawing, redraw(direct));
+  });
+
+  test('lien ?seed=42 : 42 au chargement, puis « Générer » tire une autre graine', async () => {
+    const app = await loadMain({ search: '?seed=42&w=10&h=8', randoms: [4242] });
+    assert.equal(app.el('maze-seed').value, '42');
+    submitForm(app, { width: '10', height: '8', seed: app.el('maze-seed').value });
+    assert.equal(app.el('maze-seed').value, '4242');
+    assert.equal(linkOf(app).search, '?seed=4242&w=10&h=8');
+  });
+
+  test('changer la taille sans toucher la graine donne aussi une nouvelle graine', async () => {
+    const app = await loadMain({ search: '?seed=42&w=10&h=8', randoms: [77] });
+    submitForm(app, { width: '12', height: '8', seed: '42' });
+    assert.equal(app.el('maze-seed').value, '77');
+  });
+
+  test('#new-maze-button absent de index.html, end-new-maze-button toujours présent', () => {
+    const html = readFileSync(new URL('../../src/index.html', import.meta.url), 'utf8');
+    assert.ok(!html.includes('id="new-maze-button"'));
+    assert.ok(html.includes('id="end-new-maze-button"'));
   });
 });
 
