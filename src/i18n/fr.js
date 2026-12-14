@@ -133,4 +133,5 @@ export const fr = Object.freeze({
   'errors.sharedLink': 'Le lien partagé est invalide : un labyrinthe aléatoire a été généré à la place.',
   'errors.round': 'Impossible de lancer la partie. Réessaie avec un nouveau labyrinthe.',
   'footer.credits': 'Par DavidB · Version {version}',
+  'footer.repo': 'Code source sur GitHub',
 });

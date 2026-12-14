@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SCREEN, SCREEN_TRANSITIONS, canNavigate, navigate, isScreen } from '../../src/game/screens.js';
 import { fr } from '../../src/i18n/fr.js';
+import { withoutRepoLink } from './repo-link.js';
 
 const HOSTILE = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', '', 'TITLE', null,
   undefined, 0, {}, ['title']];
@@ -38,7 +39,7 @@ describe('sécurité statique : fichiers de T5', () => {
 
   test('ni injection HTML, ni réseau, ni stockage, ni log', () => {
     for (const file of files) {
-      const code = readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8');
+      const code = withoutRepoLink(readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8'));
       assert.doesNotMatch(code, forbidden, file);
     }
   });

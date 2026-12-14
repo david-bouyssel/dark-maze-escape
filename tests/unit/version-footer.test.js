@@ -57,7 +57,7 @@ test('clé footer.credits avec paramètre {version}', () => {
 
 test('index.html contient le pied de page, dernier enfant de main.app', () => {
   const html = read('src/index.html');
-  assert.match(html, /<footer class="app-footer"><p id="app-footer-text"><\/p><\/footer>/);
+  assert.match(html, /<footer class="app-footer"><p id="app-footer-text"><\/p><p><a [^>]*data-i18n="footer\.repo"><\/a><\/p><\/footer>/);
   assert.match(html, /<main class="app">/);
   assert.match(html, /<footer class="app-footer">[^]*<\/footer>\s*<\/main>/);
 });
@@ -91,4 +91,10 @@ test('workflow pages : fetch-depth 0, script de version après npm test et avant
   const uploadStep = wf.indexOf('actions/upload-pages-artifact');
   assert.ok(testStep > 0 && versionStep > 0 && uploadStep > 0, 'étape manquante');
   assert.ok(testStep < versionStep && versionStep < uploadStep, 'ordre des étapes incorrect');
+});
+
+test('lien vers le dépôt : sous la version, nouvel onglet sans accès à la page', () => {
+  const html = readFileSync(new URL('../../src/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('<a href="https://github.com/david-bouyssel/dark-maze-escape" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo"></a>'));
+  assert.equal(t('footer.repo'), 'Code source sur GitHub');
 });

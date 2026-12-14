@@ -77,6 +77,10 @@ body {
   white-space: nowrap;
 }
 
+.app-footer a {
+  color: inherit;
+}
+
 /* Game screen (setup + FPS): transparent wrapper, its children keep the .app flex layout. */
 .screen-game {
   display: contents;

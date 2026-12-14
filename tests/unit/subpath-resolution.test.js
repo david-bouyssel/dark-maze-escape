@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutRepoLink } from './repo-link.js';
 
 const SRC_DIR = fileURLToPath(new URL('../../src/', import.meta.url));
 const BASE = 'https://example.github.io/dark-maze-escape/';
@@ -100,7 +101,7 @@ const jsFiles = allFiles.filter((f) => f.endsWith('.js'));
 const cssFiles = allFiles.filter((f) => f.endsWith('.css'));
 const indexFile = join(SRC_DIR, 'index.html');
 const indexUrl = publishedUrl(indexFile);
-const indexRefs = extractHtmlRefs(readFileSync(indexFile, 'utf8'));
+const indexRefs = extractHtmlRefs(withoutRepoLink(readFileSync(indexFile, 'utf8')));
 
 test('la page publiée est index.html à la racine de la base', () => {
   assert.equal(indexUrl, `${BASE}index.html`);

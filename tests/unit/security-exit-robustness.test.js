@@ -17,6 +17,7 @@ import {
 } from '../../src/game/game-state.js';
 import { generateExitTexture, isExitFace, EXIT_FOG_SCALE } from '../../src/render/exit-texture.js';
 import { PALETTE } from '../../src/render/palette.js';
+import { withoutRepoLink } from './repo-link.js';
 
 const HOSTILE_NUMBERS = [NaN, Infinity, -Infinity, 1.5, -1, '1', null, undefined, true, {}, [], 1n];
 
@@ -270,7 +271,7 @@ describe('scan statique des fichiers T4', () => {
   test('aucun sink HTML, réseau, stockage, log, URL ou chemin absolu', () => {
     const hits = [];
     for (const file of FILES) {
-      const lines = readFileSync(ROOT + file, 'utf8').split(/\r?\n/);
+      const lines = withoutRepoLink(readFileSync(ROOT + file, 'utf8')).split(/\r?\n/);
       lines.forEach((line, i) => {
         for (const [pattern, label] of FORBIDDEN) {
           if (pattern.test(line)) hits.push(`${file}:${i + 1} [${label}] ${line.trim()}`);

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutRepoLink } from './repo-link.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const srcDir = path.join(repoRoot, 'src');
@@ -46,7 +47,7 @@ const SCORE_STORE = 'src/storage/score-store.js';
 function assertNoPattern(files, patterns) {
   const hits = [];
   for (const file of files) {
-    const code = stripComments(read(file));
+    const code = withoutRepoLink(stripComments(read(file)));
     for (const [pattern, label] of patterns) {
       const lines = code.split('\n');
       lines.forEach((line, i) => {
@@ -154,7 +155,7 @@ describe('sécurité statique : arborescence servie src/', () => {
   });
 
   test('index.html : aucun script inline, aucun gestionnaire on*, ressources locales relatives', () => {
-    const html = stripComments(read(path.join(srcDir, 'index.html')));
+    const html = withoutRepoLink(stripComments(read(path.join(srcDir, 'index.html'))));
     const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     assert.ok(scripts.length >= 1, 'au moins un script attendu');
     for (const [, attrs, body] of scripts) {
