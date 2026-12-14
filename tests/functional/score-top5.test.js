@@ -315,3 +315,181 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
     assert.equal(quiet.writes.length, 0);
   });
 });
+
+// Plan docs/design/scores-overlay-victoire.md : top 5 sur l'écran de victoire (#end-top).
+describe('overlay de victoire : meilleurs scores (plan scores-overlay-victoire)', () => {
+  const GLOBALS_TOP = ['window', 'document', 'requestAnimationFrame', 'cancelAnimationFrame', 'Element',
+    'location', 'navigator', 'crypto'];
+  const savedTop = {};
+  const DIFF_NAME = fr[`difficulty.${DEFAULT_DIFFICULTY}`];
+  let S = 0;
+  let d = 1;
+
+  /** Cookie v1 avec les scores du niveau jouable (ordre décroissant) et, en option, du niveau facile. */
+  const jarWith = (normal, easy = []) => freshJar(
+    `${COOKIE_NAME}=v1~e:${easy.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}` +
+    `~n:${normal.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}~x:`,
+  );
+  const storedNormal = (jar) => parseScoreTable(/labyrinthe_sombre_scores=([^;]+)/.exec(jar.value)[1])[DEFAULT_DIFFICULTY];
+
+  /** Lignes du tableau de victoire : rang, score, taille, surlignage, texte(s) sr-only. */
+  const endRows = (app) => app.el('end-top-body').children.map((row) => ({
+    rank: row.children[0].textContent,
+    score: digits(row.children[1].textContent),
+    size: row.children[2].textContent,
+    current: row.classList.contains('is-current'),
+    srOnly: row.children[0].children.filter((n) => n && n.className === 'sr-only').map((n) => n.textContent),
+  }));
+  const currentIndexes = (rows) => rows.flatMap((r, i) => (r.current ? [i] : []));
+
+  before(async () => {
+    for (const n of GLOBALS_TOP) savedTop[n] = Object.getOwnPropertyDescriptor(globalThis, n);
+    const probe = freshJar();
+    const app = await loadMain(probe);
+    app.winRound();
+    S = storedNormal(probe)[0].score;
+    d = Math.max(1, Math.floor(S / 10));
+  });
+  after(() => {
+    for (const n of GLOBALS_TOP) {
+      if (savedTop[n]) Object.defineProperty(globalThis, n, savedTop[n]); else delete globalThis[n];
+    }
+  });
+
+  test('stockage vide : une ligne en is-current, score final affiché sans décompte, titre au niveau joué', async () => {
+    const jar = freshJar();
+    const app = await loadMain(jar);
+    app.winRound();
+    const rows = endRows(app);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].current, true);
+    assert.equal(rows[0].rank, '1');
+    assert.equal(rows[0].score, storedNormal(jar)[0].score, 'score final dès l’ouverture');
+    assert.deepEqual(rows[0].srOnly, [fr['end.topCurrent']]);
+    assert.equal(app.el('end-top').hidden, false);
+    assert.equal(app.el('end-top-title').textContent, fr['end.topTitle'].replace('{difficulty}', DIFF_NAME));
+  });
+
+  test('classée au milieu (3e) : ordre correct, seule la ligne rank - 1 surlignée', async () => {
+    const app = await loadMain(jarWith([S + 2 * d, S + d, S - d, S - 2 * d]));
+    app.winRound();
+    const rows = endRows(app);
+    assert.deepEqual(rows.map((r) => r.score), [S + 2 * d, S + d, S, S - d, S - 2 * d]);
+    assert.deepEqual(currentIndexes(rows), [2]);
+    assert.equal(rows[2].rank, '3');
+    assert.deepEqual(rows[2].srOnly, [fr['end.topCurrent']]);
+  });
+
+  test('premier rang : seule la ligne 1 surlignée', async () => {
+    const app = await loadMain(jarWith([S - d]));
+    app.winRound();
+    const rows = endRows(app);
+    assert.deepEqual(rows.map((r) => r.score), [S, S - d]);
+    assert.deepEqual(currentIndexes(rows), [0]);
+  });
+
+  test('cinquième rang : seule la ligne 5 surlignée, 5 lignes', async () => {
+    const app = await loadMain(jarWith([S + 4, S + 3, S + 2, S + 1]));
+    app.winRound();
+    const rows = endRows(app);
+    assert.equal(rows.length, 5);
+    assert.deepEqual(rows.map((r) => r.score), [S + 4, S + 3, S + 2, S + 1, S]);
+    assert.deepEqual(currentIndexes(rows), [4]);
+    assert.equal(rows[4].rank, '5');
+  });
+
+  test('égalité avec un ancien score : l’ancien n’est pas surligné, le nouveau (après lui) l’est', async () => {
+    const app = await loadMain(jarWith([S]));
+    app.winRound();
+    const rows = endRows(app);
+    assert.deepEqual(rows.map((r) => r.score), [S, S]);
+    assert.deepEqual(currentIndexes(rows), [1]);
+    assert.equal(rows[0].current, false);
+  });
+
+  test('hors top 5 (égalité avec le 5e) : 5 lignes, aucune surlignée, aucun texte sr-only', async () => {
+    const app = await loadMain(jarWith([S + 5, S + 4, S + 3, S + 2, S]));
+    app.winRound();
+    const rows = endRows(app);
+    assert.equal(rows.length, 5);
+    assert.deepEqual(currentIndexes(rows), []);
+    assert.ok(rows.every((r) => r.srOnly.length === 0));
+  });
+
+  test('titre et lignes limités au niveau joué', async () => {
+    const app = await loadMain(jarWith([S - d], [S + 1000, S + 999]));
+    app.winRound();
+    const rows = endRows(app);
+    assert.deepEqual(rows.map((r) => r.score), [S, S - d]);
+    assert.equal(app.el('end-top-title').textContent, fr['end.topTitle'].replace('{difficulty}', DIFF_NAME));
+  });
+
+  test('défaite : #end-top masqué', async () => {
+    const quiet = freshJar();
+    const app = await loadMain(quiet);
+    app.el('fps-enter-button').dispatch('click');
+    let steps = 0;
+    while (!app.endVisible() && steps < 6000) { app.step(); steps += 1; }
+    assert.equal(app.endVisible(), true, 'joueur immobile jamais rattrapé');
+    assert.equal(app.el('end-top').hidden, true);
+  });
+
+  test('défaite après une victoire (Rejouer puis rattrapé) : #end-top masqué', async () => {
+    const app = await loadMain(freshJar());
+    app.winRound();
+    assert.equal(app.el('end-top').hidden, false);
+    app.el('replay-button').dispatch('click');
+    let steps = 0;
+    while (!app.endVisible() && steps < 6000) { app.step(); steps += 1; }
+    assert.equal(app.endVisible(), true, 'joueur immobile jamais rattrapé');
+    assert.equal(app.el('end-top').hidden, true);
+  });
+
+  test('retour du replay : même tableau, même surlignage, une seule écriture du cookie', async () => {
+    const jar = freshJar();
+    const app = await loadMain(jar);
+    app.winRound();
+    const before1 = endRows(app);
+    const writes = jar.writes.length;
+    app.el('end-replay-button').dispatch('click');
+    app.el('replay-close-button').dispatch('click');
+    assert.equal(app.el('end-top').hidden, false);
+    assert.deepEqual(endRows(app), before1);
+    assert.equal(jar.writes.length, writes, 'aucune écriture au retour du replay');
+    assert.equal(storedNormal(jar).length, 1);
+  });
+
+  test('focus sur « Rejouer » à l’ouverture ; Rejouer puis nouvelle victoire : pas de lignes dupliquées', async () => {
+    const jar = freshJar();
+    const app = await loadMain(jar);
+    let focus = 0;
+    app.el('replay-button').focus = () => { focus += 1; };
+    app.winRound();
+    assert.equal(focus, 1, 'focus sur Rejouer une fois');
+    app.el('replay-button').dispatch('click');
+    app.winRound();
+    const rows = endRows(app);
+    assert.equal(rows.length, 2, 'deux victoires, deux lignes, pas de doublon');
+    assert.deepEqual(currentIndexes(rows), [1]);
+    assert.equal(storedNormal(jar).length, 2);
+  });
+
+  test('structure : #end-top après .end-buttons, aucun élément focalisable dans le tableau', () => {
+    const start = html.indexOf('<table id="end-top"');
+    const end = html.indexOf('</table>', start);
+    assert.ok(start > 0 && end > start, 'table #end-top présente');
+    assert.ok(html.indexOf('class="buttons end-buttons"') < start, 'après les boutons');
+    assert.ok(html.indexOf('id="end-top-title"') > start && html.indexOf('id="end-top-body"') > start);
+    const table = html.slice(start, end);
+    assert.doesNotMatch(table, /<(button|a|input|select|textarea)\b|tabindex/);
+    assert.match(table, /class="score-table end-top"/);
+    assert.match(table, /<caption id="end-top-title"/);
+  });
+
+  test('styles : variable --color-highlight et règles .end-top / .is-current présentes', () => {
+    const css = readFileSync(fileURLToPath(new URL('../../src/styles.css', import.meta.url)), 'utf8');
+    assert.match(css, /--color-highlight:\s*#ffd84a/);
+    assert.match(css, /\.end-top\b/);
+    assert.match(css, /\.is-current\b/);
+  });
+});

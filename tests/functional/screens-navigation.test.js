@@ -77,6 +77,7 @@ async function loadMain(search = '') {
       ...makeHost(), id, hidden: HIDDEN_AT_LOAD.has(id), value: '', textContent: '', style: {},
       dataset: {},
       replaceChildren(...nodes) { this.children = nodes; },
+      append(...nodes) { this.children.push(...nodes); },
       width: 300, height: 150, clientWidth: 640, clientHeight: 360,
       parentElement: { clientWidth: 640, clientHeight: 360 },
       classList: makeClassList(),

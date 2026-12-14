@@ -103,6 +103,7 @@ class FakeElement {
   blur() {}
   select() {}
   replaceChildren(...nodes) { this.children = nodes; }
+  append(...nodes) { this.children.push(...nodes); }
   closest() { return this; }
   setPointerCapture() {}
   requestPointerLock() { this.lockRequests = (this.lockRequests ?? 0) + 1; }

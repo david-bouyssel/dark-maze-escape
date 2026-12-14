@@ -10,6 +10,7 @@
   --color-muted: #a89cb8;
   --color-error: #ff8fa6;
   --color-error-bg: #2e0f18;
+  --color-highlight: #ffd84a;
   --radius: 16px;
   --shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
 }
@@ -606,6 +607,26 @@ body.fps-active #maze-canvas {
 .end-score .end-score-rank {
   font-weight: 700;
   color: var(--color-text);
+}
+
+/* Top 5 of the played difficulty on the win overlay: compact, scrolls with the overlay. */
+.end-top {
+  font-size: 0.85rem;
+}
+
+.end-top caption {
+  padding: 2px;
+  font-size: 1rem;
+}
+
+.end-top th,
+.end-top td {
+  padding: 2px 10px;
+}
+
+.end-top .is-current {
+  color: var(--color-highlight);
+  font-weight: 700;
 }
 
 /* Replay of a won round: control bar under the canvas (top view of the whole maze). */

@@ -66,6 +66,8 @@ export const fr = Object.freeze({
   'end.scoreRank': 'Nouveau record : {rank}ᵉ place en {difficulty} !',
   'end.scoreRankFirst': 'Nouveau record : meilleur score en {difficulty} !',
   'end.scoreAnnouncement': 'Score final : {value}',
+  'end.topTitle': 'Meilleurs scores en {difficulty}',
+  'end.topCurrent': '(partie actuelle)',
   'scores.title': 'Meilleurs scores',
   'scores.rank': 'Rang',
   'scores.score': 'Score',

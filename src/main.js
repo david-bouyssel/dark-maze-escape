@@ -127,6 +127,9 @@ const endScoreSize = document.getElementById('end-score-size');
 const endScoreDifficulty = document.getElementById('end-score-difficulty');
 const endScoreTime = document.getElementById('end-score-time');
 const endScoreRank = document.getElementById('end-score-rank');
+const endTop = document.getElementById('end-top');
+const endTopTitle = document.getElementById('end-top-title');
+const endTopBody = document.getElementById('end-top-body');
 const pauseScreen = document.getElementById('pause-screen');
 const pauseMessage = document.getElementById('pause-message');
 const resumeButton = document.getElementById('resume-button');
@@ -700,12 +703,43 @@ function recordScore() {
 }
 
 /**
+ * Tableau du top 5 de la difficulté jouée sur l'écran de victoire. La ligne de la partie
+ * actuelle est `rank - 1` (jamais une comparaison de valeurs) ; aucune ligne si rank est null.
+ */
+function renderEndTop() {
+  endTop.hidden = lastScore === null;
+  if (lastScore === null) {
+    return;
+  }
+  endTopTitle.textContent = t('end.topTitle', { difficulty: t(`difficulty.${lastScore.difficulty}`) });
+  const currentIndex = lastScore.rank === null ? -1 : lastScore.rank - 1;
+  const rows = scoreTable[lastScore.difficulty].map(({ score, width, height }, index) => {
+    const rankCell = createCell('td', String(index + 1));
+    const row = document.createElement('tr');
+    if (index === currentIndex) {
+      row.classList.add('is-current');
+      const marker = createCell('span', t('end.topCurrent'));
+      marker.className = 'sr-only';
+      rankCell.append(' ', marker);
+    }
+    row.replaceChildren(
+      rankCell,
+      createCell('td', formatNumber(score)),
+      createCell('td', t('scores.sizeValue', { width, height })),
+    );
+    return row;
+  });
+  endTopBody.replaceChildren(...rows);
+}
+
+/**
  * Bloc de score de l'écran de fin : détail, rang, puis total. Première fois après la victoire :
  * décompte de 0 au total et annonce de la valeur finale ; ensuite (ou reduced motion) : total.
  */
 function showEndScore() {
   scoreLoop.stop();
   endScore.hidden = lastScore === null;
+  renderEndTop();
   if (lastScore === null) {
     return;
   }

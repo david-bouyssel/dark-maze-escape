@@ -107,6 +107,17 @@
             <button id="end-new-maze-button" type="button" class="button button-secondary" data-i18n="end.newMaze"></button>
             <button id="end-replay-button" type="button" class="button button-secondary" data-i18n="end.replayGame" hidden></button>
           </div>
+          <table id="end-top" class="score-table end-top" hidden>
+            <caption id="end-top-title"></caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="scores.rank"></th>
+                <th scope="col" data-i18n="scores.score"></th>
+                <th scope="col" data-i18n="scores.size"></th>
+              </tr>
+            </thead>
+            <tbody id="end-top-body"></tbody>
+          </table>
         </div>
         <div id="pause-screen" class="pause-screen" role="dialog" aria-modal="false" aria-labelledby="pause-title" aria-describedby="pause-message" hidden>
           <h2 id="pause-title" class="end-title" data-i18n="pause.title"></h2>
