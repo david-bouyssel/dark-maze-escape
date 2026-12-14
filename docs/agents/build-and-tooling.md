@@ -39,9 +39,15 @@ Site publié : <https://david-bouyssel.github.io/dark-maze-escape/>.
 - Workflow : `.github/workflows/pages.yml` (« Publier sur GitHub Pages »). Déclencheurs :
   push sur `main` et lancement manuel (`workflow_dispatch`). Aucun déclencheur
   `pull_request`, `pull_request_target` ni `schedule`.
-- Job `build` : checkout, Node 20, `npm test`, `configure-pages`, puis
-  `upload-pages-artifact` avec `path: src`. Si `npm test` échoue, rien n'est publié.
-  Pas de `npm install` (aucune dépendance).
+- Job `build` : checkout (`fetch-depth: 0`, pour lire les tags), Node 20, `npm test`,
+  `node scripts/write-version.mjs`, `configure-pages`, puis `upload-pages-artifact` avec
+  `path: src`. Si `npm test` échoue, rien n'est publié. Pas de `npm install` (aucune
+  dépendance).
+- Version affichée (pied de page) : `scripts/write-version.mjs` écrit `src/version.js`
+  à partir du dernier tag git `X.Y.Z` (ou `vX.Y.Z`, affiché sans le `v`). Le fichier du
+  dépôt reste `dev`, et le fichier n'est jamais commité. Tag absent ou invalide :
+  avertissement, version `dev`, déploiement quand même. Le tag doit être sur un commit
+  de `main`. Après une release sans push, lancer « Run workflow » à la main sur `main`.
 - Job `deploy` (`needs: build`) : `deploy-pages` vers l'environnement `github-pages`.
 - **Seul `src/` est publié**, jamais la racine du dépôt. Tout fichier de `src/` est donc
   public.

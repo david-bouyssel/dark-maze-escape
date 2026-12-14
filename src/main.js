@@ -69,6 +69,7 @@ import {
   monsterFrameSprite,
 } from './render/monster-sprite.js';
 import { applyTranslations, t } from './i18n/i18n.js';
+import { APP_VERSION } from './version.js';
 import { selectBongGain } from './audio/bong.js';
 import { selectAlertGain, selectCryGain } from './audio/monster-cries.js';
 import { createMonsterAudio } from './audio/monster-audio.js';
@@ -1676,6 +1677,10 @@ function onKeyUp(event) {
 function init() {
   applyTranslations(document);
   document.title = t('app.title');
+  const footerText = document.getElementById('app-footer-text');
+  if (footerText !== null) {
+    footerText.textContent = t('footer.credits', { version: APP_VERSION });
+  }
 
   widthInput.min = heightInput.min = String(MAZE_LIMITS.minSize);
   widthInput.max = heightInput.max = String(MAZE_LIMITS.maxSize);

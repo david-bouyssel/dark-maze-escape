@@ -54,11 +54,26 @@ body {
 
 .app {
   max-width: 960px;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   padding: 24px 16px 32px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Footer credits and version: in the flow, pushed to the bottom of the screen. */
+.app-footer {
+  margin-top: auto;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.app-footer p {
+  margin: 0;
+  white-space: nowrap;
 }
 
 /* Game screen (setup + FPS): transparent wrapper, its children keep the .app flex layout. */
@@ -734,6 +749,11 @@ body.fps-active .app {
 body.fps-active .app-header,
 body.fps-active #maze-info {
   display: none;
+}
+
+body.fps-active .app-footer {
+  font-size: 0.65rem;
+  line-height: 1;
 }
 
 body.fps-active #maze-stage {

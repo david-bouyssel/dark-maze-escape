@@ -130,4 +130,5 @@ export const fr = Object.freeze({
   'share.copyManual': 'Copie automatique impossible : le lien est sélectionné, copie-le à la main.',
   'errors.sharedLink': 'Le lien partagé est invalide : un labyrinthe aléatoire a été généré à la place.',
   'errors.round': 'Impossible de lancer la partie. Réessaie avec un nouveau labyrinthe.',
+  'footer.credits': 'Par DavidB · Version {version}',
 });
