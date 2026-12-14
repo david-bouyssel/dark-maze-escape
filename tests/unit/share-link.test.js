@@ -17,7 +17,7 @@ import { MAX_SEED, createRng, randomInt } from '../../src/maze/random.js';
 import { DIFFICULTY_IDS } from '../../src/game/difficulty.js';
 
 const OPTS = Object.freeze({ difficulties: DIFFICULTY_IDS });
-const PAGES_BASE = 'https://example.github.io/poc-fps-dark/';
+const PAGES_BASE = 'https://example.github.io/dark-maze-escape/';
 
 describe('constantes', () => {
   test('SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS : valeurs du plan, gelées', () => {
@@ -173,10 +173,10 @@ describe('buildShareUrl', () => {
   test('base GitHub Pages : origine et chemin conservés, requête ?seed=42&w=10&h=8', () => {
     const link = buildShareUrl(PAGES_BASE, CONFIG);
     assert.equal(typeof link, 'string');
-    assert.equal(link, 'https://example.github.io/poc-fps-dark/?seed=42&w=10&h=8');
+    assert.equal(link, 'https://example.github.io/dark-maze-escape/?seed=42&w=10&h=8');
     const url = new URL(link);
     assert.equal(url.origin, 'https://example.github.io');
-    assert.equal(url.pathname, '/poc-fps-dark/');
+    assert.equal(url.pathname, '/dark-maze-escape/');
   });
 
   test('ordre des paramètres : seed, w, h, puis d', () => {
@@ -186,9 +186,9 @@ describe('buildShareUrl', () => {
   });
 
   test('requête et fragment existants remplacés ou supprimés', () => {
-    const base = 'http://127.0.0.1:8080/poc-fps-dark/index.html?seed=1&w=2&h=2&d=easy&utm=x#top';
+    const base = 'http://127.0.0.1:8080/dark-maze-escape/index.html?seed=1&w=2&h=2&d=easy&utm=x#top';
     const link = buildShareUrl(base, CONFIG);
-    assert.equal(link, 'http://127.0.0.1:8080/poc-fps-dark/index.html?seed=42&w=10&h=8');
+    assert.equal(link, 'http://127.0.0.1:8080/dark-maze-escape/index.html?seed=42&w=10&h=8');
   });
 
   test('d omis pour null, absent ou chaîne vide', () => {

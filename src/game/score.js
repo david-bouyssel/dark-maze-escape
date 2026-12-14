@@ -248,8 +248,8 @@ export function parseScoreTable(text) {
 }
 
 /**
- * Répertoire de la page, pour l'attribut Path du cookie (`/poc-fps-dark/index.html` ->
- * `/poc-fps-dark/`, `/` -> `/`). Caractère hors `[A-Za-z0-9._~/-]`, chemin non chaîne
+ * Répertoire de la page, pour l'attribut Path du cookie (`/dark-maze-escape/index.html` ->
+ * `/dark-maze-escape/`, `/` -> `/`). Caractère hors `[A-Za-z0-9._~/-]`, chemin non chaîne
  * ou sans `/` initial -> `/`. Ne lève jamais.
  * @param {unknown} pathname
  * @returns {string}

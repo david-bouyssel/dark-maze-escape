@@ -282,7 +282,7 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
   const main = stripComments(read(path.join(srcDir, 'main.js')));
 
   /** Environnement factice : cookie en lecture (texte ou getter qui lève), écritures journalisées. */
-  function fakeEnv({ cookie = '', pathname = '/poc-fps-dark/index.html', protocol = 'https:', throwOnRead = false,
+  function fakeEnv({ cookie = '', pathname = '/dark-maze-escape/index.html', protocol = 'https:', throwOnRead = false,
     throwOnWrite = false } = {}) {
     const writes = [];
     const document = {
@@ -383,13 +383,13 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
     const { emptyScoreTable, insertScore } = await import('../../src/game/score.js');
     const table = insertScore(emptyScoreTable(), 'normal', { score: 1234, width: 21, height: 15 }).table;
 
-    const https = fakeEnv({ pathname: '/poc-fps-dark/index.html', protocol: 'https:' });
+    const https = fakeEnv({ pathname: '/dark-maze-escape/index.html', protocol: 'https:' });
     assert.equal(createScoreStore(https.env).save(table), true);
     assert.equal(https.writes.length, 1);
     const [pair, ...attrs] = https.writes[0].split('; ');
     assert.equal(pair, `${SCORE_COOKIE.name}=v1~e:~n:1234_21_15~x:`);
     assert.match(pair.split('=')[1], /^[v0-9_.~:enx]+$/, 'caractère hors format v1');
-    assert.deepEqual(attrs, ['Path=/poc-fps-dark/', 'Max-Age=31536000', 'SameSite=Strict', 'Secure']);
+    assert.deepEqual(attrs, ['Path=/dark-maze-escape/', 'Max-Age=31536000', 'SameSite=Strict', 'Secure']);
     assert.doesNotMatch(https.writes[0], /Domain=|Expires=|HttpOnly|SameSite=None|SameSite=Lax/i);
 
     // http (local) : pas de Secure (sinon le navigateur refuse l'écriture), le reste identique.

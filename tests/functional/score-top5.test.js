@@ -159,8 +159,8 @@ async function loadMain(jar) {
   const search = `?seed=${RUN.seed}&w=${SIZE}&h=${SIZE}`;
   Object.defineProperty(globalThis, 'location', {
     configurable: true, writable: true,
-    value: { href: `https://example.test/poc-fps-dark/${search}`, search, hash: '', protocol: 'https:',
-      origin: 'https://example.test', pathname: '/poc-fps-dark/' },
+    value: { href: `https://example.test/dark-maze-escape/${search}`, search, hash: '', protocol: 'https:',
+      origin: 'https://example.test', pathname: '/dark-maze-escape/' },
   });
   Object.defineProperty(globalThis, 'navigator', { configurable: true, get: () => ({ userAgent: 'test' }) });
   Object.defineProperty(globalThis, 'crypto', {
@@ -220,7 +220,7 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
     assert.equal(app.el('end-title').textContent, fr['end.wonTitle']);
     assert.equal(jar.writes.length, 1, 'une seule écriture à la victoire');
     const [write] = jar.writes;
-    const m = /^labyrinthe_sombre_scores=([^;]+); Path=\/poc-fps-dark\/; Max-Age=31536000; SameSite=Strict; Secure$/.exec(write);
+    const m = /^labyrinthe_sombre_scores=([^;]+); Path=\/dark-maze-escape\/; Max-Age=31536000; SameSite=Strict; Secure$/.exec(write);
     assert.ok(m, write);
     const table = parseScoreTable(m[1]);
     assert.ok(table, 'valeur v1 valide');

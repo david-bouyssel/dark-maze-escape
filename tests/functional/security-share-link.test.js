@@ -163,10 +163,10 @@ describe('share-link.js : construction du lien (pas d\'hôte injecté)', () => {
   const config = { width: 10, height: 8, seed: 42 };
 
   test('origine et chemin de la page conservés, requête et fragment hostiles supprimés', () => {
-    const base = 'https://example.test/poc-fps-dark/?w=<script>&next=https://evil.test#<img>';
+    const base = 'https://example.test/dark-maze-escape/?w=<script>&next=https://evil.test#<img>';
     const link = new URL(buildShareUrl(base, config));
     assert.equal(link.origin, 'https://example.test');
-    assert.equal(link.pathname, '/poc-fps-dark/');
+    assert.equal(link.pathname, '/dark-maze-escape/');
     assert.equal(link.search, '?seed=42&w=10&h=8');
     assert.equal(link.hash, '');
     assert.ok(!link.href.includes('evil'));
@@ -464,10 +464,10 @@ describe('main.js : lien partagé hostile (DOM factice)', () => {
 
   test('href hostile (requête et fragment) : lien reconstruit sans les reprendre', async () => {
     const { el } = await loadMain({ search: '?seed=5&w=8&h=8',
-      href: 'http://127.0.0.1:8080/poc-fps-dark/?seed=5&w=8&h=8&next=%2F%2Fevil.test#%3Cimg%3E' });
+      href: 'http://127.0.0.1:8080/dark-maze-escape/?seed=5&w=8&h=8&next=%2F%2Fevil.test#%3Cimg%3E' });
     const link = new URL(el('share-link').value);
     assert.equal(link.host, '127.0.0.1:8080');
-    assert.equal(link.pathname, '/poc-fps-dark/');
+    assert.equal(link.pathname, '/dark-maze-escape/');
     assert.equal(link.search, '?seed=5&w=8&h=8');
     assert.equal(link.hash, '');
   });

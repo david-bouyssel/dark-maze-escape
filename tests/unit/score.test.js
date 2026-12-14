@@ -205,8 +205,8 @@ describe('sérialisation et analyse stricte', () => {
 
 describe('cookiePath', () => {
   test('répertoire de la page', () => {
-    assert.equal(cookiePath('/poc-fps-dark/index.html'), '/poc-fps-dark/');
-    assert.equal(cookiePath('/poc-fps-dark/'), '/poc-fps-dark/');
+    assert.equal(cookiePath('/dark-maze-escape/index.html'), '/dark-maze-escape/');
+    assert.equal(cookiePath('/dark-maze-escape/'), '/dark-maze-escape/');
     assert.equal(cookiePath('/'), '/');
     assert.equal(cookiePath('/index.html'), '/');
   });

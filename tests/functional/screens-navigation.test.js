@@ -108,8 +108,8 @@ async function loadMain(search = '') {
   globalThis.cancelAnimationFrame = (id) => { frames.delete(id); };
   Object.defineProperty(globalThis, 'location', {
     configurable: true, writable: true,
-    value: { href: `http://127.0.0.1:8080/poc-fps-dark/${search}`, search, hash: '',
-      origin: 'http://127.0.0.1:8080', pathname: '/poc-fps-dark/' },
+    value: { href: `http://127.0.0.1:8080/dark-maze-escape/${search}`, search, hash: '',
+      origin: 'http://127.0.0.1:8080', pathname: '/dark-maze-escape/' },
   });
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true, get: () => ({ userAgent: 'test' }),

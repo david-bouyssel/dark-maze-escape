@@ -284,7 +284,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
 ## Flux de données
 
 1. Chargement de `index.html` (servi par `npm start` en local, ou par GitHub Pages sous
-   `/poc-fps-dark/`) -> `main.js` (module).
+   `/dark-maze-escape/`) -> `main.js` (module).
 2. `main.js` appelle `applyTranslations(document)`, renseigne `document.title`, puis lit
    une seule fois `location.search` par `parseShareParams` (dans un `try`). Lien absent :
    graine aléatoire et taille par défaut (16 x 16). Lien valide : le formulaire est

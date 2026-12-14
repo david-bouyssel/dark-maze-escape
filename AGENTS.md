@@ -31,7 +31,7 @@ Node >= 20 sert uniquement aux tests (`node --test`) et au serveur statique loca
 de victoire (taille, difficulté, rapidité) et top 5 par difficulté, consultable depuis
 l'écran titre ; aucun stockage hormis le cookie des meilleurs scores
 (`src/storage/score-store.js`). Application statique publiée sur GitHub Pages
-(<https://david-bouyssel.github.io/poc-fps-dark/>), sans aucun appel réseau sortant
+(<https://david-bouyssel.github.io/dark-maze-escape/>), sans aucun appel réseau sortant
 depuis l'app. En local, servie par `npm start` sur `127.0.0.1`.
 
 ## Commandes
@@ -69,7 +69,7 @@ Aucun `npm install` requis (zéro dépendance).
 7. Code applicatif : `src/` et `scripts/`. Tests : `tests/unit/` et `tests/functional/`
    uniquement, jamais dans `src/` (tout `src/` est servi au navigateur).
 8. **`src/` est publié tel quel et publiquement** sur GitHub Pages, sous le sous-chemin
-   `/poc-fps-dark/` : tout fichier de `src/` est public. Les chemins (`src`,
+   `/dark-maze-escape/` : tout fichier de `src/` est public. Les chemins (`src`,
    `href`, imports, `url(`) restent relatifs (`./`, `../`), jamais avec un `/` initial.
 
 ## Orchestration

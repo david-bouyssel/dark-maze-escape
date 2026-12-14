@@ -23,7 +23,7 @@ describe('lien construit puis analysé : même partie que la génération direct
   for (const [width, height, seed] of [[10, 8, 42], [16, 16, 7], [2, 64, 0], [64, 2, 4294967295],
     [33, 21, 123456789]]) {
     test(`${width} x ${height}, graine ${seed}`, () => {
-      const link = buildShareUrl('https://example.github.io/poc-fps-dark/', { width, height, seed });
+      const link = buildShareUrl('https://example.github.io/dark-maze-escape/', { width, height, seed });
       const shared = parseShareParams(new URL(link).search, OPTS);
       assert.equal(shared.status, 'valid');
       const direct = generateMaze({ width, height, seed });
@@ -169,8 +169,8 @@ async function loadMain({ search = '', secure = true, clipboard, randoms = [] } 
   globalThis.cancelAnimationFrame = (id) => { frames.delete(id); };
   Object.defineProperty(globalThis, 'location', {
     configurable: true, writable: true,
-    value: { href: `http://127.0.0.1:8080/poc-fps-dark/${search}`, search, hash: '',
-      origin: 'http://127.0.0.1:8080', pathname: '/poc-fps-dark/' },
+    value: { href: `http://127.0.0.1:8080/dark-maze-escape/${search}`, search, hash: '',
+      origin: 'http://127.0.0.1:8080', pathname: '/dark-maze-escape/' },
   });
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true, get: () => ({ userAgent: 'test', clipboard }),
@@ -223,7 +223,7 @@ describe('main.js : partage par URL (DOM factice)', () => {
     assert.equal(app.el('maze-error').textContent, '');
     assert.equal(app.el('maze-seed').value, '314159');
     assert.equal(app.el('maze-info').textContent, t('info.current', { seed: 314159, width: 16, height: 16 }));
-    assert.equal(app.el('share-link').value, 'http://127.0.0.1:8080/poc-fps-dark/?seed=314159&w=16&h=16');
+    assert.equal(app.el('share-link').value, 'http://127.0.0.1:8080/dark-maze-escape/?seed=314159&w=16&h=16');
     assert.equal(app.el('share-panel').hidden, false);
   });
 
@@ -275,7 +275,7 @@ describe('main.js : partage par URL (DOM factice)', () => {
       assert.equal(app.el('maze-seed').value, '8675309');
       assert.equal(app.el('maze-difficulty').value, 'normal');
       assert.equal(app.el('maze-info').textContent, t('info.current', { seed: 8675309, width: 16, height: 16 }));
-      assert.equal(app.el('share-link').value, 'http://127.0.0.1:8080/poc-fps-dark/?seed=8675309&w=16&h=16');
+      assert.equal(app.el('share-link').value, 'http://127.0.0.1:8080/dark-maze-escape/?seed=8675309&w=16&h=16');
       assert.equal(app.el('share-panel').hidden, false);
       assert.equal(app.frames.size, 0, 'pas d\'entrée automatique en FPS');
     });
@@ -331,7 +331,7 @@ describe('main.js : partage par URL (DOM factice)', () => {
     assert.equal(linkOf(app).search, '?seed=5000&w=10&h=8');
     submitForm(app, { width: '20', height: '12', seed: '77' });
     assert.equal(linkOf(app).search, '?seed=77&w=20&h=12');
-    assert.equal(linkOf(app).pathname, '/poc-fps-dark/', 'chemin de la page conservé');
+    assert.equal(linkOf(app).pathname, '/dark-maze-escape/', 'chemin de la page conservé');
     submitForm(app, { width: '20', height: '12', seed: '' });
     assert.equal(linkOf(app).search, '?seed=6000&w=20&h=12', 'graine vide -> graine tirée');
   });

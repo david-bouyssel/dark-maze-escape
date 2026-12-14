@@ -1,6 +1,6 @@
-# poc-fps-dark
+# dark-maze-escape
 
-Démo en ligne : <https://david-bouyssel.github.io/poc-fps-dark/>
+Démo en ligne : <https://david-bouyssel.github.io/dark-maze-escape/>
 
 Application concrète du POC
 [**poc-orchestration**](https://github.com/david-bouyssel/poc-orchestration) : un

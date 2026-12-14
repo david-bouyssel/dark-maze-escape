@@ -6,7 +6,7 @@ import { emptyScoreTable, insertScore } from '../../src/game/score.js';
 
 const VALUE = 'v1~e:~n:3072_16_16.900_8_8~x:';
 
-function env({ cookie = '', protocol = 'https:', pathname = '/poc-fps-dark/index.html' } = {}) {
+function env({ cookie = '', protocol = 'https:', pathname = '/dark-maze-escape/index.html' } = {}) {
   const writes = [];
   const document = {
     get cookie() { return cookie; },
@@ -81,7 +81,7 @@ describe('save', () => {
     const { env: e, writes } = env();
     assert.equal(createScoreStore(e).save(table), true);
     assert.deepEqual(writes, [
-      `labyrinthe_sombre_scores=${VALUE}; Path=/poc-fps-dark/; Max-Age=31536000; SameSite=Strict; Secure`,
+      `labyrinthe_sombre_scores=${VALUE}; Path=/dark-maze-escape/; Max-Age=31536000; SameSite=Strict; Secure`,
     ]);
     assert.doesNotMatch(writes[0], /domain/i);
   });

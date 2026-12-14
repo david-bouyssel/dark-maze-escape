@@ -3,7 +3,7 @@
  * Objet à plat : clé -> texte. Les paramètres s'écrivent {nom} et sont remplacés par t().
  */
 export const fr = Object.freeze({
-  'app.title': 'Labyrinthe sombre',
+  'app.title': 'Dark Maze Escape',
   'app.subtitle': 'Un labyrinthe sombre où un monstre vous traque : trouvez la sortie',
   'form.width': 'Largeur',
   'form.height': 'Hauteur',
