@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
+import { keyParams } from '../../src/i18n/keys.js';
+
+// Texte fr avec les placeholders de touches remplacés (forme ZQSD).
+const frKeys = (key) => fr[key].replace(/\{(\w+)\}/g, (m, n) => keyParams('fr')[n] ?? m);
 
 // app.title / app.subtitle : texte laissé au développeur (plan dark-renommage.md) ;
 // seules la présence et la non-vacuité sont vérifiées, pas le libellé exact.
@@ -43,7 +47,7 @@ test('app.title et app.subtitle : clés présentes, non vides, issues de fr.js',
 
 test('textes conformes au plan (section 5)', () => {
   for (const [key, text] of Object.entries(EXPECTED)) {
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
   }
 });
 
@@ -97,7 +101,7 @@ const EXPECTED_FPS = {
 
 test('vue FPS : clés fps.* et libellés canvas avec les textes du plan', () => {
   for (const [key, text] of Object.entries(EXPECTED_FPS)) {
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
     assert.equal(t(key), text, `t(${key})`);
   }
 });
@@ -155,7 +159,7 @@ test('sortie : clés fps.goal et end.* présentes, non vides, textes du plan', (
   for (const [key, text] of Object.entries(EXPECTED_END)) {
     assert.equal(typeof fr[key], 'string', `clé manquante : ${key}`);
     assert.ok(fr[key].trim().length > 0, `clé vide : ${key}`);
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
     assert.equal(t(key), text, `t(${key})`);
   }
 });
@@ -193,7 +197,7 @@ test('tactile : textes clés du plan', () => {
   assert.equal(fr['touch.forwardLabel'], 'Avancer');
   assert.equal(fr['touch.run'], 'Courir');
   assert.equal(fr['touch.map'], 'Carte');
-  assert.equal(fr['fps.help'], EXPECTED_FPS['fps.help']);
+  assert.equal(frKeys('fps.help'), EXPECTED_FPS['fps.help']);
 });
 
 test('tactile : index.html, chaque data-i18n et data-i18n-aria-label a sa clé', () => {
@@ -266,7 +270,7 @@ test('pause : clés pause.*, touch.pause et touch.pauseLabel avec les textes du 
   for (const [key, text] of Object.entries(EXPECTED_PAUSE)) {
     assert.equal(typeof fr[key], 'string', `clé manquante : ${key}`);
     assert.ok(fr[key].trim().length > 0, `clé vide : ${key}`);
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
     assert.equal(t(key), text, `t(${key})`);
   }
 });
@@ -300,7 +304,7 @@ function readIndexHtml() {
 
 test('difficulté : 4 clés avec les textes du plan, info.current inchangé', () => {
   for (const [key, text] of Object.entries(EXPECTED_DIFFICULTY)) {
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
     assert.equal(t(key), text, key);
   }
   assert.equal(fr['info.current'], 'Graine : {seed} — {width} × {height}');
@@ -336,7 +340,7 @@ test('difficulté : <option> de #maze-difficulty = DIFFICULTY_IDS dans l\'ordre,
 
 // Rotation à la souris (plan docs/design/souris-pointer-lock.md §5, §6.6)
 test('souris : fps.help mentionne la souris après un clic, fps.helpTouch sans souris', () => {
-  assert.match(fr['fps.help'], /Tourner : ← → ou A E \(ou souris après un clic dans la vue, Échap la libère\) — /);
+  assert.match(frKeys('fps.help'), /Tourner : ← → ou A E \(ou souris après un clic dans la vue, Échap la libère\) — /);
   assert.ok(fr['fps.help'].includes('souris'));
   assert.ok(!fr['fps.helpTouch'].includes('souris'));
 });
@@ -354,7 +358,7 @@ test('partage : cinq clés présentes, non vides, textes du plan', () => {
   for (const [key, text] of Object.entries(EXPECTED_SHARE)) {
     assert.equal(typeof fr[key], 'string', `clé manquante : ${key}`);
     assert.ok(fr[key].trim().length > 0, `clé vide : ${key}`);
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
   }
 });
 
@@ -409,7 +413,7 @@ const EXPECTED_SCREENS = {
 
 test('écrans : clés title.* et setup.back avec les textes du plan', () => {
   for (const [key, text] of Object.entries(EXPECTED_SCREENS)) {
-    assert.equal(fr[key], text, key);
+    assert.equal(key === 'fps.help' ? frKeys(key) : fr[key], text, key);
     assert.equal(t(key), text, `t(${key})`);
   }
 });

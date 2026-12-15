@@ -3,6 +3,7 @@ import { en } from './en.js';
 import { es } from './es.js';
 import { fr } from './fr.js';
 import { it } from './it.js';
+import { keyParams } from './keys.js';
 import { pt } from './pt.js';
 
 /** Langues disponibles : code -> ressources. */
@@ -83,11 +84,9 @@ export function t(key, params) {
   if (typeof template !== 'string') {
     return String(key);
   }
-  if (!params) {
-    return template;
-  }
+  const merged = { ...keyParams(currentLocale), ...params };
   return template.replace(PARAM_PATTERN, (match, name) =>
-    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match,
+    Object.prototype.hasOwnProperty.call(merged, name) ? String(merged[name]) : match,
   );
 }
 

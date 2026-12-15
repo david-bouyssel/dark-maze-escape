@@ -7,6 +7,7 @@ import { es } from '../../src/i18n/es.js';
 import { it as itLocale } from '../../src/i18n/it.js';
 import { de } from '../../src/i18n/de.js';
 import { pt } from '../../src/i18n/pt.js';
+import { keyParams } from '../../src/i18n/keys.js';
 import {
   t, setLocale, getLocale, detectLocale, nextLocale, localeName, LOCALE_CODES, DEFAULT_LOCALE,
 } from '../../src/i18n/i18n.js';
@@ -94,9 +95,10 @@ describe('nextLocale / localeName / LOCALE_CODES', () => {
 });
 
 describe('touches affichées', () => {
-  const keyTexts = (l) => [l['fps.help'], l['rules.controlsKeyboard']];
+  const keyTexts = (l, code) => [l['fps.help'], l['rules.controlsKeyboard']]
+    .map((s) => s.replace(/\{(\w+)\}/g, (m, n) => keyParams(code)[n] ?? m));
   test('fr AZERTY (Z, Q, A E)', () => {
-    for (const s of keyTexts(fr)) {
+    for (const s of keyTexts(fr, 'fr')) {
       assert.match(s, /Z S/);
       assert.match(s, /Q D/);
       assert.match(s, /A E/);
@@ -104,7 +106,7 @@ describe('touches affichées', () => {
   });
   test('autres QWERTY/QWERTZ (W S, A D, Q E)', () => {
     for (const code of ['en', 'es', 'it', 'de', 'pt']) {
-      for (const s of keyTexts(ALL[code])) {
+      for (const s of keyTexts(ALL[code], code)) {
         assert.match(s, /W S/, code);
         assert.match(s, /A D/, code);
         assert.match(s, /Q E/, code);
@@ -113,7 +115,7 @@ describe('touches affichées', () => {
   });
   test('la carte reste « M »', () => {
     for (const [code, l] of Object.entries(ALL)) {
-      for (const s of keyTexts(l)) assert.match(s, /(\bM ?:|: M\b)/, code);
+      for (const s of keyTexts(l, code)) assert.match(s, /(\bM ?:|: M\b)/, code);
     }
   });
 });
