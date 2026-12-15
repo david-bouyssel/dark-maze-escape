@@ -68,7 +68,8 @@ import {
   monsterFrame,
   monsterFrameSprite,
 } from './render/monster-sprite.js';
-import { applyTranslations, detectLocale, getLocale, localeName, nextLocale, setLocale, t } from './i18n/i18n.js';
+import { applyTranslations, detectLocale, getLocale, LOCALE_CODES, localeName, setLocale, t } from './i18n/i18n.js';
+import { createFlagSvg } from './i18n/flags.js';
 import { APP_VERSION } from './version.js';
 import { selectBongGain } from './audio/bong.js';
 import { selectAlertGain, selectCryGain } from './audio/monster-cries.js';
@@ -96,7 +97,9 @@ const canvas = document.getElementById('maze-canvas');
 const fpsEnterButton = document.getElementById('fps-enter-button');
 const fpsExitButton = document.getElementById('fps-exit-button');
 const soundToggleButton = document.getElementById('sound-toggle-button');
-const langToggleButton = document.getElementById('lang-toggle-button');
+const langFlags = document.getElementById('lang-flags');
+/** Boutons-drapeaux, remplis par buildFlagButtons. */
+const flagButtons = [];
 const toggleRunButton = document.getElementById('toggle-run-button');
 const fpsHelp = document.getElementById('fps-help');
 const fpsHelpTouch = document.getElementById('fps-help-touch');
@@ -1724,18 +1727,43 @@ function applyLocale() {
   if (footerText !== null) {
     footerText.textContent = t('footer.credits', { version: APP_VERSION });
   }
-  if (langToggleButton !== null) {
-    const next = nextLocale(locale);
-    const language = localeName(next);
-    langToggleButton.textContent = language;
-    langToggleButton.setAttribute('aria-label', t('lang.switchLabel', { language }));
-    langToggleButton.lang = next;
+  for (const button of flagButtons) {
+    const code = button.getAttribute('data-lang');
+    const language = localeName(code);
+    button.lang = code;
+    button.setAttribute('aria-label', language);
+    button.title = language;
+    button.setAttribute('aria-pressed', String(code === locale));
   }
 }
 
-/** Passe à la langue suivante du cycle (fr, en, es, it, de, pt). */
-function toggleLocale() {
-  setLocale(nextLocale(getLocale()));
+/** Crée un bouton-drapeau par langue dans #lang-flags. */
+function buildFlagButtons() {
+  // Sans DOM complet (faux DOM minimal des tests), pas de drapeaux : la langue reste détectée.
+  if (langFlags === null || typeof document.createElementNS !== 'function') {
+    return;
+  }
+  for (const code of LOCALE_CODES) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'flag-button';
+    button.setAttribute('data-lang', code);
+    const svg = createFlagSvg(document, code);
+    if (svg !== null) {
+      button.appendChild(svg);
+    }
+    button.addEventListener('click', () => selectLocale(code));
+    langFlags.appendChild(button);
+    flagButtons.push(button);
+  }
+}
+
+/** Choisit la langue `code` ; sans effet si elle est déjà la langue courante. */
+function selectLocale(code) {
+  if (code === getLocale()) {
+    return;
+  }
+  setLocale(code);
   applyLocale();
   // Dynamic texts already on screen (texts built later use the new language by themselves).
   soundToggleButton.textContent = t(monsterAudio.isMuted() ? 'sound.unmute' : 'sound.mute');
@@ -1766,10 +1794,8 @@ function readBrowserLanguages() {
 
 function init() {
   setLocale(detectLocale(readBrowserLanguages()));
+  buildFlagButtons();
   applyLocale();
-  if (langToggleButton !== null) {
-    langToggleButton.addEventListener('click', toggleLocale);
-  }
 
   widthInput.min = heightInput.min = String(MAZE_LIMITS.minSize);
   widthInput.max = heightInput.max = String(MAZE_LIMITS.maxSize);

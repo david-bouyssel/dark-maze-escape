@@ -135,5 +135,5 @@ export const fr = Object.freeze({
   'footer.credits': 'Par DavidB · Version {version}',
   'footer.repo': 'Code source sur GitHub',
   'lang.name': 'Français',
-  'lang.switchLabel': 'Passer l’interface en {language}',
+  'lang.groupLabel': 'Langue',
 });

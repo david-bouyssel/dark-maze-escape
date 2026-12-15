@@ -28,8 +28,8 @@ describe('parité des 6 locales avec fr', () => {
         assert.notEqual(loc[key].trim(), '', `${code} ${key}`);
       }
     });
-    test(`${code} : lang.switchLabel contient {language}`, () => {
-      assert.ok(loc['lang.switchLabel'].includes('{language}'));
+    test(`${code} : lang.groupLabel présent`, () => {
+      assert.ok(loc['lang.groupLabel'].length > 0);
     });
   }
   test('lang.name distincts', () => {

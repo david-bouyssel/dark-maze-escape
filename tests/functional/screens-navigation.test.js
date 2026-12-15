@@ -81,6 +81,7 @@ async function loadMain(search = '', languages = undefined) {
       dataset: {},
       replaceChildren(...nodes) { this.children = nodes; },
       append(...nodes) { this.children.push(...nodes); },
+      appendChild(child) { (this.children ??= []).push(child); return child; },
       width: 300, height: 150, clientWidth: 640, clientHeight: 360,
       parentElement: { clientWidth: 640, clientHeight: 360 },
       classList: makeClassList(),
@@ -96,10 +97,16 @@ async function loadMain(search = '', languages = undefined) {
   const elements = new Map(ELEMENT_IDS.map((id) => [id, makeElement(id)]));
   if (elements.has('maze-difficulty')) elements.get('maze-difficulty').value = 'normal';
   fakeDocument.getElementById = (id) => elements.get(id) ?? null;
-  fakeDocument.createElement = (tag) => ({
-    tagName: tag, textContent: '', className: '', width: 0, height: 0, style: {},
-    getContext: () => fake2d(null),
-  });
+  fakeDocument.createElement = (tag) => {
+    const node = makeElement('');
+    node.tagName = tag;
+    node.width = 0;
+    node.height = 0;
+    node.className = '';
+    node.getContext = () => fake2d(null);
+    return node;
+  };
+  fakeDocument.createElementNS = (ns, tag) => ({ ...makeElement(''), tagName: tag, namespaceURI: ns });
 
   const fakeWindow = makeHost();
   fakeWindow.isSecureContext = false;
@@ -167,10 +174,13 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
       assert.equal(app.document.documentElement.lang, 'en');
       assert.equal(app.el('app-footer-text').textContent, en['footer.credits'].replace('{version}', 'dev'));
       assert.match(app.el('maze-info').textContent, /^Seed: /);
-      app.click('lang-toggle-button');
+      const flag = (code) => app.el('lang-flags').children.find((b) => b.getAttribute('data-lang') === code);
+      assert.equal(flag('en').getAttribute('aria-pressed'), 'true');
+      flag('es').dispatch('click');
       assert.equal(app.document.documentElement.lang, 'es');
       assert.match(app.el('maze-info').textContent, /^Semilla: /);
-      assert.equal(app.el('lang-toggle-button').lang, 'it');
+      assert.equal(flag('es').getAttribute('aria-pressed'), 'true');
+      assert.equal(flag('en').getAttribute('aria-pressed'), 'false');
     } finally {
       setLocale('fr');
     }
@@ -181,12 +191,36 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
       const app = await loadMain('');
       assert.equal(app.document.documentElement.lang, 'fr');
       assert.match(app.el('maze-info').textContent, /^Graine : /);
-      app.click('lang-toggle-button');
+      const flag = (code) => app.el('lang-flags').children.find((b) => b.getAttribute('data-lang') === code);
+      flag('en').dispatch('click');
       assert.equal(app.document.documentElement.lang, 'en');
       assert.match(app.el('maze-info').textContent, /^Seed: /);
-      for (let i = 0; i < 5; i++) app.click('lang-toggle-button');
+      flag('fr').dispatch('click');
       assert.equal(app.document.documentElement.lang, 'fr');
       assert.match(app.el('maze-info').textContent, /^Graine : /);
+    } finally {
+      setLocale('fr');
+    }
+  });
+
+  test('drapeaux : 6 boutons, lang/aria-label propres, clic sur la langue courante sans effet', async () => {
+    try {
+      const app = await loadMain('', ['en-US']);
+      const buttons = app.el('lang-flags').children;
+      assert.deepEqual(buttons.map((b) => b.getAttribute('data-lang')), ['fr', 'en', 'es', 'it', 'de', 'pt']);
+      for (const b of buttons) {
+        assert.equal(b.lang, b.getAttribute('data-lang'));
+        assert.ok(b.getAttribute('aria-label').length > 0);
+        assert.equal(b.title, b.getAttribute('aria-label'));
+        assert.equal(b.children.length, 1);
+      }
+      assert.deepEqual(buttons.filter((b) => b.getAttribute('aria-pressed') === 'true')
+        .map((b) => b.lang), ['en']);
+      const before = app.el('maze-info').textContent;
+      buttons.find((b) => b.lang === 'en').dispatch('click');
+      assert.equal(app.document.documentElement.lang, 'en');
+      assert.equal(app.el('maze-info').textContent, before);
+      assert.equal(buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').length, 1);
     } finally {
       setLocale('fr');
     }

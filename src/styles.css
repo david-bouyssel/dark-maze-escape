@@ -91,6 +91,51 @@ body {
   cursor: pointer;
 }
 
+/* Language flags in the footer: row of small flag buttons, current one highlighted. */
+#lang-flags {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.flag-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 3px;
+  background: transparent;
+  border: 1px solid var(--color-wall);
+  border-radius: 3px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.flag-button svg {
+  display: block;
+  width: 24px;
+  height: 16px;
+  outline: 1px solid var(--color-muted);
+}
+
+.flag-button[aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--color-text);
+  box-shadow: 0 0 0 1px var(--color-text);
+}
+
+.flag-button:hover,
+.flag-button:focus-visible {
+  opacity: 1;
+  border-color: var(--color-text);
+}
+
+.flag-button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
 /* Game screen (setup + FPS): transparent wrapper, its children keep the .app flex layout. */
 .screen-game {
   display: contents;
