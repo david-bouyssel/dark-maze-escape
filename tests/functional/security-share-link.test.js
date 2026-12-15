@@ -230,6 +230,8 @@ describe('scan statique du partage', () => {
   test('location et navigator.clipboard lus uniquement dans main.js (et score-store.js pour location)', () => {
     for (const [file, src] of code) {
       if (file === 'main.js') continue;
+      // Textes d'interface : le mot « clipboard » y est du texte affiché, pas un accès.
+      if (/(^|[\\/])i18n[\\/]en\.js$/.test(file)) continue;
       assert.ok(!src.includes('clipboard'), `${file} touche au presse-papiers`);
       if (file === SCORE_STORE) {
         // Lecture seule de env.location.pathname / protocol, jamais d'écriture ni de navigation.

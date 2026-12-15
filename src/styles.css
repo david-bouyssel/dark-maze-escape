@@ -81,6 +81,16 @@ body {
   color: inherit;
 }
 
+.link-button {
+  background: none;
+  border: 0;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Game screen (setup + FPS): transparent wrapper, its children keep the .app flex layout. */
 .screen-game {
   display: contents;

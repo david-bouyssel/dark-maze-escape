@@ -1,4 +1,42 @@
+import { en } from './en.js';
 import { fr } from './fr.js';
+
+/** Langues disponibles : code -> ressources. */
+const LOCALES = Object.freeze({ fr, en });
+export const DEFAULT_LOCALE = 'fr';
+let currentLocale = DEFAULT_LOCALE;
+
+/** @returns {string} code de la langue courante ('fr' ou 'en') */
+export function getLocale() {
+  return currentLocale;
+}
+
+/**
+ * Change la langue courante. Code inconnu -> ignoré.
+ * @param {unknown} code
+ * @returns {boolean} true si la langue a changé de valeur valide
+ */
+export function setLocale(code) {
+  if (typeof code !== 'string' || !Object.hasOwn(LOCALES, code)) {
+    return false;
+  }
+  currentLocale = code;
+  return true;
+}
+
+/**
+ * Langue initiale d'après les langues du navigateur : français si la première
+ * est une variante du français, anglais pour toute autre langue connue,
+ * français si l'information manque.
+ * @param {unknown} languages navigator.languages
+ * @returns {string}
+ */
+export function detectLocale(languages) {
+  if (!Array.isArray(languages) || typeof languages[0] !== 'string') {
+    return DEFAULT_LOCALE;
+  }
+  return /^fr(-|$)/i.test(languages[0]) ? 'fr' : 'en';
+}
 
 const PARAM_PATTERN = /\{(\w+)\}/g;
 
@@ -11,7 +49,8 @@ const PARAM_PATTERN = /\{(\w+)\}/g;
  * @returns {string}
  */
 export function t(key, params) {
-  const template = Object.prototype.hasOwnProperty.call(fr, key) ? fr[key] : null;
+  const resources = LOCALES[currentLocale];
+  const template = Object.prototype.hasOwnProperty.call(resources, key) ? resources[key] : null;
   if (typeof template !== 'string') {
     return String(key);
   }

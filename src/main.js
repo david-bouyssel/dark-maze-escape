@@ -68,7 +68,7 @@ import {
   monsterFrame,
   monsterFrameSprite,
 } from './render/monster-sprite.js';
-import { applyTranslations, t } from './i18n/i18n.js';
+import { applyTranslations, detectLocale, getLocale, setLocale, t } from './i18n/i18n.js';
 import { APP_VERSION } from './version.js';
 import { selectBongGain } from './audio/bong.js';
 import { selectAlertGain, selectCryGain } from './audio/monster-cries.js';
@@ -96,6 +96,7 @@ const canvas = document.getElementById('maze-canvas');
 const fpsEnterButton = document.getElementById('fps-enter-button');
 const fpsExitButton = document.getElementById('fps-exit-button');
 const soundToggleButton = document.getElementById('sound-toggle-button');
+const langToggleButton = document.getElementById('lang-toggle-button');
 const toggleRunButton = document.getElementById('toggle-run-button');
 const fpsHelp = document.getElementById('fps-help');
 const fpsHelpTouch = document.getElementById('fps-help-touch');
@@ -1708,12 +1709,62 @@ function onKeyUp(event) {
   }
 }
 
-function init() {
+/**
+ * Applique la langue courante : textes statiques, titre de page, attribut lang, pied de
+ * page et bouton de langue. Aucun stockage : la langue n'est pas conservée.
+ */
+function applyLocale() {
+  const locale = getLocale();
   applyTranslations(document);
   document.title = t('app.title');
+  if (document.documentElement) {
+    document.documentElement.lang = locale;
+  }
   const footerText = document.getElementById('app-footer-text');
   if (footerText !== null) {
     footerText.textContent = t('footer.credits', { version: APP_VERSION });
+  }
+  if (langToggleButton !== null) {
+    langToggleButton.lang = locale === 'fr' ? 'en' : 'fr';
+  }
+}
+
+/** Bascule français <-> anglais. */
+function toggleLocale() {
+  setLocale(getLocale() === 'fr' ? 'en' : 'fr');
+  applyLocale();
+  // Dynamic texts already on screen (texts built later use the new language by themselves).
+  soundToggleButton.textContent = t(monsterAudio.isMuted() ? 'sound.unmute' : 'sound.mute');
+  clearError();
+  shareStatus.textContent = '';
+  if (currentMaze !== null) {
+    infoElement.textContent = t('info.current', {
+      seed: currentMaze.seed,
+      width: currentMaze.width,
+      height: currentMaze.height,
+    });
+  }
+  canvas.setAttribute('aria-label', t('canvas.label'));
+  if (!scoresScreen.hidden) {
+    renderScoreTables();
+  }
+  updateReplayControls();
+}
+
+/** Langues préférées du navigateur ; `undefined` si indisponibles (ne lève jamais). */
+function readBrowserLanguages() {
+  try {
+    return typeof navigator === 'undefined' ? undefined : navigator.languages;
+  } catch {
+    return undefined;
+  }
+}
+
+function init() {
+  setLocale(detectLocale(readBrowserLanguages()));
+  applyLocale();
+  if (langToggleButton !== null) {
+    langToggleButton.addEventListener('click', toggleLocale);
   }
 
   widthInput.min = heightInput.min = String(MAZE_LIMITS.minSize);

@@ -18,7 +18,9 @@ graine (cul-de-sac le plus éloigné du départ, porte lumineuse en FPS, marqueu
 dessus et sur l'automap) : y entrer en FPS donne la victoire et un écran de fin
 (« Rejouer », « Nouveau labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
 focus), fenêtre de règles, bilan de fin (temps, part explorée, distance), replay de la
-partie vu de dessus, sous-titres des sons et bascule du son (touche X), « toujours courir » (Verr Maj). Monstre en FPS : apparition loin du départ
+partie vu de dessus, sous-titres des sons et bascule du son (touche X), « toujours courir » (Verr Maj). Interface
+bilingue français/anglais (`src/i18n/fr.js`, `en.js`), langue choisie d'après le navigateur et
+bouton de bascule dans le pied de page (non conservée : aucun stockage). Monstre en FPS : apparition loin du départ
 (déterministe par graine), immobile 3 s, puis errance ou traque par plus court chemin ;
 plus rapide que la marche, moins que la course ; un contact donne la défaite. À chaque changement de direction, le monstre émet un
 « bong bong » grave synthétisé en Web Audio (sans fichier son), d'autant plus fort qu'il
@@ -66,7 +68,7 @@ Aucun `npm install` requis (zéro dépendance).
    avant de considérer une tâche terminée.
 4. **Toute nouvelle fonctionnalité** doit être accompagnée de tests unitaires ; ajouter un
    test fonctionnel si un flux utilisateur change.
-5. **Ressources utilisateur** (textes) : toujours passer par `src/i18n/fr.js`, jamais de
+5. **Ressources utilisateur** (textes) : toujours passer par `src/i18n/fr.js` et `en.js` (même clés), jamais de
    texte en dur (ni dans `index.html`, ni dans le JS).
 6. Respecter l'architecture existante — ne pas introduire de nouvelle couche/pattern sans
    nécessité claire. Aucune dépendance npm sans décision explicite.

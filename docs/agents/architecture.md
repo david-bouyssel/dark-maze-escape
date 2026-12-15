@@ -17,7 +17,8 @@ src/                             # racine servie au navigateur (et seulement ell
                                  # l'état de manche est délégué à game/round.js
   i18n/
     fr.js                        # ressources texte françaises (export nommé `fr`)
-    i18n.js                      # t(key, params) + applyTranslations(root)
+    en.js                        # ressources texte anglaises (export nommé `en`, mêmes clés)
+    i18n.js                      # t(key, params), applyTranslations(root), setLocale/getLocale/detectLocale
   storage/
     score-store.js               # SCORE_COOKIE, createScoreStore({ document, location }) : load() / save(table), seul accès au cookie, ne lève jamais
   maze/

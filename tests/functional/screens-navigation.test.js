@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fr } from '../../src/i18n/fr.js';
+import { en } from '../../src/i18n/en.js';
+import { setLocale } from '../../src/i18n/i18n.js';
 
 const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
 const TAGS = [...html.matchAll(/<[^>]*\sid="([^"]+)"[^>]*>/g)]
@@ -63,11 +65,12 @@ function makeClassList() {
 }
 
 /** Charge une instance neuve de main.js avec la requête donnée. */
-async function loadMain(search = '') {
+async function loadMain(search = '', languages = undefined) {
   const fakeDocument = {
     ...makeHost(), title: '', hidden: false, activeElement: null, pointerLockElement: null,
     querySelectorAll: () => [],
     body: { classList: makeClassList() },
+    documentElement: { lang: 'fr' },
     exitPointerLock() {},
   };
   const titleDraws = { count: 0 };
@@ -113,7 +116,7 @@ async function loadMain(search = '') {
       origin: 'http://127.0.0.1:8080', pathname: '/dark-maze-escape/' },
   });
   Object.defineProperty(globalThis, 'navigator', {
-    configurable: true, get: () => ({ userAgent: 'test' }),
+    configurable: true, get: () => ({ userAgent: 'test', languages }),
   });
   Object.defineProperty(globalThis, 'crypto', {
     configurable: true, writable: true,
@@ -124,6 +127,7 @@ async function loadMain(search = '') {
   const el = (id) => elements.get(id);
   return {
     el,
+    document: fakeDocument,
     frames,
     window: fakeWindow,
     titleDraws,
@@ -153,6 +157,38 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   after(() => {
     for (const n of GLOBALS) {
       if (saved[n]) Object.defineProperty(globalThis, n, saved[n]); else delete globalThis[n];
+    }
+  });
+
+  test('langue : navigateur anglais -> interface anglaise, bouton bascule vers le français', async () => {
+    try {
+      const app = await loadMain('', ['en-US']);
+      assert.equal(app.document.title, en['app.title']);
+      assert.equal(app.document.documentElement.lang, 'en');
+      assert.equal(app.el('app-footer-text').textContent, en['footer.credits'].replace('{version}', 'dev'));
+      assert.match(app.el('maze-info').textContent, /^Seed: /);
+      app.click('lang-toggle-button');
+      assert.equal(app.document.documentElement.lang, 'fr');
+      assert.match(app.el('maze-info').textContent, /^Graine : /);
+      assert.equal(app.el('app-footer-text').textContent, fr['footer.credits'].replace('{version}', 'dev'));
+      assert.equal(app.el('lang-toggle-button').lang, 'en');
+    } finally {
+      setLocale('fr');
+    }
+  });
+
+  test('langue : sans information du navigateur -> français ; bascule vers l’anglais et retour', async () => {
+    try {
+      const app = await loadMain('');
+      assert.equal(app.document.documentElement.lang, 'fr');
+      assert.match(app.el('maze-info').textContent, /^Graine : /);
+      app.click('lang-toggle-button');
+      assert.equal(app.document.documentElement.lang, 'en');
+      assert.match(app.el('maze-info').textContent, /^Seed: /);
+      app.click('lang-toggle-button');
+      assert.match(app.el('maze-info').textContent, /^Graine : /);
+    } finally {
+      setLocale('fr');
     }
   });
 
