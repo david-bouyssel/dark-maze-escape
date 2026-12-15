@@ -1396,6 +1396,10 @@ function boundKeyDownAction(event) {
   if (viewMode !== VIEW_FPS || event.ctrlKey || event.metaKey || event.altKey) {
     return null;
   }
+  // Shift+Tab keeps its native browser behaviour (focus backward).
+  if (event.shiftKey && event.code === 'Tab') {
+    return null;
+  }
   return actionForCode(event.code);
 }
 
@@ -1642,6 +1646,10 @@ function onKeyDown(event) {
   // Victory animation: any bound key (Escape included) skips it, staying in FPS. A key
   // still held from the walk into the exit (auto-repeat) does not skip.
   if (isVictoryPlaying()) {
+    // Tab keeps its native behaviour here (neither skip nor map toggle).
+    if (action === ACTION.TOGGLE_MAP) {
+      return;
+    }
     event.preventDefault();
     if (!event.repeat) {
       finishVictory();

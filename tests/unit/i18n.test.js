@@ -94,7 +94,7 @@ test('index.html : aucun texte alphabétique visible en dur', () => {
 const EXPECTED_FPS = {
   'fps.enter': 'Jouer',
   'fps.exit': 'Retour au choix de labyrinthe',
-  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : Verr Maj (Maj : marcher) — Carte : M — Pause : P — Son : X — Quitter : Échap',
+  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : Verr Maj (Maj : marcher) — Carte : Tab — Pause : P — Son : X — Quitter : Échap',
   'canvas.labelFps': 'Vue à la première personne dans le labyrinthe',
   'canvas.labelFpsMap': 'Carte des zones explorées du labyrinthe',
 };
@@ -469,9 +469,9 @@ test('règles : chaque data-i18n de #rules-screen existe dans fr.js, chaîne non
   }
 });
 
-test('règles : les touches de rules.controlsKeyboard (M, P, X, Échap) existent dans KEY_BINDINGS', async () => {
+test('règles : les touches de rules.controlsKeyboard (Tab, P, X, Échap) existent dans KEY_BINDINGS', async () => {
   const { KEY_BINDINGS } = await import('../../src/game/input.js');
-  for (const [code, letter] of [['KeyM', 'M'], ['KeyP', 'P'], ['KeyX', 'X'], ['Escape', 'Échap']]) {
+  for (const [code, letter] of [['Tab', 'Tab'], ['KeyP', 'P'], ['KeyX', 'X'], ['Escape', 'Échap']]) {
     assert.ok(Object.hasOwn(KEY_BINDINGS, code), `${code} absente de KEY_BINDINGS`);
     assert.match(fr['rules.controlsKeyboard'], new RegExp(`(^|[^A-Za-zÀ-ÿ])${letter}([^A-Za-zÀ-ÿ]|$)`), letter);
   }

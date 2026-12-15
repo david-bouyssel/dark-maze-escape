@@ -28,7 +28,7 @@ DOM se vérifient manuellement (voir plus bas).
   `#end-screen` (HTML, à juger sur le `screenshot`).
 - Entrées (`KeyboardEvent.code`) : `KeyW`/`ArrowUp` avancer, `KeyS`/`ArrowDown` reculer,
   `KeyQ`/`ArrowLeft` et `KeyE`/`ArrowRight` tourner, `KeyA`/`KeyD` pas de côté,
-  `ShiftLeft` courir, `KeyM` carte plein écran, `KeyP` pause / reprise (`#pause-screen`,
+  `ShiftLeft` courir, `Tab` carte plein écran, `KeyP` pause / reprise (`#pause-screen`,
   HTML), `Escape` retour à la vue de dessus. Si le navigateur piloté perd le focus, la
   manche se met en pause (`blur`) : vérifier que `#pause-screen` est masqué avant de
   juger un critère, un `KeyP` le referme.
@@ -188,9 +188,9 @@ redimensionnement en FPS -> rendu toujours net ; fluidité correcte en 64 x 64 ;
 sans erreur.
 
 Automap (vue FPS) : mini-carte semi-transparente en bas à gauche, centrée sur le joueur,
-nord en haut ; elle se remplit en explorant ; aucune zone non vue n'apparaît ; M (AZERTY
-et QWERTY) ouvre la carte plein écran cadrée sur tout le labyrinthe, M la ferme ;
-maintenir M ne fait pas clignoter ; on peut marcher carte ouverte ; Échap carte ouverte ->
+nord en haut ; elle se remplit en explorant ; aucune zone non vue n'apparaît ; Tab (AZERTY
+et QWERTY) ouvre la carte plein écran cadrée sur tout le labyrinthe, Tab la ferme ;
+maintenir Tab ne fait pas clignoter ; on peut marcher carte ouverte ; Échap carte ouverte ->
 vue de dessus ; réentrée -> mini-carte, exploration conservée ; « Nouveau labyrinthe » ->
 exploration remise à zéro ; redimensionnement -> carte toujours en bas à gauche, nette ;
 fluidité correcte en 64 x 64 carte ouverte ; console sans erreur.

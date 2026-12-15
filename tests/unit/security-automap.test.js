@@ -168,10 +168,9 @@ describe('scan statique automap', () => {
 });
 
 describe('clavier TOGGLE_MAP', () => {
-  test('seules KeyM et Semicolon déclenchent la bascule', () => {
-    assert.equal(actionForCode('KeyM'), ACTION.TOGGLE_MAP);
-    assert.equal(actionForCode('Semicolon'), ACTION.TOGGLE_MAP);
-    for (const c of ['KeyN', 'Comma', 'Period', 'Quote', 'Tab', 'F5', 'KeyL', '', 'm', ';', 'keym', '__proto__']) {
+  test('seule Tab déclenche la bascule', () => {
+    assert.equal(actionForCode('Tab'), ACTION.TOGGLE_MAP);
+    for (const c of ['KeyN', 'Comma', 'Period', 'Quote', 'KeyM', 'Semicolon', 'F5', 'KeyL', '', 'm', ';', 'keym', '__proto__']) {
       assert.notEqual(actionForCode(c), ACTION.TOGGLE_MAP, c);
     }
   });

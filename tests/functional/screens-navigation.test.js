@@ -285,10 +285,10 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.deepEqual(app.visible(), ['title', 'rules']);
   });
 
-  test('règles (T7) : touches de jeu (ZQSD, M, P) sans effet sur l’écran des règles', async () => {
+  test('règles (T7) : touches de jeu (ZQSD, Tab, P) sans effet sur l’écran des règles', async () => {
     const app = await loadMain('');
     app.click('title-rules-button');
-    for (const code of ['KeyW', 'KeyM', 'KeyP', 'KeyX', 'Space']) app.key(code);
+    for (const code of ['KeyW', 'Tab', 'KeyP', 'KeyX', 'Space']) app.key(code);
     assert.deepEqual(app.visible(), ['title', 'rules']);
     assert.equal(app.inFps(), false);
   });

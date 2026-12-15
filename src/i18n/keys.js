@@ -17,7 +17,6 @@ export const KEY_LABELS = Object.freeze({
     turnRight: 'E',
     strafeLeft: 'Q',
     strafeRight: 'D',
-    map: 'M',
   }),
   qwerty: Object.freeze({
     forward: 'W',
@@ -26,15 +25,14 @@ export const KEY_LABELS = Object.freeze({
     turnRight: 'E',
     strafeLeft: 'A',
     strafeRight: 'D',
-    map: 'M',
   }),
 });
 
 /**
- * Paramètres de texte {moveKeys}, {turnKeys}, {strafeKeys}, {mapKey} pour une langue.
+ * Paramètres de texte {moveKeys}, {turnKeys}, {strafeKeys} pour une langue.
  * Langue inconnue -> disposition QWERTY.
  * @param {unknown} locale
- * @returns {{moveKeys: string, turnKeys: string, strafeKeys: string, mapKey: string}}
+ * @returns {{moveKeys: string, turnKeys: string, strafeKeys: string}}
  */
 export function keyParams(locale) {
   const layout =
@@ -46,6 +44,5 @@ export function keyParams(locale) {
     moveKeys: `${k.forward} ${k.back}`,
     turnKeys: `${k.turnLeft} ${k.turnRight}`,
     strafeKeys: `${k.strafeLeft} ${k.strafeRight}`,
-    mapKey: k.map,
   };
 }

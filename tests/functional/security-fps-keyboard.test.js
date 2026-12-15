@@ -161,7 +161,7 @@ const BOUND = [
   'KeyA', 'KeyD', 'ShiftLeft', 'ShiftRight',
 ];
 const UNBOUND = [
-  'Tab', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Space', 'Enter',
+  'KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Space', 'Enter',
   'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'AltLeft',
   'MetaLeft', 'KeyZ', 'KeyR', 'CapsLock',
 ];
@@ -169,6 +169,7 @@ const MODIFIERS = [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { ctr
 
 const enterButton = () => elements.get('fps-enter-button');
 const form = () => elements.get('maze-form');
+const mapLabel = () => elements.get('maze-canvas').getAttribute('aria-label');
 
 describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   before(async () => {
@@ -240,6 +241,12 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     assert.equal(loopFrameCount(), 0, 'aucune boucle de jeu hors FPS');
   });
 
+  test('vue de dessus : Tab reste natif (pas de preventDefault)', () => {
+    assert.equal(press('keydown', 'Tab').defaultPrevented, false);
+    assert.equal(press('keydown', 'Tab', { shiftKey: true }).defaultPrevented, false);
+    press('keyup', 'Tab');
+  });
+
   test('entrée en FPS : une seule image en attente, formulaire masqué', () => {
     enterButton().dispatch('click', {});
     assert.equal(form().hidden, true);
@@ -266,7 +273,40 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     assert.equal(form().hidden, true, 'Ctrl/Alt+Échap ne quitte pas la vue FPS');
   });
 
-  test('FPS : touches non liées (Tab, F5, F11, F12...) jamais bloquées', () => {
+  test('FPS : Tab bascule la carte avec preventDefault, une seule fois par appui (répétition filtrée)', () => {
+    const before = mapLabel();
+    assert.equal(press('keydown', 'Tab').defaultPrevented, true, 'Tab lié en FPS');
+    const open = mapLabel();
+    assert.notEqual(open, before, 'carte plein écran ouverte');
+    for (let i = 0; i < 5; i++) {
+      assert.equal(press('keydown', 'Tab', { repeat: true }).defaultPrevented, true);
+    }
+    assert.equal(mapLabel(), open, 'auto-répétition : aucune bascule');
+    assert.equal(press('keyup', 'Tab').defaultPrevented, false, 'keyup jamais bloqué');
+    press('keydown', 'Tab');
+    press('keyup', 'Tab');
+    assert.equal(mapLabel(), before, 'second appui : retour à la mini-carte');
+  });
+
+  test('FPS : Maj/Ctrl/Meta/Alt+Tab ignorés (natif), carte inchangée', () => {
+    const before = mapLabel();
+    for (const mod of [{ shiftKey: true }, ...MODIFIERS]) {
+      assert.equal(press('keydown', 'Tab', mod).defaultPrevented, false, JSON.stringify(mod));
+      press('keyup', 'Tab', mod);
+    }
+    assert.equal(mapLabel(), before);
+  });
+
+  test('FPS : M et Semicolon ne bloquent rien et ne basculent pas la carte', () => {
+    const before = mapLabel();
+    for (const code of ['KeyM', 'Semicolon']) {
+      assert.equal(press('keydown', code).defaultPrevented, false, code);
+      press('keyup', code);
+    }
+    assert.equal(mapLabel(), before);
+  });
+
+  test('FPS : touches non liées (F5, F11, F12, M...) jamais bloquées', () => {
     for (const code of UNBOUND) {
       assert.equal(press('keydown', code).defaultPrevented, false, `keydown ${code}`);
     }
@@ -307,6 +347,10 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
     fakeDocument.dispatch('visibilitychange', {});
     assert.equal(loopFrameCount(), 0, 'retour visible : aucune reprise implicite');
     assert.equal(elements.get('pause-screen').hidden, false, 'écran de pause affiché');
+    const pausedMap = mapLabel();
+    assert.equal(press('keydown', 'Tab').defaultPrevented, false, 'pause : Tab natif');
+    press('keyup', 'Tab');
+    assert.equal(mapLabel(), pausedMap, 'pause : carte inchangée');
     assert.equal(press('keydown', 'KeyP').defaultPrevented, true, 'P reprend');
     press('keyup', 'KeyP');
     assert.equal(loopFrameCount(), 1, 'reprise explicite : une seule image en attente');
@@ -408,7 +452,10 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   });
 
   test('fin de manche : seule Échap est traitée, aucune autre touche bloquée ni relance', () => {
-    const others = [...BOUND, 'KeyM', 'Tab', 'Enter', 'Space', 'NumpadEnter', 'F5'];
+    const others = [...BOUND, 'Tab', 'KeyM', 'Semicolon', 'Enter', 'Space', 'NumpadEnter', 'F5'];
+    const endMap = mapLabel();
+    assert.equal(press('keydown', 'Tab').defaultPrevented, false, 'fin : Tab natif');
+    assert.equal(mapLabel(), endMap, 'fin : carte inchangée');
     for (const code of others) {
       assert.equal(press('keydown', code).defaultPrevented, false, `fin : keydown ${code}`);
       assert.equal(press('keyup', code).defaultPrevented, false, `fin : keyup ${code}`);

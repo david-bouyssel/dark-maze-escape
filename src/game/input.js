@@ -33,8 +33,7 @@ export const KEY_BINDINGS = Object.freeze({
   ShiftLeft: ACTION.RUN,
   ShiftRight: ACTION.RUN,
   Escape: ACTION.EXIT,
-  KeyM: ACTION.TOGGLE_MAP, // M on QWERTY
-  Semicolon: ACTION.TOGGLE_MAP, // M on AZERTY
+  Tab: ACTION.TOGGLE_MAP, // same physical key on AZERTY and QWERTY
   KeyP: ACTION.PAUSE, // P on AZERTY and QWERTY
   KeyX: ACTION.TOGGLE_SOUND, // X on AZERTY and QWERTY
 });

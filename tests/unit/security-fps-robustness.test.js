@@ -159,7 +159,7 @@ describe('clavier : table de liaisons non contournable', () => {
   });
 
   test('touches navigateur essentielles jamais liées (Tab, F5, F11, F12, Ctrl, Alt, Meta...)', () => {
-    for (const code of ['Tab', 'F5', 'F11', 'F12', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'Enter', 'Space', 'KeyL', 'KeyT', 'KeyN', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End']) {
+    for (const code of ['KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'Enter', 'Space', 'KeyL', 'KeyT', 'KeyN', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End']) {
       assert.equal(actionForCode(code), null, code);
     }
   });

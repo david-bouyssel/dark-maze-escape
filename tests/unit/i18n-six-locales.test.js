@@ -113,9 +113,14 @@ describe('touches affichées', () => {
       }
     }
   });
-  test('la carte reste « M »', () => {
+  test('la carte n\'est plus « M »', () => {
     for (const [code, l] of Object.entries(ALL)) {
-      for (const s of keyTexts(l, code)) assert.match(s, /(\bM ?:|: M\b)/, code);
+      for (const s of keyTexts(l, code)) assert.doesNotMatch(s, /(\bM ?:|: M\b|\bM \()/, code);
+    }
+  });
+  test('la carte est « Tab »', () => {
+    for (const [code, l] of Object.entries(ALL)) {
+      for (const s of keyTexts(l, code)) assert.match(s, /(\bTab ?:|: Tab\b)/, code);
     }
   });
 });

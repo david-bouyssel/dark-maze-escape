@@ -34,8 +34,7 @@ const EXPECTED_BINDINGS = {
   ShiftLeft: 'run',
   ShiftRight: 'run',
   Escape: 'exit',
-  KeyM: 'toggleMap',
-  Semicolon: 'toggleMap',
+  Tab: 'toggleMap',
   KeyP: 'pause',
   KeyX: 'toggleSound',
 };
@@ -60,7 +59,7 @@ describe('actionForCode', () => {
   }
 
   test('codes inconnus -> null', () => {
-    for (const code of ['KeyZ', 'Space', 'Enter', 'Tab', 'F5', '', undefined, null, 'keyw', 'w', 'toString', '__proto__', 'constructor']) {
+    for (const code of ['KeyZ', 'Space', 'Enter', 'KeyM', 'Semicolon', 'F5', '', undefined, null, 'keyw', 'w', 'toString', '__proto__', 'constructor']) {
       assert.equal(actionForCode(code), null, String(code));
     }
   });

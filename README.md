@@ -49,7 +49,7 @@ Commandes en vue FPS (touches physiques : AZERTY et QWERTY) :
 | Pas de côté | Q D |
 | Courir | Maj (gauche ou droite) |
 | Toujours courir | Verr Maj (Maj fait alors marcher) |
-| Carte plein écran (zones explorées) | M (sur AZERTY : la touche M à droite de L) |
+| Carte plein écran (zones explorées) | Tab |
 | Pause / reprise | P (ou le bouton « Reprendre ») |
 | Couper / rétablir le son | X |
 | Quitter la vue FPS | Échap (ou le bouton « Retour au choix de labyrinthe ») |

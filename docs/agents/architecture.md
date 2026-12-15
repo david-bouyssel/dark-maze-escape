@@ -155,7 +155,7 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   échantillon, tampon unique alloué par manche, compaction au-delà de `REPLAY.maxSamples`),
   modifié sur place par `recordReplaySample`. `finishReplay` en tire un instantané gelé et
   copié (`lastReplay`).
-  `ACTION.TOGGLE_MAP` (`KeyM` et `Semicolon`, M sur QWERTY et AZERTY) bascule
+  `ACTION.TOGGLE_MAP` (`Tab`, même touche sur QWERTY et AZERTY ; Maj+Tab ignoré, `preventDefault` de Tab seulement en vue FPS) bascule
   `AUTOMAP_MODE.MINI` / `FULL` ; `drawAutomap` est appelé après `drawFpsView`.
   `ACTION.TOGGLE_SOUND` (`KeyX`, bouton `#sound-toggle-button`) appelle `toggleSound()` :
   `monsterAudio.setMuted(!isMuted())`, libellé et `aria-pressed` mis à jour. Actif en FPS,
@@ -466,7 +466,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     (`resumeRound()` : `P`, « Reprendre », bouton tactile « Pause ») : `resumeGame`, écran
     masqué, actions vidées, `monsterAudio.resume()`, `gameLoop.start()`, focus sur le
     bouton de sortie. Redimensionnement en pause : `render()` redessine la dernière image
-    (boucle arrêtée). La carte (`M`, bouton « Carte ») est ignorée en pause.
+    (boucle arrêtée). La carte (`Tab`, bouton « Carte ») est ignorée en pause.
 14. Sous-titres des sons (`main.js`, `captionState` gelé, `createCaptionState()`) : `stepCaptions`
     à chaque pas de monstre (étape 9), rendu par `renderSoundCaptions()` dans `#sound-captions`
     (`aria-hidden="true"`, un `<p>` par légende, libellé en `textContent` depuis `fr.js` via

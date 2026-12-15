@@ -13,7 +13,7 @@ personne (raycasting sur canvas 2D, commandes au clavier ZQSD/WASD + flèches, r
 dans le labyrinthe généré, avec retour à la vue de dessus. Murs de la vue FPS texturés
 procéduralement (motifs générés en code, sans fichier image), sol carrelé et plafond
 à panneaux sombres texturés (floor casting). Automap en vue FPS (mini-carte en bas à gauche, carte
-plein écran avec la touche M, zones explorées seulement). Sortie déterministe par
+plein écran avec la touche Tab, zones explorées seulement). Sortie déterministe par
 graine (cul-de-sac le plus éloigné du départ, porte lumineuse en FPS, marqueur en vue de
 dessus et sur l'automap) : y entrer en FPS donne la victoire et un écran de fin
 (« Rejouer », « Nouveau labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du

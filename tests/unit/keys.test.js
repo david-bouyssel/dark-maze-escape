@@ -22,11 +22,11 @@ function withLocale(code, fn) {
 }
 
 test('keyParams fr = AZERTY', () => {
-  assert.deepEqual(keyParams('fr'), { moveKeys: 'Z S', turnKeys: 'A E', strafeKeys: 'Q D', mapKey: 'M' });
+  assert.deepEqual(keyParams('fr'), { moveKeys: 'Z S', turnKeys: 'A E', strafeKeys: 'Q D' });
 });
 
 test('keyParams en = QWERTY', () => {
-  assert.deepEqual(keyParams('en'), { moveKeys: 'W S', turnKeys: 'Q E', strafeKeys: 'A D', mapKey: 'M' });
+  assert.deepEqual(keyParams('en'), { moveKeys: 'W S', turnKeys: 'Q E', strafeKeys: 'A D' });
 });
 
 test('keyParams autres langues et inconnues = QWERTY', () => {
