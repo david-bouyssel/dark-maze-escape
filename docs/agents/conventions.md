@@ -45,18 +45,20 @@
   jamais de comparaison de chaînes naïve (Windows).
 
 ## Ressources utilisateur
-- Tous les textes affichés vivent dans `src/i18n/fr.js` et `src/i18n/en.js` : objets gelés
+- Tous les textes affichés vivent dans `src/i18n/{fr,en,es,it,de,pt}.js` : objets gelés
   à plat, mêmes clés et mêmes paramètres `{nom}` (vérifié par
   `tests/unit/i18n-locales.test.js`), clés pointées (`form.width`, `errors.seed`…).
-  Toute nouvelle clé s'ajoute aux deux fichiers.
+  Toute nouvelle clé s'ajoute à tous les fichiers.
 - Accès : `t(key, params)` (clé inconnue -> renvoie la clé, jamais d'exception).
 - `index.html` ne contient aucun texte visible en dur : les éléments portent
   `data-i18n="<clé>"` (rempli en `textContent`) ou `data-i18n-aria-label="<clé>"`
   (rempli en `aria-label`) via `applyTranslations(root)`. `document.title` est renseigné
   par `main.js` via `t('app.title')`.
 - Langue : français par défaut ; au chargement, `detectLocale(navigator.languages)` choisit
-  anglais si la première langue du navigateur n'est pas le français. Le bouton du pied de
-  page (`#lang-toggle-button`) bascule FR/EN sans stockage (la langue n'est pas conservée).
+  la première langue du navigateur si elle est prise en charge (6 langues : fr, en, es, it,
+  de, pt), sinon l'anglais. Le bouton du pied de page (`#lang-toggle-button`) passe à la
+  langue suivante du cycle fr, en, es, it, de, pt (`nextLocale`) et affiche son nom
+  (`lang.name`), sans stockage (la langue n'est pas conservée).
   `main.js` rafraîchit les textes dynamiques visibles dans `toggleLocale()` : tout nouveau
   texte dynamique affiché hors vue FPS doit y être rafraîchi.
 - Ajouter une langue : nouveau fichier `src/i18n/<code>.js` de mêmes clés, à enregistrer

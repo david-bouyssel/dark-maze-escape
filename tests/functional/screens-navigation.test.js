@@ -160,7 +160,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     }
   });
 
-  test('langue : navigateur anglais -> interface anglaise, bouton bascule vers le français', async () => {
+  test('langue : navigateur anglais -> interface anglaise, le bouton passe à la langue suivante (es)', async () => {
     try {
       const app = await loadMain('', ['en-US']);
       assert.equal(app.document.title, en['app.title']);
@@ -168,10 +168,9 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
       assert.equal(app.el('app-footer-text').textContent, en['footer.credits'].replace('{version}', 'dev'));
       assert.match(app.el('maze-info').textContent, /^Seed: /);
       app.click('lang-toggle-button');
-      assert.equal(app.document.documentElement.lang, 'fr');
-      assert.match(app.el('maze-info').textContent, /^Graine : /);
-      assert.equal(app.el('app-footer-text').textContent, fr['footer.credits'].replace('{version}', 'dev'));
-      assert.equal(app.el('lang-toggle-button').lang, 'en');
+      assert.equal(app.document.documentElement.lang, 'es');
+      assert.match(app.el('maze-info').textContent, /^Semilla: /);
+      assert.equal(app.el('lang-toggle-button').lang, 'it');
     } finally {
       setLocale('fr');
     }
@@ -185,7 +184,8 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
       app.click('lang-toggle-button');
       assert.equal(app.document.documentElement.lang, 'en');
       assert.match(app.el('maze-info').textContent, /^Seed: /);
-      app.click('lang-toggle-button');
+      for (let i = 0; i < 5; i++) app.click('lang-toggle-button');
+      assert.equal(app.document.documentElement.lang, 'fr');
       assert.match(app.el('maze-info').textContent, /^Graine : /);
     } finally {
       setLocale('fr');

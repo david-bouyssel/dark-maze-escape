@@ -51,7 +51,7 @@ describe('langue courante', () => {
   });
 
   test('code inconnu ou non chaîne : ignoré, langue inchangée', () => {
-    for (const bad of ['de', '', 'constructor', '__proto__', null, undefined, 3, {}]) {
+    for (const bad of ['ja', '', 'constructor', '__proto__', null, undefined, 3, {}]) {
       assert.equal(setLocale(bad), false);
       assert.equal(getLocale(), 'fr');
     }
@@ -70,7 +70,7 @@ describe('detectLocale', () => {
   });
 
   test('autre langue en tête -> en', () => {
-    for (const l of ['en-US', 'de', 'es-ES', 'frisian']) assert.equal(detectLocale([l, 'fr']), 'en');
+    for (const l of ['en-US', 'ja', 'zh-CN', 'frisian']) assert.equal(detectLocale([l, 'fr']), 'en');
   });
 
   test('information absente ou invalide -> fr', () => {

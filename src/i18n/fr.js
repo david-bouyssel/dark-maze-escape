@@ -134,6 +134,6 @@ export const fr = Object.freeze({
   'errors.round': 'Impossible de lancer la partie. Réessaie avec un nouveau labyrinthe.',
   'footer.credits': 'Par DavidB · Version {version}',
   'footer.repo': 'Code source sur GitHub',
-  'lang.switch': 'English',
-  'lang.switchLabel': 'Switch the interface to English',
+  'lang.name': 'Français',
+  'lang.switchLabel': 'Passer l’interface en {language}',
 });

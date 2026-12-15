@@ -68,7 +68,7 @@ import {
   monsterFrame,
   monsterFrameSprite,
 } from './render/monster-sprite.js';
-import { applyTranslations, detectLocale, getLocale, setLocale, t } from './i18n/i18n.js';
+import { applyTranslations, detectLocale, getLocale, localeName, nextLocale, setLocale, t } from './i18n/i18n.js';
 import { APP_VERSION } from './version.js';
 import { selectBongGain } from './audio/bong.js';
 import { selectAlertGain, selectCryGain } from './audio/monster-cries.js';
@@ -1725,13 +1725,17 @@ function applyLocale() {
     footerText.textContent = t('footer.credits', { version: APP_VERSION });
   }
   if (langToggleButton !== null) {
-    langToggleButton.lang = locale === 'fr' ? 'en' : 'fr';
+    const next = nextLocale(locale);
+    const language = localeName(next);
+    langToggleButton.textContent = language;
+    langToggleButton.setAttribute('aria-label', t('lang.switchLabel', { language }));
+    langToggleButton.lang = next;
   }
 }
 
-/** Bascule français <-> anglais. */
+/** Passe à la langue suivante du cycle (fr, en, es, it, de, pt). */
 function toggleLocale() {
-  setLocale(getLocale() === 'fr' ? 'en' : 'fr');
+  setLocale(nextLocale(getLocale()));
   applyLocale();
   // Dynamic texts already on screen (texts built later use the new language by themselves).
   soundToggleButton.textContent = t(monsterAudio.isMuted() ? 'sound.unmute' : 'sound.mute');

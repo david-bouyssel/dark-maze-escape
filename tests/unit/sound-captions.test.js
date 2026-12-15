@@ -306,7 +306,7 @@ describe('index.html et source : légendes sans texte en dur', () => {
       fr['captions.left'], fr['captions.right'], fr['captions.front'], fr['captions.back']];
     assert.equal(html.includes(fr['captions.bong']), false, 'index.html');
     for (const file of listJs(srcDir)) {
-      if (file.endsWith(path.join('i18n', 'fr.js')) || file.endsWith(path.join('i18n', 'en.js'))) continue;
+      if (path.dirname(file).endsWith('i18n') && path.basename(file) !== 'i18n.js') continue;
       const text = readFileSync(file, 'utf8');
       for (const label of labels) {
         // Chaînes JS seulement (les commentaires peuvent citer les mots).

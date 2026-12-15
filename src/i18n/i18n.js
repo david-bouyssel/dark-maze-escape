@@ -1,12 +1,18 @@
+import { de } from './de.js';
 import { en } from './en.js';
+import { es } from './es.js';
 import { fr } from './fr.js';
+import { it } from './it.js';
+import { pt } from './pt.js';
 
 /** Langues disponibles : code -> ressources. */
-const LOCALES = Object.freeze({ fr, en });
+const LOCALES = Object.freeze({ fr, en, es, it, de, pt });
 export const DEFAULT_LOCALE = 'fr';
+/** Codes des langues, dans l'ordre du cycle du bouton de langue. */
+export const LOCALE_CODES = Object.freeze(['fr', 'en', 'es', 'it', 'de', 'pt']);
 let currentLocale = DEFAULT_LOCALE;
 
-/** @returns {string} code de la langue courante ('fr' ou 'en') */
+/** @returns {string} code de la langue courante (fr, en, es, it, de ou pt) */
 export function getLocale() {
   return currentLocale;
 }
@@ -25,9 +31,9 @@ export function setLocale(code) {
 }
 
 /**
- * Langue initiale d'après les langues du navigateur : français si la première
- * est une variante du français, anglais pour toute autre langue connue,
- * français si l'information manque.
+ * Langue initiale d'après la première langue du navigateur : sa variante prise en
+ * charge (fr, en, es, it, de, pt), anglais pour toute autre langue, français si
+ * l'information manque.
  * @param {unknown} languages navigator.languages
  * @returns {string}
  */
@@ -35,7 +41,30 @@ export function detectLocale(languages) {
   if (!Array.isArray(languages) || typeof languages[0] !== 'string') {
     return DEFAULT_LOCALE;
   }
-  return /^fr(-|$)/i.test(languages[0]) ? 'fr' : 'en';
+  const match = /^(fr|en|es|it|de|pt)(-|$)/i.exec(languages[0]);
+  return match === null ? 'en' : match[1].toLowerCase();
+}
+
+/**
+ * Langue suivante dans le cycle. Code inconnu -> langue par défaut.
+ * @param {unknown} code
+ * @returns {string}
+ */
+export function nextLocale(code) {
+  const index = LOCALE_CODES.indexOf(code);
+  return index === -1 ? DEFAULT_LOCALE : LOCALE_CODES[(index + 1) % LOCALE_CODES.length];
+}
+
+/**
+ * Nom d'une langue dans sa propre langue ('lang.name'). Code inconnu -> le code.
+ * @param {unknown} code
+ * @returns {string}
+ */
+export function localeName(code) {
+  if (typeof code !== 'string' || !Object.hasOwn(LOCALES, code)) {
+    return String(code);
+  }
+  return LOCALES[code]['lang.name'];
 }
 
 const PARAM_PATTERN = /\{(\w+)\}/g;

@@ -135,6 +135,6 @@ export const en = Object.freeze({
   'errors.round': 'Unable to start the game. Try again with a new maze.',
   'footer.credits': 'By DavidB · Version {version}',
   'footer.repo': 'Source code on GitHub',
-  'lang.switch': 'Français',
-  'lang.switchLabel': 'Passer l’interface en français',
+  'lang.name': 'English',
+  'lang.switchLabel': 'Switch the interface to {language}',
 });
