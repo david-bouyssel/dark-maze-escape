@@ -21,8 +21,11 @@ puis écran de choix du labyrinthe, puis la partie (« Jouer »).
 monstre), reproductible par graine, affiché en vue de dessus (canvas 2D, palette sombre) sur
 l'écran de choix. Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
 murs et sol texturés, plafond à panneaux sombres, mini-carte des zones explorées et carte plein écran.
-Un monstre traque le joueur (il émet des sons synthétisés en Web Audio), et la porte
-lumineuse de la sortie permet de gagner. Un contact avec le monstre fait perdre.
+Un monstre traque le joueur (il émet des sons synthétisés en Web Audio, avec sous-titres
+et bouton pour couper le son), et la porte lumineuse de la sortie permet de gagner. Un
+contact avec le monstre fait perdre. Trois difficultés (Facile, Normal, Cauchemar), une
+pause, une fenêtre de règles, un bilan de fin (temps, exploration, distance) et un replay
+de la partie vu de dessus complètent le parcours.
 Le champ « Lien de cette partie » donne une URL (`?seed=&w=&h=&d=`) qui rouvre le même
 labyrinthe, avec la même sortie, le même monstre et la même difficulté.
 
@@ -44,12 +47,14 @@ Commandes en vue FPS (touches physiques : AZERTY et QWERTY) :
 | Libérer la souris | Échap (la partie se met alors en pause) |
 | Pas de côté | Q D |
 | Courir | Maj (gauche ou droite) |
+| Toujours courir | Verr Maj (Maj fait alors marcher) |
 | Carte plein écran (zones explorées) | M (sur AZERTY : la touche M à droite de L) |
 | Pause / reprise | P (ou le bouton « Reprendre ») |
+| Couper / rétablir le son | X |
 | Quitter la vue FPS | Échap (ou le bouton « Retour au choix de labyrinthe ») |
 
 Sur écran tactile, des boutons à l'écran reprennent ces actions : ▲ ▼ (avancer, reculer),
-↺ ↻ (tourner), ◀ ▶ (pas de côté), « Courir », « Carte » et « Pause ». La partie se met aussi en
+↺ ↻ (tourner), ◀ ▶ (pas de côté), « Courir », « Toujours courir », « Carte » et « Pause ». La partie se met aussi en
 pause quand la fenêtre perd le focus ou que la page est cachée ; la reprise est toujours
 explicite.
 
@@ -73,6 +78,7 @@ produits pour le jeu sont dans [`docs/design/`](docs/design/).
 | `src/` | Code du jeu, publié tel quel sur GitHub Pages |
 | `tests/unit/`, `tests/functional/` | Tests (`node --test`) |
 | `scripts/serve.mjs`, `scripts/static-server.mjs` | Serveur statique local |
+| `scripts/write-version.mjs` | Écrit la version (dernier tag git) dans `src/version.js` au déploiement |
 | `docs/design/` | Plans de conception produits par le concepteur |
 | `docs/agents/` | Architecture, conventions, tests et build du jeu |
 | `docs/visual-qa/` | Captures et rapports de la vague `visual-qa`, par item |
@@ -89,7 +95,7 @@ produits pour le jeu sont dans [`docs/design/`](docs/design/).
 | `scripts/visual-qa-server.mjs` | Serveur local de la vague `visual-qa` : sert le jeu et enregistre les captures |
 | `scripts/audit-agents.mjs` | Audit de sécurité des fichiers des agents (tests : `node --test "scripts/*.test.mjs"`) |
 | `.github/workflows/audit-agents.yml` | CI : audit de sécurité de chaque PR et tests du scanner |
-| `.github/CODEOWNERS` | Revue obligatoire des fichiers des agents, hooks, scripts et CI |
+| `.github/CODEOWNERS` | Propriétaires de revue des fichiers des agents, hooks, scripts et CI (effectif seulement avec la protection de branche « Require review from Code Owners ») |
 
 ## Relation avec poc-orchestration
 

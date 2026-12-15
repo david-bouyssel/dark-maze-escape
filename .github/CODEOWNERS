@@ -1,6 +1,6 @@
 # Fichiers qui pilotent les agents ou exécutent du code : la revue du propriétaire est
 # obligatoire avant le merge. N'a d'effet qu'avec la protection de branche « Require
-# review from Code Owners » activée sur main (voir README, section Sécurité des agents).
+# review from Code Owners » activée sur main.
 # En adoptant ce dépôt, remplacer @david-bouyssel par le compte ou l'équipe responsable.
 
 /.claude/               @david-bouyssel

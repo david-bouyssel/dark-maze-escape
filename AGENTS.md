@@ -16,7 +16,9 @@ procéduralement (motifs générés en code, sans fichier image), sol carrelé e
 plein écran avec la touche M, zones explorées seulement). Sortie déterministe par
 graine (cul-de-sac le plus éloigné du départ, porte lumineuse en FPS, marqueur en vue de
 dessus et sur l'automap) : y entrer en FPS donne la victoire et un écran de fin
-(« Rejouer », « Nouveau labyrinthe »). Monstre en FPS : apparition loin du départ
+(« Rejouer », « Nouveau labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
+focus), fenêtre de règles, bilan de fin (temps, part explorée, distance), replay de la
+partie vu de dessus, sous-titres des sons et bascule du son (touche X), « toujours courir » (Verr Maj). Monstre en FPS : apparition loin du départ
 (déterministe par graine), immobile 3 s, puis errance ou traque par plus court chemin ;
 plus rapide que la marche, moins que la course ; un contact donne la défaite. À chaque changement de direction, le monstre émet un
 « bong bong » grave synthétisé en Web Audio (sans fichier son), d'autant plus fort qu'il
@@ -49,6 +51,8 @@ Aucun `npm install` requis (zéro dépendance).
   de données, flux de données
 - [`docs/agents/conventions.md`](docs/agents/conventions.md) — conventions de code et de
   ressources
+- [`docs/agents/decisions.md`](docs/agents/decisions.md) — contraintes permanentes, choix de
+  conception, pistes écartées, historique
 - [`docs/agents/testing.md`](docs/agents/testing.md) — comment lancer/écrire les tests
 - [`docs/agents/build-and-tooling.md`](docs/agents/build-and-tooling.md) — comment builder
   le projet dans cet environnement

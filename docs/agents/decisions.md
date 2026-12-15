@@ -1,0 +1,44 @@
+# Décisions de conception et historique
+
+Mémoire des choix qui ne se lisent pas dans le code. Les plans détaillés de chaque
+fonctionnalité sont dans `docs/design/` ; ce document en garde l'essentiel. Il remplace les
+anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dans git).
+
+## Contraintes permanentes
+- Zéro dépendance npm, aucun fichier image ni son (tout est généré en code), aucun appel
+  réseau sortant.
+- Aucun stockage hormis le cookie des meilleurs scores.
+- La génération du labyrinthe (`src/maze/`) ne change pas : mêmes graines, mêmes labyrinthes.
+  Sortie, monstre et difficulté en dérivent sans toucher à `generateMaze`.
+- Entrée utilisateur (URL partagée, formulaire) : validation stricte, jamais d'`innerHTML`.
+
+## Principes de conception du jeu
+- **Sortie** : cellule la plus éloignée du départ en distance de chemin (BFS pur),
+  déterministe par graine. Atteindre la sortie en FPS = victoire.
+- **Monstre** : module pur `src/game/monster.js`, PRNG dédié (`maze.seed ^ SALT`),
+  apparition loin du joueur, délai de grâce, errance puis traque par plus court chemin
+  (seuil + hystérésis). Vitesse entre la marche et la course : on peut le semer en
+  courant. Figé hors vue FPS.
+- **Sons** : synthèse Web Audio, `AudioContext` créé au premier geste utilisateur, gain
+  décroissant avec la distance de chemin, panoramique selon l'angle joueur-monstre, coupé
+  hors vue FPS et page cachée. Sous-titres à l'écran pour jouer sans le son.
+- **Difficulté** : agit sur `MONSTER` (vitesse, seuil de traque, grâce, portée de vue) et
+  le brouillard, jamais sur le labyrinthe.
+- **Manche** : état pur dans `src/game/round.js` ; `main.js` ne garde que le câblage DOM.
+- **Rendu adaptatif** : largeur de colonne 2 à 4 px selon le temps d'image, mesure du
+  temps injectée (pas de `performance` dans `src/render/`).
+
+## Pistes écartées
+- **Meilleur temps par graine** : demanderait `localStorage` ; la règle « aucun stockage »
+  est maintenue.
+- **`.github/CODEOWNERS`** : le compte nommé est voulu, fichier gardé tel quel.
+- **Fruits et score de collecte** : retirés au profit du monstre et de la sortie
+  (`docs/design/dark-retrait-fruits.md`).
+
+## Historique (ordre des vagues)
+1. Version sombre : renommage, retrait des fruits, thème sombre, sortie et victoire,
+   monstre (déplacement, apparence), son « bong » (`docs/design/dark-*.md`).
+2. Améliorations : pause, chrono et bilan, indicateur de danger, couper le son, difficulté,
+   souris, partage par URL, sous-titres, annonce de manche, allègement de `main.js`,
+   rendu adaptatif, son spatialisé (`docs/design/*` du même nom).
+3. Interface : refonte, règles, scores top 5, replay, pied de page (version, dépôt).
