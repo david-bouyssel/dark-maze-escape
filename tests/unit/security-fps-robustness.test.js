@@ -8,7 +8,7 @@ import { generateMaze } from '../../src/maze/maze.js';
 import { createRng } from '../../src/maze/random.js';
 import { stepPlayer, MOVEMENT } from '../../src/game/movement.js';
 import { createPlayer } from '../../src/game/player.js';
-import { actionForCode, computeIntent } from '../../src/game/input.js';
+import { ACTION, KEY_BINDINGS, actionForCode, computeIntent } from '../../src/game/input.js';
 import { createGameLoop } from '../../src/game/loop.js';
 import { castRays } from '../../src/render/raycaster.js';
 
@@ -159,9 +159,25 @@ describe('clavier : table de liaisons non contournable', () => {
   });
 
   test('touches navigateur essentielles jamais liées (Tab, F5, F11, F12, Ctrl, Alt, Meta...)', () => {
-    for (const code of ['KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'Enter', 'Space', 'KeyL', 'KeyT', 'KeyN', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End']) {
+    for (const code of ['KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'Enter', 'KeyL', 'KeyT', 'KeyN', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End']) {
       assert.equal(actionForCode(code), null, code);
     }
+  });
+
+  test('Espace : seule liaison au tir, liée à FIRE et à rien d\'autre ; table gelée', () => {
+    assert.equal(actionForCode('Space'), ACTION.FIRE);
+    const fireCodes = Object.keys(KEY_BINDINGS).filter((code) => KEY_BINDINGS[code] === ACTION.FIRE);
+    assert.deepEqual(fireCodes, ['Space']);
+    assert.ok(Object.isFrozen(KEY_BINDINGS));
+    assert.ok(Object.isFrozen(ACTION));
+    assert.throws(() => { 'use strict'; KEY_BINDINGS.Enter = ACTION.FIRE; }, TypeError);
+    assert.equal(actionForCode('Enter'), null);
+  });
+
+  test('FIRE n\'influe jamais sur le déplacement (computeIntent)', () => {
+    const idle = computeIntent([]);
+    assert.deepEqual(computeIntent([ACTION.FIRE]), idle);
+    assert.deepEqual(computeIntent([ACTION.FIRE], { alwaysRun: true }), computeIntent([], { alwaysRun: true }));
   });
 });
 

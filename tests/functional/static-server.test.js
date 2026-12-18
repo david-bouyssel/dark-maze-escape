@@ -402,3 +402,39 @@ test('règles (T7) : GET / contient rules-screen et rules-back-button', async ()
   assert.match(body, /id=["']rules-screen["']/);
   assert.match(body, /id=["']rules-back-button["']/);
 });
+
+// Version Chasse (plan docs/design/version-tir.md §6.18).
+const SHOOTER_MODULES = [
+  ['/game/game-variant.js', 'isMonsterCount'],
+  ['/game/projectile.js', 'stepProjectiles'],
+  ['/game/shooter-round.js', 'stepShooterRound'],
+  ['/render/shot-sprite.js', 'generateShotSprite'],
+  ['/render/explosion-sprite.js', 'explosionFrameSprite'],
+  ['/audio/shooter-sounds.js', 'selectLoudestEvent'],
+];
+
+for (const [path, symbol] of SHOOTER_MODULES) {
+  test(`Chasse : GET ${path} -> 200 text/javascript`, async () => {
+    const res = await fetch(`${base}${path}`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /^text\/javascript; charset=utf-8/);
+    assert.ok((await res.text()).includes(symbol), `${path} ne contient pas ${symbol}`);
+  });
+}
+
+test('Chasse : GET / contient version-screen (avant title-screen), kill-counter, maze-monsters, bouton fire', async () => {
+  const body = await (await fetch(`${base}/`)).text();
+  for (const id of ['version-screen', 'version-escape-button', 'version-shooter-button', 'title-version-button',
+    'kill-counter', 'maze-monsters', 'field-monsters', 'end-stat-kills', 'rules-shooter', 'fps-help-fire']) {
+    assert.match(body, new RegExp(`id=["']${id}["']`), id);
+  }
+  assert.ok(body.indexOf('id="version-screen"') < body.indexOf('id="title-screen"'), 'écran de version avant le titre');
+  assert.match(body, /<button[^>]*data-action=["']fire["']/);
+  const select = body.slice(body.indexOf('id="maze-monsters"'), body.indexOf('</select>', body.indexOf('id="maze-monsters"')));
+  const values = [...select.matchAll(/<option[^>]*value=["'](\d)["']/g)].map((m) => m[1]);
+  assert.deepEqual(values, ['1', '2', '3', '4', '5']);
+  for (const id of ['kill-counter', 'field-monsters', 'end-stat-kills']) {
+    const tag = body.match(new RegExp(`<[^>]*id=["']${id}["'][^>]*>`))[0];
+    assert.match(tag, /\shidden[\s>=]/, `${id} masqué au chargement`);
+  }
+});

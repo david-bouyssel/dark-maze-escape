@@ -23,6 +23,23 @@ import { findExit } from './game/exit.js';
 import { GAME_STATUS } from './game/game-state.js';
 import { createRound, isRoundOver, roundDanger, stepRound } from './game/round.js';
 import {
+  GAME_VARIANT,
+  GAME_VARIANT_IDS,
+  MONSTER_COUNT,
+  isGameVariant,
+  isMonsterCount,
+} from './game/game-variant.js';
+import {
+  SHOOTER,
+  SHOOTER_EVENT,
+  createShooterRound,
+  isShooterRoundOver,
+  liveMonsters,
+  shooterRoundDanger,
+  stepShooterRound,
+} from './game/shooter-round.js';
+import { SHOT } from './game/projectile.js';
+import {
   PAUSE_REASON,
   canPause,
   createPauseState,
@@ -43,7 +60,9 @@ import {
   createReplayRecording,
   cycleSpeed,
   finishReplay,
+  recordReplayExplosion,
   recordReplaySample,
+  replayExplosionsAt,
   replaySampleAt,
   replayTrail,
   stepReplayPlayback,
@@ -68,12 +87,26 @@ import {
   monsterFrame,
   monsterFrameSprite,
 } from './render/monster-sprite.js';
+import { SHOT_SPRITE_KIND, generateShotSprite } from './render/shot-sprite.js';
+import {
+  EXPLOSION_FRAME_KINDS,
+  explosionFrameSprite,
+  generateExplosionFrames,
+} from './render/explosion-sprite.js';
 import { applyTranslations, detectLocale, getLocale, LOCALE_CODES, localeName, setLocale, t } from './i18n/i18n.js';
 import { createFlagSvg } from './i18n/flags.js';
 import { APP_VERSION } from './version.js';
 import { selectBongGain } from './audio/bong.js';
 import { selectAlertGain, selectCryGain } from './audio/monster-cries.js';
 import { createMonsterAudio } from './audio/monster-audio.js';
+import {
+  RESPAWN_SOUND,
+  explosionGain,
+  selectExplosionGain,
+  selectLoudestEvent,
+  selectRespawnGain,
+  selectShotGain,
+} from './audio/shooter-sounds.js';
 import { stereoPan } from './audio/spatial.js';
 import {
   CAPTION_KIND_KEY,
@@ -157,6 +190,23 @@ const rulesTitle = document.getElementById('rules-title');
 const rulesBackButton = document.getElementById('rules-back-button');
 const titleRulesButton = document.getElementById('title-rules-button');
 const setupBackButton = document.getElementById('setup-back-button');
+// Hunt (version Chasse) elements: optional (null-safe), the Escape flow never needs them.
+const versionScreen = document.getElementById('version-screen');
+const versionEscapeButton = document.getElementById('version-escape-button');
+const versionShooterButton = document.getElementById('version-shooter-button');
+const titleVersionButton = document.getElementById('title-version-button');
+const titleTagline = document.getElementById('title-tagline');
+const gameSubtitle = document.getElementById('game-subtitle');
+const monstersField = document.getElementById('field-monsters');
+const monstersSelect = document.getElementById('maze-monsters');
+const fpsHelpFire = document.getElementById('fps-help-fire');
+const fpsHelpTouchFire = document.getElementById('fps-help-touch-fire');
+const touchFireButton = document.getElementById('touch-fire-button');
+const killCounter = document.getElementById('kill-counter');
+const endStatKills = document.getElementById('end-stat-kills');
+const replayLegend = document.getElementById('replay-legend');
+const rulesShooter = document.getElementById('rules-shooter');
+const rulesScore = document.getElementById('rules-score');
 
 const VIEW_TOP = 'top';
 const VIEW_FPS = 'fps';
@@ -168,19 +218,28 @@ let currentGrid = null;
 /** Sortie du labyrinthe courant (Exit gelé) ; null avant la première génération. */
 let currentExit = null;
 /**
- * Manche courante (Round gelé de ./game/round.js : joueur, monstre, statut, horloge, bilan,
- * réglages de difficulté) ; null après une génération et avant la première entrée en FPS.
+ * Manche courante : Round gelé de ./game/round.js (Fuite : joueur, monstre, statut, horloge,
+ * bilan, réglages de difficulté) ou ShooterRound gelé de ./game/shooter-round.js (Chasse,
+ * `variant: 'shooter'`) ; null après une génération et avant la première entrée en FPS.
  */
 let round = null;
+/** Version courante (valeur de GAME_VARIANT) : choisie à l'écran de version ou par le lien, jamais stockée. */
+let currentVariant = GAME_VARIANT.ESCAPE;
+/** Clic gauche maintenu (souris capturée, Chasse) ; remis à faux par clearHeldActions(). */
+let fireHeld = false;
+/** Tir demandé depuis la dernière image (appui bref) ; consommé par l'image suivante. */
+let fireQueued = false;
 /** Images de la mâchoire : Map kind -> canvas hors écran (vide si la création a échoué). */
 let monsterImages = new Map();
+/** Images de la Chasse : mâchoire, boule et explosion (Map kind -> canvas hors écran). */
+let shooterImages = new Map();
 /** @type {'top' | 'fps'} */
 let viewMode = VIEW_TOP;
 /**
  * Écran affiché (valeur de SCREEN) ; viewMode === VIEW_FPS si et seulement si PLAY ou REPLAY
  * (le replay part de l'écran de fin et y revient, sans quitter la vue FPS).
  */
-let currentScreen = SCREEN.TITLE;
+let currentScreen = SCREEN.VERSION;
 /** Masque des tuiles explorées du labyrinthe courant (mutable) ; null avant génération. */
 let explored = null;
 /** Mode d'affichage de la carte en FPS. */
@@ -257,10 +316,14 @@ const monsterAudio = createMonsterAudio({ createContext: createAudioContext });
 
 const gameLoop = createGameLoop({
   update(dt) {
-    if (isRoundOver(round)) {
+    if (isAnyRoundOver(round)) {
       return;
     }
     renderQuality = stepRenderQuality(renderQuality, dt);
+    if (isShooterRound(round)) {
+      updateShooterFrame(dt);
+      return;
+    }
     // Game logic of the frame lives in stepRound: mouse turn (before the move, so this
     // frame's move follows it), stepPlayer, checkVictory, then the monster only if the
     // round goes on (reaching the exit at the moment of contact is a victory).
@@ -278,16 +341,8 @@ const gameLoop = createGameLoop({
       if (step.events.some((event) => event.type === MONSTER_EVENT.HUNT)) {
         announce(t('round.huntAnnouncement'));
       }
-      const bongGainValue = selectBongGain(step.events);
-      const alertGainValue = selectAlertGain(step.events);
-      const cryGainValue = selectCryGain(step.events);
-      if (bongGainValue > 0 || alertGainValue > 0 || cryGainValue > 0) {
-        // Pan from the end-of-step positions (player and monster already moved this frame).
-        const pan = stereoPan(player, round.monster);
-        if (bongGainValue > 0) monsterAudio.play(bongGainValue, pan);
-        if (alertGainValue > 0) monsterAudio.playAlert(alertGainValue, pan);
-        if (cryGainValue > 0) monsterAudio.playCry(cryGainValue, pan);
-      }
+      // Pan from the end-of-step positions (player and monster already moved this frame).
+      playMonsterVoices(step.events, () => stereoPan(player, round.monster));
       // Captions follow the monster events, not the audio player: shown even when muted.
       captionState = stepCaptions(captionState, step.events, player, dt);
       renderSoundCaptions();
@@ -299,7 +354,7 @@ const gameLoop = createGameLoop({
   render() {
     // Round over: endRound already drew the last image (defeat) or the victory overlay
     // (reduced motion, golden image); render() runs after update() even once stopped.
-    if (!isRoundOver(round)) {
+    if (!isAnyRoundOver(round)) {
       drawFpsFrame();
     }
   },
@@ -389,6 +444,107 @@ function readDifficulty() {
   return isDifficulty(value) ? value : DEFAULT_DIFFICULTY;
 }
 
+/**
+ * Nombre de monstres choisi dans le formulaire (Chasse) : liste blanche isMonsterCount, sinon
+ * MONSTER_COUNT.default. Ne lève jamais.
+ * @returns {number}
+ */
+function readMonsterCount() {
+  const value = Number(monstersSelect?.value);
+  return isMonsterCount(value) ? value : MONSTER_COUNT.default;
+}
+
+/** @returns {boolean} vrai si la version courante est la Chasse */
+function isShooterVariant() {
+  return currentVariant === GAME_VARIANT.SHOOTER;
+}
+
+/**
+ * @param {object | null} value manche courante ou null
+ * @returns {boolean} vrai pour une manche de la Chasse (ShooterRound)
+ */
+function isShooterRound(value) {
+  return value !== null && value.variant === GAME_VARIANT.SHOOTER;
+}
+
+/**
+ * Fin de manche, quelle que soit la version (isRoundOver ou isShooterRoundOver).
+ * @param {object} value manche (jamais null)
+ * @returns {boolean}
+ */
+function isAnyRoundOver(value) {
+  return isShooterRound(value) ? isShooterRoundOver(value) : isRoundOver(value);
+}
+
+/** Masque ou affiche un élément facultatif (sans effet s'il est absent). */
+function setHidden(element, hidden) {
+  if (element !== null) {
+    element.hidden = hidden;
+  }
+}
+
+/**
+ * Change la clé de traduction d'un élément facultatif (attribut data-i18n, relu par
+ * applyTranslations au changement de langue) et affiche son texte.
+ */
+function setI18nKey(element, key) {
+  if (element === null) {
+    return;
+  }
+  element.setAttribute('data-i18n', key);
+  element.textContent = t(key);
+}
+
+/**
+ * Applique la version courante aux écrans : titre (phrase, scores), choix du labyrinthe
+ * (sous-titre, champ « Monstres »), règles, objectif FPS, légende du replay, bouton tactile.
+ */
+function applyVariant() {
+  const shooter = isShooterVariant();
+  titleScoresButton.hidden = shooter;
+  setI18nKey(titleTagline, shooter ? 'title.taglineShooter' : 'title.tagline');
+  setI18nKey(gameSubtitle, shooter ? 'app.subtitleShooter' : 'app.subtitle');
+  setI18nKey(fpsGoal, shooter ? 'fps.goalShooter' : 'fps.goal');
+  setI18nKey(replayLegend, shooter ? 'replay.legendShooter' : 'replay.legend');
+  setHidden(monstersField, !shooter);
+  setHidden(rulesShooter, !shooter);
+  setHidden(rulesScore, shooter);
+  setHidden(touchFireButton, !shooter);
+}
+
+/**
+ * Change de version (écran de version) : la manche et le replay sont oubliés si la version
+ * change ; le labyrinthe courant est gardé (même graine, mêmes champs).
+ * @param {string} variant valeur de GAME_VARIANT
+ */
+function setVariant(variant) {
+  if (!isGameVariant(variant)) {
+    return;
+  }
+  if (variant !== currentVariant) {
+    currentVariant = variant;
+    round = null;
+    clearReplay();
+    if (currentGrid !== null) {
+      explored = createExploredMask(currentGrid);
+    }
+  }
+  applyVariant();
+  updateShareLink();
+}
+
+/**
+ * Bouton de l'écran de version : fixe la version puis ouvre son écran titre.
+ * @param {string} variant valeur de GAME_VARIANT
+ */
+function chooseVariant(variant) {
+  if (currentScreen !== SCREEN.VERSION) {
+    return;
+  }
+  setVariant(variant);
+  showScreen(SCREEN.TITLE);
+}
+
 function showError(key, params) {
   errorElement.textContent = t(key, params);
 }
@@ -416,12 +572,17 @@ function updateShareLink() {
   if (currentMaze === null) {
     return;
   }
+  // Escape: neither v nor m, same link as before the Hunt version.
+  const shooter = isShooterVariant();
   try {
     shareLinkInput.value = buildShareUrl(location.href, {
       width: currentMaze.width,
       height: currentMaze.height,
       seed: currentMaze.seed,
       difficulty: shareDifficulty(),
+      variant: shooter ? GAME_VARIANT.SHOOTER : null,
+      monsterCount: shooter ? readMonsterCount() : null,
+      monsterBounds: { min: MONSTER_COUNT.min, max: MONSTER_COUNT.max },
     });
     sharePanel.hidden = viewMode !== VIEW_TOP;
   } catch {
@@ -486,7 +647,11 @@ function generateInitialMaze() {
   try {
     // No location (non-browser host): same as a page opened without a query.
     const search = typeof location === 'undefined' ? '' : location.search;
-    shared = parseShareParams(search, { difficulties: DIFFICULTY_IDS });
+    shared = parseShareParams(search, {
+      difficulties: DIFFICULTY_IDS,
+      variants: GAME_VARIANT_IDS,
+      monsterCount: { min: MONSTER_COUNT.min, max: MONSTER_COUNT.max },
+    });
   } catch {
     shared = { status: SHARE_STATUS.INVALID };
   }
@@ -501,9 +666,20 @@ function generateInitialMaze() {
     if (shared.difficulty !== null && isDifficulty(shared.difficulty)) {
       difficultySelect.value = shared.difficulty;
     }
+    // Version of the link (Escape when absent); set before the generation, which writes
+    // the share link.
+    currentVariant = isGameVariant(shared.variant) ? shared.variant : GAME_VARIANT.ESCAPE;
+    if (monstersSelect !== null) {
+      monstersSelect.value = String(isMonsterCount(shared.monsterCount) ? shared.monsterCount : MONSTER_COUNT.default);
+    }
     if (generateFromForm({ forceRandomSeed: false })) {
       return true;
     }
+  }
+  // Invalid link: Escape version, default fields.
+  currentVariant = GAME_VARIANT.ESCAPE;
+  if (monstersSelect !== null) {
+    monstersSelect.value = String(MONSTER_COUNT.default);
   }
   resetFormDefaults();
   difficultySelect.value = DEFAULT_DIFFICULTY;
@@ -537,13 +713,55 @@ function buildMonsterImages() {
   return images;
 }
 
+/**
+ * Canvas hors écran d'une image RGBA ({ width, height, data }).
+ * @returns {HTMLCanvasElement}
+ * @throws si le canvas ne peut être créé (appelant : image omise)
+ */
+function spriteCanvas(sprite) {
+  const element = document.createElement('canvas');
+  element.width = sprite.width;
+  element.height = sprite.height;
+  const context = element.getContext('2d');
+  const imageData = context.createImageData(sprite.width, sprite.height);
+  imageData.data.set(sprite.data);
+  context.putImageData(imageData, 0, 0);
+  return element;
+}
+
+/**
+ * Images de la Chasse : celles de la mâchoire, la boule et les 4 images de l'explosion. Une
+ * image qui ne peut être créée est omise (sprite invisible, sans erreur).
+ * @returns {Map<string, HTMLCanvasElement>}
+ */
+function buildShooterImages() {
+  const images = new Map(monsterImages);
+  try {
+    images.set(SHOT_SPRITE_KIND, spriteCanvas(generateShotSprite()));
+  } catch {
+    // No canvas support: the ball is not drawn.
+  }
+  try {
+    generateExplosionFrames().forEach((frame, index) => {
+      images.set(EXPLOSION_FRAME_KINDS[index], spriteCanvas(frame));
+    });
+  } catch {
+    // No canvas support: the explosion is not drawn.
+  }
+  return images;
+}
+
 /** @returns {boolean} vrai si une manche existe et qu'elle est finie (victoire ou défaite) */
 function isCurrentRoundOver() {
-  return round !== null && isRoundOver(round);
+  return round !== null && isAnyRoundOver(round);
 }
 
 /** Dessine une image FPS (vue 3D puis automap) de la manche courante. */
 function drawFpsFrame() {
+  if (isShooterRound(round)) {
+    drawShooterFpsFrame();
+    return;
+  }
   const { player, monster } = round;
   const frame = monsterFrame(round.time, monster.mode, monster.graceRemaining);
   drawFpsView(canvas, currentGrid, player, {
@@ -556,6 +774,145 @@ function drawFpsFrame() {
     columnWidth: columnWidthFor(renderQuality),
   });
   drawAutomap(canvas, currentGrid, explored, player, mapMode, { exit: currentExit });
+}
+
+/**
+ * Image FPS de la Chasse : monstres vivants, boules et explosions (lumineuses : brouillard
+ * réduit comme la porte de sortie), puis automap (sans monstres).
+ */
+function drawShooterFpsFrame() {
+  const { player } = round;
+  const sprites = [];
+  for (const { monster } of liveMonsters(round)) {
+    const frame = monsterFrame(round.time, monster.mode, monster.graceRemaining);
+    sprites.push(monsterFrameSprite(monsterSprite(monster), frame));
+  }
+  for (const projectile of round.projectiles) {
+    sprites.push({
+      x: projectile.x,
+      y: projectile.y,
+      kind: SHOT_SPRITE_KIND,
+      worldSize: SHOT.worldSize,
+      // Ball at eye level (centred on the horizon).
+      elevation: 0.5 - SHOT.worldSize / 2,
+      emissive: true,
+    });
+  }
+  for (const explosion of round.explosions) {
+    sprites.push(explosionFrameSprite(explosion, SHOOTER.explosionDuration));
+  }
+  drawFpsView(canvas, currentGrid, player, {
+    exit: currentExit,
+    sprites,
+    spriteImages: shooterImages,
+    danger: shooterRoundDanger(round),
+    fogDistance: round.settings.fogDistance,
+    columnWidth: columnWidthFor(renderQuality),
+  });
+  drawAutomap(canvas, currentGrid, explored, player, mapMode, { exit: currentExit });
+}
+
+/**
+ * Une image de la Chasse : pas de manche (tir demandé), replay, exploration, annonces, sons,
+ * légendes et compteur. Seuls les effets DOM et audio vivent ici.
+ * @param {number} dt s
+ */
+function updateShooterFrame(dt) {
+  const intent = computeIntent([...pressedActions, ...touchActions(touchState)], { alwaysRun: runMode.alwaysRun });
+  const fire = fireQueued || isFireHeld();
+  const step = stepShooterRound(round, intent, dt, pendingMouseTurn, fire);
+  pendingMouseTurn = 0;
+  fireQueued = false;
+  round = step.round;
+  recordReplay(false);
+  let destroyed = 0;
+  for (const event of step.events) {
+    if (event.type === SHOOTER_EVENT.EXPLOSION) {
+      destroyed += 1;
+      if (replayRecording !== null) {
+        recordReplayExplosion(replayRecording, round.stats.elapsed, event.x, event.y);
+      }
+    }
+  }
+  const { player } = round;
+  revealVisibleTiles(explored, currentGrid, player);
+  if (step.monsterStepped) {
+    if (step.events.some((event) => event.type === MONSTER_EVENT.HUNT)) {
+      announce(t('round.huntAnnouncement'));
+    }
+    playShooterSounds(step.events, player);
+    // Captions follow the events, not the audio player: shown even when muted.
+    captionState = stepCaptions(captionState, step.events, player, dt);
+    renderSoundCaptions();
+  }
+  if (destroyed > 0) {
+    announce(t('shooter.killAnnouncement', { count: round.kills }));
+    renderKillCounter();
+  }
+  if (step.ended) {
+    endRound();
+  }
+}
+
+/**
+ * Sons d'une image de la Chasse. Un seul lecteur : pour chaque son, l'événement le plus fort
+ * de l'image, placé à gauche ou à droite selon sa position ; le tir est au centre.
+ * @param {ReadonlyArray<object>} events événements de stepShooterRound
+ * @param {{ x: number, y: number, angle: number }} player position de fin d'image
+ */
+function playShooterSounds(events, player) {
+  // Bong, alert and cry: the loudest event of each kind gives the pan.
+  playMonsterVoices(events, (selectGain) => stereoPan(player, selectLoudestEvent(events, selectGain)));
+  if (selectShotGain(events) > 0) monsterAudio.playShot();
+  const explosion = selectLoudestEvent(events, selectExplosionGain);
+  if (explosion !== null) {
+    monsterAudio.playExplosion(explosionGain(explosion.pathDistance), stereoPan(player, explosion));
+  }
+  const respawn = selectLoudestEvent(events, selectRespawnGain);
+  if (respawn !== null) monsterAudio.playRespawn(RESPAWN_SOUND.gain, stereoPan(player, respawn));
+}
+
+/**
+ * Bong, alerte et cri du monstre (les deux versions) : gain maximal des événements de
+ * l'image, chaque son seulement si son gain est > 0. Un seul lecteur : ses délais minimaux
+ * valent pour tous les monstres à la fois.
+ * @param {ReadonlyArray<object>} events événements de l'image
+ * @param {(selectGain: (events: ReadonlyArray<object>) => number) => number} panOf
+ *   panoramique du son choisi par selectGain (appelé seulement si ce son est joué)
+ */
+function playMonsterVoices(events, panOf) {
+  const bongGainValue = selectBongGain(events);
+  const alertGainValue = selectAlertGain(events);
+  const cryGainValue = selectCryGain(events);
+  if (bongGainValue > 0) {
+    monsterAudio.play(bongGainValue, panOf(selectBongGain));
+  }
+  if (alertGainValue > 0) {
+    const pan = panOf(selectAlertGain);
+    monsterAudio.playAlert(alertGainValue, pan);
+  }
+  if (cryGainValue > 0) {
+    const pan = panOf(selectCryGain);
+    monsterAudio.playCry(cryGainValue, pan);
+  }
+}
+
+/** @returns {boolean} tir maintenu : Espace, clic gauche (souris capturée) ou bouton « Tirer » */
+function isFireHeld() {
+  return fireHeld || pressedActions.has(ACTION.FIRE) || touchActions(touchState).includes(ACTION.FIRE);
+}
+
+/**
+ * Compteur de monstres tués (Chasse) : visible en FPS (partie, pause, écran de fin), masqué
+ * pendant le replay, en vue de dessus et en Fuite. Texte par textContent.
+ */
+function renderKillCounter() {
+  if (killCounter === null) {
+    return;
+  }
+  const visible = viewMode === VIEW_FPS && currentScreen !== SCREEN.REPLAY && isShooterRound(round);
+  killCounter.hidden = !visible;
+  killCounter.textContent = visible ? t('shooter.kills', { count: round.kills }) : '';
 }
 
 /**
@@ -595,7 +952,7 @@ function render() {
   } else if (viewMode === VIEW_FPS && round !== null && !gameLoop.isRunning() && !victoryLoop.isRunning()) {
     // Round over or paused: keep the last frame (and the map) visible under the overlay.
     // Victory: the golden last image of the animation stays under the end screen.
-    if (isRoundOver(round) && round.state.status === GAME_STATUS.WON) {
+    if (isAnyRoundOver(round) && round.state.status === GAME_STATUS.WON) {
       drawVictoryFrame(VICTORY_ANIMATION.duration, prefersReducedMotion());
     } else {
       drawFpsFrame();
@@ -616,13 +973,17 @@ function renderTitleArt() {
  */
 function applyScreen(screen, { focus }) {
   currentScreen = screen;
+  setHidden(versionScreen, screen !== SCREEN.VERSION);
   // Rules are a dialog over the title screen: the title stays visible behind it, but inert.
   titleScreen.hidden = screen !== SCREEN.TITLE && screen !== SCREEN.RULES;
   titleScreen.inert = screen === SCREEN.RULES;
   scoresScreen.hidden = screen !== SCREEN.SCORES;
   rulesScreen.hidden = screen !== SCREEN.RULES;
   gameScreen.hidden = screen !== SCREEN.SETUP && screen !== SCREEN.PLAY && screen !== SCREEN.REPLAY;
-  if (screen === SCREEN.TITLE) {
+  if (screen === SCREEN.VERSION) {
+    // Focus on the button of the current version (Escape at load).
+    if (focus) (isShooterVariant() ? versionShooterButton : versionEscapeButton)?.focus();
+  } else if (screen === SCREEN.TITLE) {
     renderTitleArt();
     if (focus) titleNewGameButton.focus();
   } else if (screen === SCREEN.SCORES) {
@@ -952,14 +1313,18 @@ function onResize() {
  * @returns {boolean} false si le joueur ou le monstre n'a pas pu être créé (erreur affichée)
  */
 function startRound() {
+  // Hunt: N monsters (field « Monstres »); Escape: the round of ./game/round.js, unchanged.
+  const shooter = isShooterVariant();
+  const monsterCount = shooter ? readMonsterCount() : 1;
+  const settings = {
+    grid: currentGrid,
+    seed: currentMaze.seed,
+    exit: currentExit,
+    difficulty: readDifficulty(),
+  };
   let nextRound;
   try {
-    nextRound = createRound({
-      grid: currentGrid,
-      seed: currentMaze.seed,
-      exit: currentExit,
-      difficulty: readDifficulty(),
-    });
+    nextRound = shooter ? createShooterRound({ ...settings, monsterCount }) : createRound(settings);
   } catch {
     showError('errors.round');
     return false;
@@ -969,7 +1334,7 @@ function startRound() {
   roundDifficulty = readDifficulty();
   clearReplay();
   try {
-    replayRecording = createReplayRecording();
+    replayRecording = createReplayRecording({ monsterSlots: monsterCount });
   } catch {
     // No buffer (memory): the round is played without a replay.
     replayRecording = null;
@@ -982,6 +1347,7 @@ function startRound() {
   clearPause();
   clearRoundStatus();
   clearCaptions();
+  renderKillCounter();
   return true;
 }
 
@@ -996,7 +1362,8 @@ function endRound() {
   // the round can be replayed.
   recordReplay(true);
   lastReplay = replayRecording !== null ? finishReplay(replayRecording) : null;
-  lastScore = won ? recordScore() : null;
+  // Hunt: no score computed nor saved (the best scores stay those of the Escape version).
+  lastScore = won && !isShooterRound(round) ? recordScore() : null;
   // Victory: the fanfare, defeat: the slurp; each plays over the end screen and cuts every
   // other sound. Refused (muted, no audio): sounds suspended.
   const finalePlayed = won ? monsterAudio.playVictory() : monsterAudio.playSlurp();
@@ -1078,8 +1445,14 @@ function isVictoryPlaying() {
  */
 function showEndScreen() {
   const won = round.state.status === GAME_STATUS.WON;
+  const shooter = isShooterRound(round);
   endTitle.textContent = t(won ? 'end.wonTitle' : 'end.lostTitle');
-  endMessage.textContent = t(won ? 'end.wonMessage' : 'end.lostMessage');
+  let messageKey = 'end.wonMessage';
+  if (!won) {
+    messageKey = shooter ? 'end.lostMessageShooter' : 'end.lostMessage';
+  }
+  endMessage.textContent = t(messageKey);
+  renderEndKills();
   endStatTime.textContent = t('end.statTime', { value: formatDuration(round.stats.elapsed) });
   endStatExplored.textContent = t('end.statExplored', {
     value: exploredRatio(explored, currentGrid),
@@ -1093,6 +1466,16 @@ function showEndScreen() {
   replayButton.focus();
 }
 
+/** Ligne « Monstres tués » du bilan : Chasse seulement, texte par textContent. */
+function renderEndKills() {
+  if (endStatKills === null) {
+    return;
+  }
+  const shooter = isShooterRound(round);
+  endStatKills.hidden = !shooter;
+  endStatKills.textContent = shooter ? t('end.statKills', { value: round.kills }) : '';
+}
+
 /**
  * Ajoute un échantillon de la manche courante à l'enregistrement du replay (sans effet sans
  * enregistrement ni manche).
@@ -1102,7 +1485,9 @@ function recordReplay(force) {
   if (replayRecording === null || round === null) {
     return;
   }
-  recordReplaySample(replayRecording, round.stats.elapsed, round.player, round.monster, { force });
+  // Hunt: one position per monster slot (null: slot empty after an explosion).
+  const monsters = isShooterRound(round) ? round.slots.map((slot) => slot.monster) : round.monster;
+  recordReplaySample(replayRecording, round.stats.elapsed, round.player, monsters, { force });
 }
 
 /** Oublie le replay (enregistrement et instantané) : nouvelle manche, génération, niveau. */
@@ -1129,12 +1514,29 @@ function drawReplayFrame() {
     replayTrailBuffer[i + 1] = point.y;
   }
   const playerPoint = tileToCellPoint(sample.player);
+  const player = { x: playerPoint.x, y: playerPoint.y, angle: sample.player.angle };
+  const trailPoints = replayTrailBuffer.subarray(0, trail.length);
+  if (isShooterRound(round)) {
+    drawMaze(canvas, currentMaze, {
+      exit: currentExit,
+      replay: {
+        player,
+        monsters: sample.monsters.map((monster) => (monster === null ? null : tileToCellPoint(monster))),
+        trail: trailPoints,
+        explosions: replayExplosionsAt(lastReplay, time).map((explosion) => ({
+          ...tileToCellPoint(explosion),
+          age: explosion.age,
+        })),
+      },
+    });
+    return;
+  }
   drawMaze(canvas, currentMaze, {
     exit: currentExit,
     replay: {
-      player: { x: playerPoint.x, y: playerPoint.y, angle: sample.player.angle },
+      player,
       monster: tileToCellPoint(sample.monster),
-      trail: replayTrailBuffer.subarray(0, trail.length),
+      trail: trailPoints,
     },
   });
 }
@@ -1182,10 +1584,12 @@ function openReplay() {
   fpsExitButton.hidden = true;
   fpsHelp.hidden = true;
   fpsHelpTouch.hidden = true;
+  setFireHelpHidden(true);
   fpsGoal.hidden = true;
   setTouchPadsHidden(true);
   clearCaptions();
   soundCaptions.hidden = true;
+  renderKillCounter();
   replayControls.hidden = false;
   canvas.setAttribute('aria-label', t('replay.canvasLabel'));
   replayPlayback = Object.freeze({ ...createReplayPlayback(), time: 0, speedIndex: 0, playing: true });
@@ -1207,8 +1611,10 @@ function closeReplay() {
   fpsExitButton.hidden = false;
   fpsHelp.hidden = false;
   fpsHelpTouch.hidden = false;
+  setFireHelpHidden(!isShooterRound(round));
   fpsGoal.hidden = false;
   setTouchPadsHidden(false);
+  renderKillCounter();
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
   // Last FPS image (end-of-round image) under the end screen.
   render();
@@ -1321,7 +1727,7 @@ function enterFps() {
     return;
   }
   // A finished round is never resumed as is.
-  if ((round === null || isRoundOver(round)) && !startRound()) {
+  if ((round === null || isAnyRoundOver(round)) && !startRound()) {
     return;
   }
   // Playing clears the setup messages (e.g. invalid shared link).
@@ -1340,9 +1746,11 @@ function enterFps() {
   soundToggleButton.hidden = false;
   fpsHelp.hidden = false;
   fpsHelpTouch.hidden = false;
+  setFireHelpHidden(!isShooterRound(round));
   setTouchPadsHidden(false);
   document.body.classList.add('fps-active');
   fpsGoal.hidden = false;
+  renderKillCounter();
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
   clearHeldActions();
   // First call creates the audio context, inside the click gesture (autoplay policy).
@@ -1375,6 +1783,7 @@ function exitFps() {
   soundToggleButton.hidden = true;
   fpsHelp.hidden = true;
   fpsHelpTouch.hidden = true;
+  setFireHelpHidden(true);
   setTouchPadsHidden(true);
   document.body.classList.remove('fps-active');
   fpsGoal.hidden = true;
@@ -1382,6 +1791,7 @@ function exitFps() {
   clearPause();
   clearRoundStatus();
   clearCaptions();
+  renderKillCounter();
   canvas.setAttribute('aria-label', t('canvas.label'));
   // Redraws the top view and focuses « Jouer ».
   applyScreen(SCREEN.SETUP, { focus: true });
@@ -1400,7 +1810,12 @@ function boundKeyDownAction(event) {
   if (event.shiftKey && event.code === 'Tab') {
     return null;
   }
-  return actionForCode(event.code);
+  const action = actionForCode(event.code);
+  // Escape version: Space (FIRE) is an unbound key, its default behaviour is kept.
+  if (action === ACTION.FIRE && !isShooterRound(round)) {
+    return null;
+  }
+  return action;
 }
 
 /** Bascule mini-carte / carte plein écran et met à jour le libellé ARIA du canvas. */
@@ -1459,9 +1874,17 @@ function clearHeldActions() {
   pressedActions.clear();
   touchState = createTouchState();
   pendingMouseTurn = 0;
+  fireHeld = false;
+  fireQueued = false;
   for (const button of document.querySelectorAll('.touch-button.is-pressed')) {
     button.classList.remove('is-pressed');
   }
+}
+
+/** Lignes d'aide du tir (clavier et tactile), affichées en FPS Chasse seulement. */
+function setFireHelpHidden(hidden) {
+  setHidden(fpsHelpFire, hidden);
+  setHidden(fpsHelpTouchFire, hidden);
 }
 
 function setTouchPadsHidden(hidden) {
@@ -1491,6 +1914,10 @@ function onTouchPointerDown(event) {
     return;
   }
   const action = touchActionFor(button.dataset.action);
+  // Escape version: no shot (the « Tirer » button is hidden there anyway).
+  if (action === ACTION.FIRE && !isShooterRound(round)) {
+    return;
+  }
   // Paused: only the pause button (resume) is handled.
   if (isPaused(pauseState) && action !== ACTION.PAUSE) {
     return;
@@ -1519,6 +1946,10 @@ function onTouchPointerDown(event) {
   }
   touchState = pressTouch(touchState, event.pointerId, action);
   button.classList.add('is-pressed');
+  // A brief tap still fires once, even if released before the next frame.
+  if (action === ACTION.FIRE) {
+    fireQueued = true;
+  }
 }
 
 function onTouchPointerEnd(event) {
@@ -1587,6 +2018,26 @@ function onMouseMove(event) {
     return;
   }
   pendingMouseTurn = accumulateTurn(pendingMouseTurn, mouseTurnDelta(event.movementX));
+}
+
+/**
+ * Clic gauche avec la souris capturée (Chasse, partie en cours, hors pause) : tir, maintenu
+ * jusqu'au relâchement. Le clic qui capture la souris ne tire pas (verrou pas encore actif).
+ * @param {MouseEvent} event
+ */
+function onMouseDown(event) {
+  if (event.button !== 0 || !isPointerLocked() || !isMouseLookActive() || !isShooterRound(round)) {
+    return;
+  }
+  fireQueued = true;
+  fireHeld = true;
+}
+
+/** @param {MouseEvent} event relâchement du bouton gauche : fin du tir maintenu */
+function onMouseUp(event) {
+  if (event.button === 0) {
+    fireHeld = false;
+  }
 }
 
 /** Perte du verrou pendant une manche en cours (Échap, typiquement) : mise en pause. */
@@ -1659,6 +2110,11 @@ function onKeyDown(event) {
   // Round over: only Escape and the sound key are handled; other keys keep their default
   // behaviour (Tab, Enter and Space stay usable on the end screen buttons).
   if (isCurrentRoundOver() && action !== ACTION.EXIT && action !== ACTION.TOGGLE_SOUND) {
+    // Hunt: Space still held from the round (auto-repeat) must not press the focused end
+    // screen button; a fresh press keeps its default behaviour.
+    if (action === ACTION.FIRE && event.repeat) {
+      event.preventDefault();
+    }
     return;
   }
   // Paused: only the keys of PAUSED_KEY_HANDLERS are handled; others keep their default
@@ -1700,12 +2156,18 @@ function onKeyDown(event) {
     }
     return;
   }
+  // Hunt: a press fires once even if released before the next frame; held, it keeps
+  // firing at the shot rate (pressedActions).
+  if (action === ACTION.FIRE && !event.repeat) {
+    fireQueued = true;
+  }
   pressedActions.add(action);
 }
 
 /**
  * Release always removes the action, whatever the modifiers (avoids stuck keys when
- * Ctrl/Meta/Alt is pressed while walking). No preventDefault on release.
+ * Ctrl/Meta/Alt is pressed while walking). No preventDefault on release, except Space in
+ * the Hunt version while the round goes on (see isFireKeyUpBlocked).
  * @param {KeyboardEvent} event
  */
 function onKeyUp(event) {
@@ -1718,6 +2180,19 @@ function onKeyUp(event) {
   if (action !== null) {
     pressedActions.delete(action);
   }
+  if (action === ACTION.FIRE && isFireKeyUpBlocked()) {
+    event.preventDefault();
+  }
+}
+
+/**
+ * Exception documentée à « keyup sans preventDefault » : en Chasse, partie en cours et hors
+ * pause, le relâchement d'Espace ne doit pas activer le bouton focalisé (« Retour au choix de
+ * labyrinthe »). Partie finie, pause, replay ou Fuite : comportement par défaut.
+ * @returns {boolean}
+ */
+function isFireKeyUpBlocked() {
+  return currentScreen === SCREEN.PLAY && isShooterRound(round) && isMouseLookActive();
 }
 
 /**
@@ -1789,6 +2264,11 @@ function selectLocale(code) {
     renderScoreTables();
   }
   updateReplayControls();
+  // Hunt texts built by code (version texts follow their data-i18n key).
+  renderKillCounter();
+  if (!endScreen.hidden) {
+    renderEndKills();
+  }
 }
 
 /** Langues préférées du navigateur ; `undefined` si indisponibles (ne lève jamais). */
@@ -1813,6 +2293,7 @@ function init() {
   widthInput.value = String(DEFAULT_SIZE);
   heightInput.value = String(DEFAULT_SIZE);
   monsterImages = buildMonsterImages();
+  shooterImages = buildShooterImages();
   // Replay bar texts (speed, time) filled once, so that the bar is never shown empty.
   updateReplayControls();
 
@@ -1829,9 +2310,19 @@ function init() {
       updateShareLink();
     }
   });
+  // Number of monsters (Hunt): same rule as the difficulty (round dropped, link rewritten).
+  monstersSelect?.addEventListener('change', () => {
+    onDifficultyChange();
+    if (viewMode === VIEW_TOP) {
+      updateShareLink();
+    }
+  });
   shareCopyButton.addEventListener('click', copyShareLink);
   window.addEventListener('resize', onResize);
 
+  versionEscapeButton?.addEventListener('click', () => chooseVariant(GAME_VARIANT.ESCAPE));
+  versionShooterButton?.addEventListener('click', () => chooseVariant(GAME_VARIANT.SHOOTER));
+  titleVersionButton?.addEventListener('click', () => showScreen(SCREEN.VERSION));
   titleNewGameButton.addEventListener('click', () => showScreen(SCREEN.SETUP));
   setupBackButton.addEventListener('click', () => showScreen(SCREEN.TITLE));
   titleScoresButton.addEventListener('click', () => showScreen(SCREEN.SCORES));
@@ -1874,6 +2365,8 @@ function init() {
     pauseRound(PAUSE_REASON.BLUR);
   });
   document.addEventListener('mousemove', onMouseMove);
+  document.addEventListener('mousedown', onMouseDown);
+  document.addEventListener('mouseup', onMouseUp);
   document.addEventListener('pointerlockchange', onPointerLockChange);
   // Lock refused: no effect (listener only so that no error is left unhandled).
   document.addEventListener('pointerlockerror', () => {});
@@ -1892,9 +2385,15 @@ function init() {
     }
   });
 
-  // Shared link (valid or not): straight to the maze choice, so that its error is visible.
+  // Shared link (valid or not): straight to the maze choice of the link's version, so that
+  // its error is visible. Without a link: the version screen, focus on « Fuite ».
   const fromSharedLink = generateInitialMaze();
-  applyScreen(fromSharedLink ? SCREEN.SETUP : SCREEN.TITLE, { focus: false });
+  applyVariant();
+  if (fromSharedLink) {
+    applyScreen(SCREEN.SETUP, { focus: false });
+  } else {
+    applyScreen(SCREEN.VERSION, { focus: true });
+  }
 }
 
 init();

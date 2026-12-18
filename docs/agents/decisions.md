@@ -25,6 +25,13 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
 - **Difficulté** : agit sur `MONSTER` (vitesse, seuil de traque, grâce, portée de vue) et
   le brouillard, jamais sur le labyrinthe.
 - **Manche** : état pur dans `src/game/round.js` ; `main.js` ne garde que le câblage DOM.
+- **Versions Fuite et Chasse** : écran de version au chargement (non mémorisé). La Chasse a
+  sa propre manche pure (`src/game/shooter-round.js` : 1 à 5 monstres, boules, explosions,
+  réapparition 2 s plus tard loin du joueur avec 1 s de grâce, compteur de tués) ; la Fuite
+  garde `round.js` sans changement de code ni de graine. Pas de score en Chasse (le cookie
+  et le top 5 restent ceux de la Fuite). Nom affiché « Chasse » (identifiant `shooter`,
+  figé par les liens partagés `v=shooter&m=<n>`). Espace ne tire qu'en Chasse ; en
+  Fuite elle reste une touche non liée.
 - **Rendu adaptatif** : largeur de colonne 2 à 4 px selon le temps d'image, mesure du
   temps injectée (pas de `performance` dans `src/render/`).
 
@@ -42,3 +49,4 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
    souris, partage par URL, sous-titres, annonce de manche, allègement de `main.js`,
    rendu adaptatif, son spatialisé (`docs/design/*` du même nom).
 3. Interface : refonte, règles, scores top 5, replay, pied de page (version, dépôt).
+4. Langues (6), puis version Chasse à côté de la Fuite (`docs/design/version-tir.md`).

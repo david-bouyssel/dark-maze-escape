@@ -17,14 +17,15 @@ import {
 const EXPECTED = [
   ACTION.FORWARD, ACTION.BACKWARD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT,
   ACTION.STRAFE_LEFT, ACTION.STRAFE_RIGHT, ACTION.RUN, ACTION.TOGGLE_RUN, ACTION.TOGGLE_MAP,
-  ACTION.PAUSE,
+  ACTION.PAUSE, ACTION.FIRE,
 ];
 
-test('TOUCH_ACTIONS : gelé, 10 actions du plan (dont PAUSE), sans EXIT', () => {
+test('TOUCH_ACTIONS : gelé, 11 actions du plan (dont PAUSE et FIRE), sans EXIT', () => {
   assert.ok(Object.isFrozen(TOUCH_ACTIONS));
   const values = Array.isArray(TOUCH_ACTIONS) ? [...TOUCH_ACTIONS] : Object.values(TOUCH_ACTIONS);
-  assert.equal(values.length, 10);
+  assert.equal(values.length, 11);
   assert.ok(values.includes('pause'));
+  assert.ok(values.includes('fire'));
   assert.deepEqual([...values].sort(), [...EXPECTED].sort());
   assert.ok(!values.includes(ACTION.EXIT));
   for (const v of values) assert.ok(Object.values(ACTION).includes(v), v);
@@ -151,4 +152,14 @@ test('pause (plan pause.md §6 cas 10) : touchActionFor et pressTouch sans état
   const s1 = pressTouch(s0, 1, ACTION.FORWARD);
   assert.equal(pressTouch(s1, 2, 'pause'), s1);
   assert.deepEqual([...touchActions(s1)], [ACTION.FORWARD]);
+});
+
+test('FIRE maintenu par pressTouch, relâché par releaseTouch ; ignoré par computeIntent (plan version-tir §6.7)', () => {
+  const s1 = pressTouch(createTouchState(), 7, ACTION.FIRE);
+  assert.ok(touchActions(s1).has ? touchActions(s1).has(ACTION.FIRE) : [...touchActions(s1)].includes(ACTION.FIRE));
+  const s2 = pressTouch(s1, 8, ACTION.FORWARD);
+  assert.deepEqual([...touchActions(s2)].sort(), [ACTION.FIRE, ACTION.FORWARD].sort());
+  assert.deepEqual({ ...computeIntent(touchActions(s2)) }, { move: 1, strafe: 0, turn: 0, run: false });
+  const s3 = releaseTouch(s2, 7);
+  assert.deepEqual([...touchActions(s3)], [ACTION.FORWARD]);
 });

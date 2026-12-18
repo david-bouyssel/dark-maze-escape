@@ -1,5 +1,6 @@
 /**
- * Lecteur des sons du monstre (« bong bong », alerte, cri, « sluuurp ») et de la
+ * Lecteur des sons du monstre (« bong bong », alerte, cri, « sluuurp »), des sons de la
+ * version Chasse (tir, explosion, réapparition) et de la
  * fanfare de victoire : seul module
  * qui appelle l'API Web Audio.
  * Le contexte audio vient uniquement de la fabrique injectée `createContext`
@@ -11,6 +12,9 @@ import {
   ALERT, alertSchedule, CRY, crySchedule, slurpSchedule,
 } from './monster-cries.js';
 import { victorySchedule } from './victory-music.js';
+import {
+  EXPLOSION_SOUND, RESPAWN_SOUND, SHOT_SOUND, explosionSchedule, respawnSchedule, shotSchedule,
+} from './shooter-sounds.js';
 
 /** États du lecteur. */
 export const MONSTER_AUDIO_STATE = Object.freeze({
@@ -91,6 +95,8 @@ function applyPoints(param, points) {
  * @returns {{ resume(): void, suspend(): void, setMuted(value: boolean): void,
  *             isMuted(): boolean, play(gain: number, pan?: number): boolean,
  *             playCry(gain: number, pan?: number): boolean, playAlert(gain: number, pan?: number): boolean,
+ *             playShot(): boolean, playExplosion(gain: number, pan?: number): boolean,
+ *             playRespawn(gain?: number, pan?: number): boolean,
  *             playSlurp(): boolean, playVictory(): boolean,
  *             readonly state: string }}  objet gelé
  * @throws {TypeError} createContext n'est pas une fonction
@@ -110,6 +116,9 @@ export function createMonsterAudio({ createContext, options } = {}) {
   let lastStart = -Infinity;
   let lastCryStart = -Infinity;
   let lastAlertStart = -Infinity;
+  let lastShotStart = -Infinity;
+  let lastExplosionStart = -Infinity;
+  let lastRespawnStart = -Infinity;
   /** @type {Set<{ osc: any, env: any, filter?: any }>} */
   const voices = new Set();
   /** Voix du sluuurp ou de la fanfare en cours (null si aucun) : sa fin naturelle suspend le contexte. */
@@ -387,6 +396,75 @@ export function createMonsterAudio({ createContext, options } = {}) {
   }
 
   /**
+   * Programme le tir (version Chasse), au centre. Délai propre (SHOT_SOUND.minInterval).
+   * @returns {boolean} true si le tir est programmé
+   */
+  function playShot() {
+    if (state !== MONSTER_AUDIO_STATE.RUNNING) return false;
+    const created = [];
+    try {
+      const now = ctx.currentTime;
+      if (now - lastShotStart < SHOT_SOUND.minInterval - INTERVAL_EPSILON) return false;
+      for (const voice of shotSchedule(now)) {
+        scheduleSynthVoice(voice, created, undefined, 0);
+      }
+      lastShotStart = now;
+      return true;
+    } catch {
+      discard(created);
+      return false;
+    }
+  }
+
+  /**
+   * Programme l'explosion d'un monstre. Délai propre (EXPLOSION_SOUND.minInterval).
+   * @param {number} gain
+   * @param {number} [pan=0]  panoramique [-1, 1] ; invalide -> centre
+   * @returns {boolean} true si l'explosion est programmée
+   */
+  function playExplosion(gain, pan = 0) {
+    if (state !== MONSTER_AUDIO_STATE.RUNNING) return false;
+    if (typeof gain !== 'number' || !Number.isFinite(gain) || gain <= 0) return false;
+    const created = [];
+    try {
+      const now = ctx.currentTime;
+      if (now - lastExplosionStart < EXPLOSION_SOUND.minInterval - INTERVAL_EPSILON) return false;
+      for (const voice of explosionSchedule(now, Math.min(gain, 1))) {
+        scheduleSynthVoice(voice, created, undefined, sanitizePan(pan));
+      }
+      lastExplosionStart = now;
+      return true;
+    } catch {
+      discard(created);
+      return false;
+    }
+  }
+
+  /**
+   * Programme la réapparition d'un monstre. Délai propre (RESPAWN_SOUND.minInterval).
+   * @param {number} [gain=RESPAWN_SOUND.gain]
+   * @param {number} [pan=0]  panoramique [-1, 1] ; invalide -> centre
+   * @returns {boolean} true si la réapparition est programmée
+   */
+  function playRespawn(gain = RESPAWN_SOUND.gain, pan = 0) {
+    if (state !== MONSTER_AUDIO_STATE.RUNNING) return false;
+    if (typeof gain !== 'number' || !Number.isFinite(gain) || gain <= 0) return false;
+    const created = [];
+    try {
+      const now = ctx.currentTime;
+      if (now - lastRespawnStart < RESPAWN_SOUND.minInterval - INTERVAL_EPSILON) return false;
+      for (const voice of respawnSchedule(now, Math.min(gain, 1))) {
+        scheduleSynthVoice(voice, created, undefined, sanitizePan(pan));
+      }
+      lastRespawnStart = now;
+      return true;
+    } catch {
+      discard(created);
+      return false;
+    }
+  }
+
+  /**
    * Coupe toutes les voix, programme une partition de fin de partie et passe en FINALE. À la
    * fin naturelle de sa dernière voix, le contexte est suspendu (état SUSPENDED).
    * @param {(now: number) => ReadonlyArray<import('./monster-cries.js').SynthVoice>} schedule
@@ -451,6 +529,9 @@ export function createMonsterAudio({ createContext, options } = {}) {
     play,
     playCry,
     playAlert,
+    playShot,
+    playExplosion,
+    playRespawn,
     playSlurp,
     playVictory,
     get state() {

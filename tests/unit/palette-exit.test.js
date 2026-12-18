@@ -27,3 +27,16 @@ test('clé dangerVignette présente au format #rrggbb', () => {
   assert.equal(typeof PALETTE.dangerVignette, 'string');
   assert.match(PALETTE.dangerVignette, /^#[0-9a-f]{6}$/i);
 });
+
+// Plan docs/design/version-tir.md §2 : teintes de la version Chasse.
+test('teintes des boules, explosions et replay Chasse : format #rrggbb', () => {
+  for (const key of ['shotCore', 'shotGlow', 'explosionCore', 'explosionMid', 'explosionEdge', 'replayExplosion']) {
+    assert.equal(typeof PALETTE[key], 'string', key);
+    assert.match(PALETTE[key], /^#[0-9a-f]{6}$/i, key);
+  }
+});
+
+test('l\'explosion du replay se distingue du monstre et du joueur', () => {
+  assert.notEqual(PALETTE.replayExplosion.toLowerCase(), PALETTE.replayMonster.toLowerCase());
+  assert.notEqual(PALETTE.replayExplosion.toLowerCase(), PALETTE.replayPlayer.toLowerCase());
+});

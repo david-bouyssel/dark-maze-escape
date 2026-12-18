@@ -14,7 +14,9 @@ src/                             # racine servie au navigateur (et seulement ell
                                  # bascule vue de dessus <-> FPS, clavier, boucle, audio,
                                  # cycle de manche (startRound/endRound, animation de victoire,
                                  # écran de fin showEndScreen, enregistrement et écran REPLAY) ;
-                                 # l'état de manche est délégué à game/round.js
+                                 # l'état de manche est délégué à game/round.js (Fuite) ou
+                                 # game/shooter-round.js (Chasse) ; version courante currentVariant
+                                 # (écran de version, jamais stockée), tir, compteur, sons de la Chasse
   i18n/
     fr.js                        # ressources texte françaises (export nommé `fr`)
     en.js                        # ressources texte anglaises (export nommé `en`, mêmes clés)
@@ -37,14 +39,17 @@ src/                             # racine servie au navigateur (et seulement ell
     exit.js                      # findExit(grid) (cul-de-sac le plus éloigné de (0, 0)), isAtExit
     game-state.js                # GAME_STATUS, createGameState, checkVictory, declareDefeat, isGameOver
     pause.js                     # PAUSE_REASON, createPauseState, pauseGame, resumeGame, isPaused, canPause
-    monster.js                   # monstre (pur) : createMonster, stepMonster, isCatching, monsterSprite, MONSTER
+    monster.js                   # monstre (pur) : createMonster (placement.avoid), createMonsterAt, stepMonster, isCatching, monsterSprite, MONSTER
     danger.js                    # indicateur de danger (pur) : dangerLevel(pathDistance), DANGER (niveau 0..1 selon la distance de chemin)
     difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance), isDifficulty, difficultySettings
+    game-variant.js              # versions (pur, n'importe rien) : GAME_VARIANT (escape, shooter), GAME_VARIANT_IDS, isGameVariant, MONSTER_COUNT (1..5, défaut 1), isMonsterCount
+    projectile.js                # boules de la Chasse (pur, n'importe que ../maze/grid.js) : SHOT, createProjectile, stepProjectiles (sous-pas, mur, touche)
+    shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isShooterRoundOver, shooterRoundDanger, liveMonsters
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
-    replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording, recordReplaySample, finishReplay, replaySampleAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
+    replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording (monsterSlots), recordReplaySample, recordReplayExplosion, finishReplay, replaySampleAt, replayExplosionsAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
     score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v1, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
-    screens.js                   # écrans (pur, n'importe rien) : SCREEN (title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
-    share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=, tout ou rien), buildShareUrl
+    screens.js                   # écrans (pur, n'importe rien) : SCREEN (version, title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
+    share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=&v=&m=, tout ou rien), buildShareUrl
   render/
     palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`)
     maze-geometry.js             # labyrinthe -> segments de murs (pur)
@@ -56,7 +61,9 @@ src/                             # racine servie au navigateur (et seulement ell
     fps-renderer.js              # dessin de la vue FPS (canvas) : drawFpsView (option danger : vignette rouge des bords ; option fogDistance : portée du brouillard des murs, sol, plafond et sprites ; option columnWidth : 2, 3 ou 4 px CSS, défaut 2, pilotée par `render-quality.js`), cache de textures hors écran, tampon sol/plafond
     automap.js                   # automap (pur) : masque d'exploration, révélation par le champ de vision, mise en page mini/plein écran
     automap-renderer.js          # dessin de l'automap (canvas) : drawAutomap, par-dessus la vue FPS
-    sprites.js                   # projection des sprites au sol (pur) : projectSprites, isSpriteColumnVisible
+    sprites.js                   # projection des sprites (pur) : projectSprites (option par sprite elevation, emissive recopié), isSpriteColumnVisible
+    shot-sprite.js               # sprite de la boule (pur, n'importe rien) : generateShotSprite (RGBA), SHOT_SPRITE_KIND
+    explosion-sprite.js          # explosion (pure, n'importe que ../maze/random.js) : generateExplosionFrames (4 images RGBA, graine fixe), explosionFrameSprite, EXPLOSION_FRAME_KINDS
     exit-texture.js              # texture de la porte de sortie (pur) : generateExitTexture, isExitFace, EXIT_FOG_SCALE
     monster-sprite.js            # sprite du monstre (pur) : generateMonsterSprite (3 images RGBA), monsterFrame (cycle de mâchoire), monsterFrameSprite
     victory-animation.js         # animation de victoire (pure) : VICTORY_ANIMATION (2,4 s, 70 particules, graine fixe), createVictoryParticles, victoryFrame (glow, flash, particules, done) ; n'importe que ../maze/random.js
@@ -64,9 +71,10 @@ src/                             # racine servie au navigateur (et seulement ell
   audio/
     bong.js                      # son « bong bong » (pur) : BONG, BONG_SYNTH, bongGain (distance de chemin -> gain), selectBongGain, bongSchedule
     monster-cries.js             # cris du monstre (pur) : ALERT, CRY, SLURP, ALERT_SYNTH, CRY_SYNTH, SLURP_SYNTH, alertGain, selectAlertGain, alertSchedule, cryGain, selectCryGain, crySchedule, slurpSchedule
-    sound-captions.js            # sous-titres des sons (pur) : CAPTION, captionSide, selectCaptions, createCaptionState, stepCaptions (légendes « [bong bong] à gauche », « [alerte] », « [cri] »)
+    sound-captions.js            # sous-titres des sons (pur) : CAPTION, captionSide, selectCaptions, createCaptionState, stepCaptions (légendes « [bong bong] à gauche », « [alerte] », « [cri] », et en Chasse « [tir] », « [explosion] », « [un monstre renaît] » ; 4 lignes au plus)
+    shooter-sounds.js            # sons de la Chasse (pur, n'importe que ./bong.js) : SHOT_SOUND, EXPLOSION_SOUND, RESPAWN_SOUND, explosionGain, selectShotGain, selectExplosionGain, selectRespawnGain, selectLoudestEvent, shotSchedule, explosionSchedule, respawnSchedule
     victory-music.js             # fanfare de victoire (pure) : VICTORY_MUSIC, VICTORY_SYNTH, victorySchedule (arpège montant puis accord, 2,6 s)
-    monster-audio.js               # lecteur Web Audio des sons du monstre et de la fanfare (contexte injecté) : createMonsterAudio (play, playAlert, playCry, playSlurp, playVictory, setMuted/isMuted : coupure indépendante de suspend/resume ; play/playAlert/playCry prennent un pan [-1, 1], playSlurp au centre), MONSTER_AUDIO_STATE
+    monster-audio.js               # lecteur Web Audio des sons du monstre et de la fanfare (contexte injecté) : createMonsterAudio (play, playAlert, playCry, playShot, playExplosion, playRespawn, playSlurp, playVictory, setMuted/isMuted : coupure indépendante de suspend/resume ; play/playAlert/playCry prennent un pan [-1, 1], playSlurp au centre), MONSTER_AUDIO_STATE
     spatial.js                   # panoramique stéréo (pur) : SPATIAL, stereoPan (joueur + monstre -> pan), relativeLateral
 scripts/
   static-server.mjs              # createStaticServer({ root }) : bibliothèque testable
@@ -84,13 +92,13 @@ tests/
 | Couche | Rôle | Règles |
 |---|---|---|
 | `src/maze/` | Logique pure | Aucun DOM, `window`, `Math.random`, `Date`. N'importe que `src/maze/`. Importable sous Node et navigateur. |
-| `src/game/` | Logique pure du jeu | Aucun DOM, `window`, `document`, `Math.random`, `Date`, `performance`, `requestAnimationFrame`. N'importe que `src/game/` et `src/maze/`. `loop.js` reçoit `requestFrame`/`cancelFrame` par injection, sans valeur par défaut globale. `pathfinding.js`, `exit.js` et `game-state.js` n'importent que `src/game/` et `../maze/grid.js` ; `pause.js` n'importe que `./game-state.js` ; `mouse-look.js` n'importe que `./player.js` (`normalizeAngle`) ; `monster.js` n'importe que `./pathfinding.js`, `../maze/random.js` et `../maze/grid.js` ; `share-link.js` n'importe que `../maze/maze.js` (`MAZE_LIMITS`) et `../maze/random.js` (`MAX_SEED`) et reçoit `location.search` / `location.href` de `main.js` ; `round.js` n'importe que `./player.js`, `./movement.js`, `./mouse-look.js`, `./monster.js`, `./game-state.js`, `./round-stats.js`, `./difficulty.js` et `./danger.js` (composition des appels existants, aucun BFS de plus) ; `danger.js`, `difficulty.js` et `render-quality.js` sont purs et n'importent rien (`render-quality.js` : `stepRenderQuality(state, dt)` et `columnWidthFor(state)` ; le dt vient de `createGameLoop`, `main.js` passe `columnWidth` à `drawFpsView`). Les BFS (`findExit`, monstre) ne tournent jamais à chaque image : une fois par génération, ou par arrivée du monstre sur une tuile. |
-| `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js`, `automap-renderer.js`, `title-renderer.js` et `victory-renderer.js` touchent au contexte canvas. `victory-animation.js` reste pur et n'importe que `../maze/random.js`. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
-| `src/audio/` | Son | `bong.js` est pur : aucun DOM, `window`, `Math.random`, `Date`, `performance`, aucune API Web Audio ; n'importe rien. `monster-cries.js` est pur au même titre et n'importe que `./bong.js` (réutilise `bongGain`). `sound-captions.js` est pur au même titre (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe que `./bong.js` et `./monster-cries.js` (sélecteurs de gain : une légende par type si gain > 0). `victory-music.js` est pur au même titre (aucune API Web Audio ni DOM) et n'importe au plus `./monster-cries.js`. `monster-audio.js` n'importe que `./bong.js`, `./monster-cries.js` et `./victory-music.js`, ne crée que des nœuds `createOscillator`, `createGain`, `createBiquadFilter` et `createStereoPanner` (ce dernier seulement s'il existe : sinon le son est joué au centre ; un échec du panner ne fait jamais abandonner le son ; jamais `createPanner`, `createBuffer` ni worklet). Le lecteur reçoit le contexte par la fabrique injectée `createContext` (création paresseuse au premier `resume()`) : jamais de `window`, `AudioContext` ou `webkitAudioContext` global, ni `fetch`, `decodeAudioData`, élément `<audio>`, `MediaStream` ou micro. Ses méthodes ne lèvent jamais. N'importe jamais `src/game/` : l'événement est lu par sa forme `{ type, pathDistance }` (`'turn'` recopié dans `TURN_EVENT_TYPE`, `'spot'` dans `SPOT_EVENT_TYPE`). Un seul `AudioContext` dans l'application : le cri, le sluuurp et la fanfare de victoire passent par le même lecteur. Aucun fichier son. `spatial.js` est pur (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe rien : il calcule le panoramique (`stereoPan`, `relativeLateral`) à partir de la position du joueur et du monstre ; `main.js` l'importe et passe un nombre `pan` au lecteur (qui n'importe pas `spatial.js`). |
+| `src/game/` | Logique pure du jeu | Aucun DOM, `window`, `document`, `Math.random`, `Date`, `performance`, `requestAnimationFrame`. N'importe que `src/game/` et `src/maze/`. `loop.js` reçoit `requestFrame`/`cancelFrame` par injection, sans valeur par défaut globale. `pathfinding.js`, `exit.js` et `game-state.js` n'importent que `src/game/` et `../maze/grid.js` ; `pause.js` n'importe que `./game-state.js` ; `mouse-look.js` n'importe que `./player.js` (`normalizeAngle`) ; `monster.js` n'importe que `./pathfinding.js`, `../maze/random.js` et `../maze/grid.js` ; `share-link.js` n'importe que `../maze/maze.js` (`MAZE_LIMITS`) et `../maze/random.js` (`MAX_SEED`) et reçoit `location.search` / `location.href` de `main.js` ; `round.js` n'importe que `./player.js`, `./movement.js`, `./mouse-look.js`, `./monster.js`, `./game-state.js`, `./round-stats.js`, `./difficulty.js` et `./danger.js` (composition des appels existants, aucun BFS de plus) ; `shooter-round.js` (Chasse) n'importe que `./player.js`, `./movement.js`, `./mouse-look.js`, `./monster.js`, `./projectile.js`, `./pathfinding.js`, `./game-state.js`, `./round-stats.js`, `./difficulty.js`, `./danger.js`, `./game-variant.js` et `../maze/random.js` (un BFS par réapparition, jamais un par image) ; `projectile.js` n'importe que `../maze/grid.js` ; `game-variant.js` n'importe rien ; `share-link.js` n'importe pas `game-variant.js` (listes blanches et bornes reçues en options) ; la Fuite ne passe jamais par `shooter-round.js` ; `danger.js`, `difficulty.js` et `render-quality.js` sont purs et n'importent rien (`render-quality.js` : `stepRenderQuality(state, dt)` et `columnWidthFor(state)` ; le dt vient de `createGameLoop`, `main.js` passe `columnWidth` à `drawFpsView`). Les BFS (`findExit`, monstre) ne tournent jamais à chaque image : une fois par génération, ou par arrivée du monstre sur une tuile. |
+| `src/render/` | Dessin | Seuls `canvas-renderer.js`, `fps-renderer.js`, `automap-renderer.js`, `title-renderer.js` et `victory-renderer.js` touchent au contexte canvas. `victory-animation.js` reste pur et n'importe que `../maze/random.js`. `maze-geometry.js`, `raycaster.js`, `wall-textures.js`, `surface-textures.js`, `automap.js` (n'importe que `../maze/grid.js` et `./raycaster.js`), `exit-texture.js` (n'importe au plus `./wall-textures.js`), `monster-sprite.js` (n'importe rien : kind et modes recopiés de `game/monster.js`), `shot-sprite.js` (n'importe rien), `explosion-sprite.js` (n'importe que `../maze/random.js`) et `palette.js` restent purs ; `wall-textures.js` n'importe que `./raycaster.js` et renvoie des tableaux RGBA (`Uint8ClampedArray`) ; `surface-textures.js` n'importe que `./raycaster.js` et `./wall-textures.js` et écrit seulement dans le tableau reçu (`castSurfaces`) ; seul `fps-renderer.js` crée canvas et `ImageData`. N'importe jamais `src/game/` : le joueur est lu par sa forme `{ x, y, angle }`. |
+| `src/audio/` | Son | `bong.js` est pur : aucun DOM, `window`, `Math.random`, `Date`, `performance`, aucune API Web Audio ; n'importe rien. `monster-cries.js` est pur au même titre et n'importe que `./bong.js` (réutilise `bongGain`). `sound-captions.js` est pur au même titre (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe que `./bong.js` et `./monster-cries.js` (sélecteurs de gain : une légende par type si gain > 0). `victory-music.js` est pur au même titre (aucune API Web Audio ni DOM) et n'importe au plus `./monster-cries.js`. `shooter-sounds.js` (Chasse) est pur au même titre et n'importe que `./bong.js` ; types d'événements recopiés (`'shot'`, `'explosion'`, `'respawn'`) ; `sound-captions.js` et `monster-audio.js` l'importent aussi. `monster-audio.js` n'importe que `./bong.js`, `./monster-cries.js` et `./victory-music.js`, ne crée que des nœuds `createOscillator`, `createGain`, `createBiquadFilter` et `createStereoPanner` (ce dernier seulement s'il existe : sinon le son est joué au centre ; un échec du panner ne fait jamais abandonner le son ; jamais `createPanner`, `createBuffer` ni worklet). Le lecteur reçoit le contexte par la fabrique injectée `createContext` (création paresseuse au premier `resume()`) : jamais de `window`, `AudioContext` ou `webkitAudioContext` global, ni `fetch`, `decodeAudioData`, élément `<audio>`, `MediaStream` ou micro. Ses méthodes ne lèvent jamais. N'importe jamais `src/game/` : l'événement est lu par sa forme `{ type, pathDistance }` (`'turn'` recopié dans `TURN_EVENT_TYPE`, `'spot'` dans `SPOT_EVENT_TYPE`). Un seul `AudioContext` dans l'application : le cri, le sluuurp et la fanfare de victoire passent par le même lecteur. Aucun fichier son. `spatial.js` est pur (aucun DOM, Web Audio, `Math.random`, `Date`) et n'importe rien : il calcule le panoramique (`stereoPan`, `relativeLateral`) à partir de la position du joueur et du monstre ; `main.js` l'importe et passe un nombre `pan` au lecteur (qui n'importe pas `spatial.js`). |
 | `src/game/touch-input.js` | Suivi des doigts (pur) | Aucun DOM, `window`, `document`, `performance`, `Date` ; n'importe que `./input.js`. Seul `main.js` lit les `PointerEvent` et passe par `touchActionFor` (liste blanche). |
 | `src/storage/` | Persistance | Seule couche qui lit ou écrit un cookie (meilleurs scores). N'importe que `../game/score.js`. `document` et `location` sont injectés, aucun accès global. Aucun autre fichier de `src/` n'accède à un stockage du navigateur ; `localStorage`, `sessionStorage`, `indexedDB` et `caches` restent interdits partout. |
 | `src/i18n/` | Ressources texte | Pur. `applyTranslations(root)` ne touche qu'au `root` reçu. |
-| `src/main.js` | Point d'entrée navigateur | Seul fichier qui lit/écrit le DOM global (en `textContent` uniquement), tire une graine aléatoire (`crypto.getRandomValues`), pose les écouteurs clavier/`blur`/`visibilitychange`, souris (`click` sur le canvas, `mousemove`, `pointerlockchange`, `pointerlockerror` sur `document`, Pointer Lock API), fournit `requestAnimationFrame`/`cancelAnimationFrame` à la boucle et la fabrique d'`AudioContext` au lecteur de bongs (seul fichier qui lit `window.AudioContext`, repli `window.webkitAudioContext`). |
+| `src/main.js` | Point d'entrée navigateur | Seul fichier qui lit/écrit le DOM global (en `textContent` uniquement), tire une graine aléatoire (`crypto.getRandomValues`), pose les écouteurs clavier/`blur`/`visibilitychange`, souris (`click` sur le canvas, `mousemove`, `mousedown`/`mouseup` (tir de la Chasse, souris capturée), `pointerlockchange`, `pointerlockerror` sur `document`, Pointer Lock API), fournit `requestAnimationFrame`/`cancelAnimationFrame` à la boucle et la fabrique d'`AudioContext` au lecteur de bongs (seul fichier qui lit `window.AudioContext`, repli `window.webkitAudioContext`). |
 | `scripts/` | Outillage Node | Serveur de dev générique ; ne connaît aucun fichier de `src/` hormis `/` -> `index.html`. |
 
 Sens des dépendances : `main.js` -> `game/`, `render/`, `maze/`, `i18n/`, `audio/`,
@@ -297,10 +305,17 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    `buildShareUrl(location.href, …)` ; `d` est omis pour le niveau par défaut. « Copier le
    lien » : `navigator.clipboard.writeText` seulement si `isSecureContext`, sinon ou en cas
    d'échec, sélection du champ et `share.copyManual`. `#share-panel` est masqué en FPS.
-2 bis. Écrans (`game/screens.js`, `currentScreen` dans `main.js`) : écran initial TITLE
+2 bis. Écrans (`game/screens.js`, `currentScreen` dans `main.js`) : écran initial VERSION
+   (`#version-screen`, boutons « Fuite » et « Chasse », focus sur la version courante, Fuite au
+   chargement) ; un choix fixe `currentVariant` (manche et replay oubliés si la version change,
+   labyrinthe gardé) puis ouvre TITLE ; « Changer de version » (`#title-version-button`) ramène à
+   VERSION. `applyVariant()` paramètre les écrans selon la version (Chasse : phrase du titre,
+   « Meilleurs scores » masqué, sous-titre, champ « Monstres », règles `#rules-shooter` au lieu du
+   score, objectif FPS, légende du replay, bouton tactile « Tirer »). Écran titre TITLE
    (`#title-screen`, illustration `drawTitleArt` en pixel art fixe (grille `TITLE_ART`), redessinée
    au `resize` tant que l'écran est visible), ou SETUP si l'URL contient un lien de partage
-   (valide ou non, pour que `errors.sharedLink` soit visible). `showScreen(next)` applique
+   (valide ou non, pour que `errors.sharedLink` soit visible), dans la version du lien (`v`, Fuite
+   si absent ou lien invalide ; `m` choisit le nombre de monstres). `showScreen(next)` applique
    `navigate(currentScreen, next)` (transition refusée -> rien), masque les sections
    (`#title-screen`, `#scores-screen`, `#rules-screen` ; `#game-screen` visible pour SETUP,
    PLAY, REPLAY) et place le focus (TITLE -> « Nouvelle partie », SETUP -> « Jouer »).
@@ -484,6 +499,33 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     `#round-status`). Défaite : bloc masqué. Écran SCORES (bouton du titre ; retour par
     bouton ou Échap) : trois tableaux (cauchemar, normal, facile) remplis par
     `createElement` et `textContent`.
+16. Version Chasse (`currentVariant === 'shooter'`, plan `docs/design/version-tir.md`) :
+    `startRound()` crée `createShooterRound({ ..., monsterCount })` (champ `#maze-monsters`,
+    liste blanche `isMonsterCount`, 1 par défaut) au lieu de `createRound`, et un
+    enregistrement de replay à `monsterSlots = N`. Chaque image, `updateShooterFrame(dt)`
+    appelle `stepShooterRound(round, intent, dt, turn, fire)` avec `fire = fireQueued ||
+    tir maintenu` (Espace dans `pressedActions`, clic gauche souris capturée `fireHeld`,
+    bouton tactile « Tirer » maintenu) ; `fireQueued` (appui bref : keydown sans répétition,
+    `mousedown`, `pointerdown`) est consommé par l'image. Effets : échantillon de replay
+    (`slots.map(s => s.monster)`, `null` = emplacement vide), `recordReplayExplosion` par
+    `EXPLOSION`, annonce `shooter.killAnnouncement`, compteur `#kill-counter` (textContent),
+    sons (bong, alerte, cri : `selectLoudestEvent` pour le panoramique ; `playShot` au centre ;
+    `playExplosion(explosionGain(d), pan)` ; `playRespawn`), légendes de tous les événements.
+    Rendu : monstres vivants, boules (`elevation` 0,39, `emissive`) et explosions
+    (`explosionFrameSprite`), danger `shooterRoundDanger`. Fin : pas de score ni d'écriture
+    du tableau des scores (`lastScore = null`), ligne `#end-stat-kills`, message
+    `end.lostMessageShooter`. Replay : `monsters` (liste) et `explosions` passés à `drawMaze`.
+    Espace : en Fuite, `FIRE` est filtré (`boundKeyDownAction` renvoie null : touche non
+    liée). En Chasse, partie en cours et hors pause, `preventDefault()` sur `keydown` **et**
+    `keyup` d'Espace (`isFireKeyUpBlocked`, exception documentée à « keyup sans
+    preventDefault » : sinon Espace active `#fps-exit-button`) ; partie finie, l'auto-répétition
+    d'Espace est absorbée (une touche maintenue n'active pas le bouton de l'écran de fin).
+    Contrats de graine : Fuite inchangée (`createMonster` sans `avoid`, foulée de replay 5,
+    lien sans `v` ni `m`) ; Chasse : monstre `i` = `createMonster(grid, monsterSeedFor(seed,
+    i), { exit, avoid: tuiles des monstres 0..i-1 })` (monstre 0 = celui de la Fuite),
+    réapparitions tirées de `RESPAWN_SEED_SALT` dans l'ordre (index, `rngState`,
+    `respawnRngState`), ordre des emplacements ; lien : `v=shooter&m=<n>`, identifiants
+    `escape` et `shooter` figés (les renommer casse les liens partagés).
 
 Aucune donnée n'est envoyée à un tiers (le cookie des scores accompagne seulement les
 requêtes vers le répertoire de l'application, qui l'ignore) ; le seul réseau est le chargement des fichiers

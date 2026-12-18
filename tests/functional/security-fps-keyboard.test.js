@@ -197,7 +197,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   test('initialisation : seuls les écouteurs globaux attendus sont posés', () => {
     assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'pointerdown', 'resize']);
     assert.deepEqual([...fakeDocument.listeners.keys()].sort(),
-      ['mousemove', 'pointerlockchange', 'pointerlockerror', 'visibilitychange']);
+      ['mousedown', 'mousemove', 'mouseup', 'pointerlockchange', 'pointerlockerror', 'visibilitychange']);
     assert.equal(elements.get('maze-error').textContent, '', 'aucune erreur au démarrage');
     assert.notEqual(elements.get('maze-info').textContent, '');
   });

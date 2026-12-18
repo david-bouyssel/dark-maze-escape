@@ -302,7 +302,7 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
   test('écouteurs : seul pointerdown (Verr Maj) ajouté sur window, souris/verrou sur document, clic sur le canvas', () => {
     assert.deepEqual([...fakeWindow.listeners.keys()].sort(), ['blur', 'keydown', 'keyup', 'pointerdown', 'resize']);
     assert.deepEqual([...fakeDocument.listeners.keys()].sort(),
-      ['mousemove', 'pointerlockchange', 'pointerlockerror', 'visibilitychange']);
+      ['mousedown', 'mousemove', 'mouseup', 'pointerlockchange', 'pointerlockerror', 'visibilitychange']);
     assert.deepEqual([...canvas.listeners.keys()], ['click']);
   });
 

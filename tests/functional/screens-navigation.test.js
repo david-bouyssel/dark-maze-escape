@@ -147,14 +147,21 @@ async function loadMain(search = '', languages = undefined) {
       fakeWindow.dispatch('keyup', { code, key: code, repeat: false, preventDefault() {} });
       return prevented;
     },
-    /** Écran visible : 'title', 'game', 'scores', 'rules' (plusieurs = erreur). */
+    /** Écrans visibles : 'version', 'title', 'game', 'scores', 'rules'. */
     visible() {
-      return ['title-screen', 'game-screen', 'scores-screen', 'rules-screen']
+      return ['version-screen', 'title-screen', 'game-screen', 'scores-screen', 'rules-screen']
         .filter((id) => !el(id).hidden).map((id) => id.replace('-screen', ''));
     },
     /** true si la vue FPS est active (formulaire masqué, sortie visible). */
     inFps: () => el('maze-form').hidden && !el('fps-exit-button').hidden,
   };
+}
+
+/** Chargement sans lien puis « Fuite » (plan version-tir §4.1) : écran titre de la Fuite. */
+async function loadTitle(languages = undefined) {
+  const app = await loadMain('', languages);
+  app.click('version-escape-button');
+  return app;
 }
 
 describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
@@ -188,7 +195,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
 
   test('langue : sans information du navigateur -> français ; bascule vers l’anglais et retour', async () => {
     try {
-      const app = await loadMain('');
+      const app = await loadTitle();
       assert.equal(app.document.documentElement.lang, 'fr');
       assert.match(app.el('maze-info').textContent, /^Graine : /);
       const flag = (code) => app.el('lang-flags').children.find((b) => b.getAttribute('data-lang') === code);
@@ -226,8 +233,17 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     }
   });
 
-  test('chargement sans requête : écran titre seul, jeu masqué, illustration dessinée', async () => {
+  test('chargement sans requête : écran de version seul (plan version-tir §4.1)', async () => {
     const app = await loadMain('');
+    assert.deepEqual(app.visible(), ['version']);
+    assert.equal(app.el('version-escape-button').hidden, false);
+    assert.equal(app.el('version-shooter-button').hidden, false);
+    assert.equal(app.focused(), 'version-escape-button', 'focus initial sur « Fuite »');
+    assert.equal(app.inFps(), false);
+  });
+
+  test('« Fuite » -> écran titre seul, jeu masqué, illustration dessinée', async () => {
+    const app = await loadTitle();
     assert.deepEqual(app.visible(), ['title']);
     assert.equal(app.el('game-screen').hidden, true);
     assert.equal(app.el('title-new-game-button').hidden, false);
@@ -236,14 +252,14 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('bouton Scores visible (T6) ; bouton Règles visible (T7)', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     assert.equal(app.el('title-scores-button').hidden, false);
     assert.equal(app.el('title-rules-button').hidden, false);
     assert.equal(app.el('rules-screen').hidden, true);
   });
 
   test('règles (T7) : titre -> Règles -> focus sur le titre de l’écran, aucun autre écran', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     assert.deepEqual(app.visible(), ['title', 'rules']);
     assert.equal(app.focused(), 'rules-title');
@@ -252,7 +268,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : « Retour à l’écran titre » -> titre, focus sur « Règles du jeu »', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     app.click('rules-back-button');
     assert.deepEqual(app.visible(), ['title']);
@@ -260,7 +276,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : Échap -> titre, focus sur « Règles du jeu », preventDefault', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     assert.equal(app.key('Escape'), true);
     assert.deepEqual(app.visible(), ['title']);
@@ -268,7 +284,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : Échap répété (auto-répétition) ignoré', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     let prevented = false;
     app.window.dispatch('keydown', { code: 'Escape', key: 'Escape', repeat: true, preventDefault() { prevented = true; } });
@@ -277,7 +293,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : Échap avec Ctrl/Alt/Meta ignoré', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     for (const mod of ['ctrlKey', 'altKey', 'metaKey']) {
       app.window.dispatch('keydown', { code: 'Escape', key: 'Escape', repeat: false, [mod]: true, preventDefault() {} });
@@ -286,7 +302,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : touches de jeu (ZQSD, Tab, P) sans effet sur l’écran des règles', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     for (const code of ['KeyW', 'Tab', 'KeyP', 'KeyX', 'Space']) app.key(code);
     assert.deepEqual(app.visible(), ['title', 'rules']);
@@ -294,7 +310,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : Retour depuis les règles puis « Nouvelle partie » fonctionne', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     app.key('Escape');
     app.click('title-new-game-button');
@@ -303,7 +319,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('« Nouvelle partie » -> choix du labyrinthe, focus sur « Jouer », labyrinthe déjà généré', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     const info = app.el('maze-info').textContent;
     const seed = app.el('maze-seed').value;
     assert.notEqual(info, '', 'labyrinthe généré dès le chargement');
@@ -317,7 +333,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('« Jouer » -> FPS ; Échap -> choix ; « Retour au choix » -> choix', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-new-game-button');
     app.click('fps-enter-button');
     assert.ok(app.inFps(), 'FPS non atteinte');
@@ -337,7 +353,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('« Retour à l’écran titre » -> titre, focus sur « Nouvelle partie », illustration redessinée', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-new-game-button');
     const info = app.el('maze-info').textContent;
     app.titleDraws.count = 0;
@@ -352,7 +368,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('Échap sur le choix du labyrinthe : pas de retour au titre (double Échap en jeu)', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-new-game-button');
     app.click('fps-enter-button');
     app.key('Escape');
@@ -362,13 +378,13 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('Échap sur l’écran titre : rien ne change, pas de preventDefault', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     assert.equal(app.key('Escape'), false);
     assert.deepEqual(app.visible(), ['title']);
   });
 
   test('redimensionnement sur l’écran titre : illustration redessinée', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.titleDraws.count = 0;
     app.window.dispatch('resize');
     for (const [id, cb] of [...app.frames]) {
@@ -396,7 +412,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : titre visible mais inerte sous les règles, actif après retour', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     assert.ok(!app.el('title-screen').inert, 'titre inerte avant ouverture');
     app.click('title-rules-button');
     assert.equal(app.el('title-screen').inert, true);
@@ -407,7 +423,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : clic sur le voile ferme les règles, focus sur « Règles du jeu »', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     const veil = app.el('rules-screen');
     veil.dispatch('click', { target: veil });
@@ -416,7 +432,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
   });
 
   test('règles (T7) : clic sur un enfant du panneau ne ferme pas les règles', async () => {
-    const app = await loadMain('');
+    const app = await loadTitle();
     app.click('title-rules-button');
     const veil = app.el('rules-screen');
     veil.dispatch('click', { target: app.el('rules-title') });

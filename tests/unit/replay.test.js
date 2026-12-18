@@ -14,6 +14,8 @@ import {
   finishReplay,
   replaySampleAt,
   replayTrail,
+  recordReplayExplosion,
+  replayExplosionsAt,
   createReplayPlayback,
   stepReplayPlayback,
   togglePlayback,
@@ -348,6 +350,168 @@ describe('tileToCellPoint', () => {
       near(p.x, exit.cellX + 0.5, 1e-9);
       near(p.y, exit.cellY + 0.5, 1e-9);
     }
+  });
+});
+
+describe('Chasse : N monstres et explosions (plan version-tir §3.7)', () => {
+  test('foulée 5 par défaut (Fuite inchangée) ; monsterSlots = 3 -> 9', () => {
+    const def = createReplayRecording();
+    assert.equal(def.stride, 5);
+    assert.equal(def.stride, REPLAY.stride);
+    assert.equal(def.monsterSlots, 1);
+    assert.equal(def.data.length, REPLAY.maxSamples * 5);
+    const three = createReplayRecording({ monsterSlots: 3 });
+    assert.equal(three.stride, 3 + 2 * 3);
+    assert.equal(three.monsterSlots, 3);
+    assert.equal(three.data.length, REPLAY.maxSamples * 9);
+    assert.equal(REPLAY.maxExplosions, 256);
+  });
+
+  test('monsterSlots invalide -> erreur', () => {
+    for (const monsterSlots of [0, -1, 1.5, NaN]) {
+      assert.throws(() => createReplayRecording({ monsterSlots }), RangeError, String(monsterSlots));
+    }
+    assert.throws(() => createReplayRecording({ monsterSlots: '3' }), (e) => e instanceof TypeError || e instanceof RangeError);
+  });
+
+  test('Fuite : objet { x, y } -> monsters [monstre], monster = monsters[0]', () => {
+    const rep = finishReplay(regular(3));
+    const s = replaySampleAt(rep, rep.duration);
+    assert.equal(s.monsters.length, 1);
+    assert.deepEqual({ ...s.monster }, { ...s.monsters[0] });
+    near(s.monster.x, 12);
+    near(s.monster.y, 22);
+  });
+
+  test('monsterSlots = 3 : trois monstres relus, null -> absent (NaN)', () => {
+    const rec = createReplayRecording({ monsterSlots: 3 });
+    recordReplaySample(rec, 0, P(1, 1), [M(5, 5), null, M(9, 9)]);
+    recordReplaySample(rec, 0.1, P(1.1, 1), [M(5.1, 5), null, M(9, 9.1)]);
+    const rep = finishReplay(rec);
+    assert.equal(rep.monsterSlots, 3);
+    assert.equal(rep.stride, 9);
+    const s0 = replaySampleAt(rep, 0);
+    assert.equal(s0.monsters.length, 3);
+    near(s0.monsters[0].x, 5);
+    assert.equal(s0.monsters[1], null);
+    near(s0.monsters[2].y, 9);
+    assert.deepEqual({ ...s0.monster }, { ...s0.monsters[0] });
+    const mid = replaySampleAt(rep, 0.05);
+    near(mid.monsters[0].x, 5.05);
+    near(mid.monsters[2].y, 9.05);
+    assert.equal(mid.monsters[1], null);
+    assert.ok(Object.isFrozen(mid.monsters));
+  });
+
+  test('emplacement 0 vide : monster = null', () => {
+    const rec = createReplayRecording({ monsterSlots: 2 });
+    recordReplaySample(rec, 0, P(1, 1), [null, M(3, 3)]);
+    const s = replaySampleAt(finishReplay(rec), 0);
+    assert.equal(s.monster, null);
+    assert.equal(s.monsters[0], null);
+  });
+
+  test('pas de glissement au-delà de 2 tuiles (réapparition, 3 monstres) : échantillon le plus proche', () => {
+    const rec = createReplayRecording({ monsterSlots: 3 });
+    recordReplaySample(rec, 0, P(1, 1), [M(2, 2), M(5, 5), M(7, 7)]);
+    recordReplaySample(rec, 0.1, P(1, 1), [M(12, 2), M(5.5, 5), M(7, 7)]);
+    const rep = finishReplay(rec);
+    near(replaySampleAt(rep, 0.03).monsters[0].x, 2);
+    near(replaySampleAt(rep, 0.07).monsters[0].x, 12);
+    near(replaySampleAt(rep, 0.05).monsters[1].x, 5.25);
+    // Moins de 2 tuiles : interpolation linéaire.
+    const rec2 = createReplayRecording({ monsterSlots: 1 });
+    recordReplaySample(rec2, 0, P(1, 1), [M(2, 2)]);
+    recordReplaySample(rec2, 0.1, P(1, 1), [M(3.5, 2)]);
+    near(replaySampleAt(finishReplay(rec2), 0.05).monsters[0].x, 2.75);
+  });
+
+  test('Chasse à 1 monstre (m=1, défaut) : réapparition sans glissement (tableau de 1 emplacement)', () => {
+    // Plan §3.7 : la règle des 2 tuiles vaut pour tout monstre ; la Chasse à 1 monstre
+    // enregistre un tableau de longueur monsterSlots = 1.
+    const rec = createReplayRecording({ monsterSlots: 1 });
+    recordReplaySample(rec, 0, P(1, 1), [M(2, 2)]);
+    recordReplaySample(rec, 0.1, P(1, 1), [M(12, 2)]);
+    const rep = finishReplay(rec);
+    near(replaySampleAt(rep, 0.03).monsters[0].x, 2);
+    near(replaySampleAt(rep, 0.07).monsters[0].x, 12);
+  });
+
+  test('vide -> présent ou présent -> vide : jamais interpolé depuis NaN', () => {
+    const rec = createReplayRecording({ monsterSlots: 1 });
+    recordReplaySample(rec, 0, P(1, 1), [null]);
+    recordReplaySample(rec, 0.1, P(1, 1), [M(4, 4)]);
+    recordReplaySample(rec, 0.2, P(1, 1), [null]);
+    const rep = finishReplay(rec);
+    assert.equal(replaySampleAt(rep, 0.02).monsters[0], null);
+    near(replaySampleAt(rep, 0.08).monsters[0].x, 4);
+    near(replaySampleAt(rep, 0.12).monsters[0].x, 4);
+    assert.equal(replaySampleAt(rep, 0.19).monsters[0], null);
+    for (const t of [0, 0.05, 0.1, 0.15, 0.2]) {
+      const m = replaySampleAt(rep, t).monsters[0];
+      if (m !== null) assert.ok(Number.isFinite(m.x) && Number.isFinite(m.y), `t = ${t}`);
+    }
+  });
+
+  test('explosions : enregistrées, fenêtre [time, time + 0,6[, âge', () => {
+    const rec = createReplayRecording({ monsterSlots: 2 });
+    recordReplaySample(rec, 0, P(1, 1), [M(5, 5), M(7, 7)]);
+    recordReplayExplosion(rec, 1, 5, 5);
+    recordReplaySample(rec, 2, P(1, 1), [null, M(7, 7)], { force: true });
+    const rep = finishReplay(rec);
+    assert.equal(rep.explosions.length, 1);
+    assert.ok(Object.isFrozen(rep.explosions));
+    assert.deepEqual(replayExplosionsAt(rep, 0.99).length, 0);
+    const at = replayExplosionsAt(rep, 1.25);
+    assert.equal(at.length, 1);
+    near(at[0].x, 5);
+    near(at[0].y, 5);
+    near(at[0].age, 0.25);
+    assert.ok(Object.isFrozen(at));
+    assert.equal(replayExplosionsAt(rep, 1).length, 1, 'age 0 inclus');
+    assert.equal(replayExplosionsAt(rep, 1 + REPLAY.explosionDuration).length, 0, 'borne exclue');
+    near(REPLAY.explosionDuration, 0.6);
+  });
+
+  test('plafond de 256 explosions : les suivantes sont ignorées', () => {
+    const rec = createReplayRecording({ monsterSlots: 1 });
+    for (let i = 0; i < 300; i++) recordReplayExplosion(rec, i * 0.01, i, i);
+    assert.equal(rec.explosions.length, REPLAY.maxExplosions);
+    assert.equal(rec.explosions[255].x, 255);
+    assert.equal(finishReplay(rec).explosions.length, 256);
+  });
+
+  test('compaction sans effet sur les explosions', () => {
+    const rec = createReplayRecording({ monsterSlots: 2, maxSamples: 4 });
+    recordReplayExplosion(rec, 0.05, 3, 3);
+    for (let i = 0; i < 40; i++) recordReplaySample(rec, i * 0.1, P(i, 1), [M(i, 2), null]);
+    recordReplayExplosion(rec, 3.95, 4, 4);
+    assert.ok(rec.count <= 4);
+    assert.deepEqual(rec.explosions.map((e) => e.x), [3, 4]);
+    const rep = finishReplay(rec);
+    assert.equal(rep.explosions.length, 2);
+    assert.equal(replayExplosionsAt(rep, 0.1).length, 1);
+  });
+
+  test('finishReplay copie stride, monsterSlots et explosions (gelés, indépendants)', () => {
+    const rec = createReplayRecording({ monsterSlots: 3 });
+    recordReplaySample(rec, 0, P(1, 1), [M(1, 1), M(2, 2), M(3, 3)]);
+    recordReplayExplosion(rec, 0, 2, 2);
+    const rep = finishReplay(rec);
+    recordReplayExplosion(rec, 0.5, 9, 9);
+    assert.equal(rep.explosions.length, 1);
+    assert.ok(Object.isFrozen(rep));
+    for (const e of rep.explosions) assert.ok(Object.isFrozen(e));
+    assert.equal(rep.stride, 9);
+    assert.equal(rep.monsterSlots, 3);
+  });
+
+  test('explosion à valeurs non finies ou enregistrement mal formé : ignorée ou TypeError', () => {
+    const rec = createReplayRecording();
+    assert.doesNotThrow(() => recordReplayExplosion(rec, 0, NaN, 1));
+    assert.equal(rec.explosions.length, 0);
+    assert.throws(() => recordReplayExplosion(null, 0, 1, 1), TypeError);
+    assert.throws(() => replayExplosionsAt(null, 0), TypeError);
   });
 });
 

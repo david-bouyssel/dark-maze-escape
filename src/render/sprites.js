@@ -17,6 +17,7 @@ export const DEFAULT_SPRITE_WORLD_SIZE = 0.35;
  * @property {number} top
  * @property {number} bottom   coordonnées non bornées à l'écran (le renderer rogne)
  * @property {number} worldSize taille monde effective du sprite, en tuiles
+ * @property {true} [emissive] présent (true) seulement si le sprite émet de la lumière
  */
 
 /**
@@ -30,15 +31,19 @@ export const DEFAULT_SPRITE_WORLD_SIZE = 0.35;
  * top = bottom - size, left/right = screenX -/+ size/2.
  * Taille monde par sprite : sprite.worldSize s'il est fourni, sinon options.worldSize,
  * sinon DEFAULT_SPRITE_WORLD_SIZE.
- * @param {ReadonlyArray<{ x: number, y: number, kind: string, worldSize?: number }>} sprites
+ * Hauteur : sprite.elevation (tuiles au-dessus du sol, >= 0, défaut 0) relève le bas du sprite :
+ * bottom = horizon + viewHeight * (0.5 - elevation) / depth. Sans elevation, résultat inchangé.
+ * sprite.emissive === true est recopié sur le sprite projeté (sinon la clé est absente).
+ * @param {ReadonlyArray<{ x: number, y: number, kind: string, worldSize?: number,
+ *          elevation?: number, emissive?: boolean }>} sprites
  * @param {{ x: number, y: number, angle: number }} player
  * @param {number} viewWidth  px CSS > 0
  * @param {number} viewHeight px CSS > 0
  * @param {{ fov?: number, worldSize?: number }} [options] worldSize défaut 0.35 tuile
  * @returns {ProjectedSprite[]} trié du plus loin au plus proche (ordre du peintre)
  * @throws {TypeError} sprites, sprite ou player mal formé
- * @throws {RangeError} viewWidth, viewHeight, fov, options.worldSize ou sprite.worldSize
- *                      (si fourni) invalide
+ * @throws {RangeError} viewWidth, viewHeight, fov, options.worldSize, sprite.worldSize ou
+ *                      sprite.elevation (si fournis) invalide
  */
 export function projectSprites(sprites, player, viewWidth, viewHeight, options = {}) {
   if (!Array.isArray(sprites)) {
@@ -87,6 +92,10 @@ export function projectSprites(sprites, player, viewWidth, viewHeight, options =
       || !(spriteWorldSize > 0)) {
       throw new RangeError('sprite.worldSize must be a finite number > 0 when provided');
     }
+    const elevation = sprite.elevation === undefined ? 0 : sprite.elevation;
+    if (typeof elevation !== 'number' || !Number.isFinite(elevation) || elevation < 0) {
+      throw new RangeError('sprite.elevation must be a finite number >= 0 when provided');
+    }
     const dx = sprite.x - player.x;
     const dy = sprite.y - player.y;
     const depth = dx * dirX + dy * dirY;
@@ -102,11 +111,17 @@ export function projectSprites(sprites, player, viewWidth, viewHeight, options =
     if (right <= 0 || left >= viewWidth) {
       continue;
     }
-    const bottom = horizon + viewHeight / (2 * depth);
+    const bottom = elevation === 0
+      ? horizon + viewHeight / (2 * depth)
+      : horizon + (viewHeight * (0.5 - elevation)) / depth;
     const top = bottom - size;
-    projected.push({
+    const entry = {
       kind: sprite.kind, depth, screenX, size, left, right, top, bottom, worldSize: spriteWorldSize,
-    });
+    };
+    if (sprite.emissive === true) {
+      entry.emissive = true;
+    }
+    projected.push(entry);
   }
   // Painter's order: farthest first (stable sort keeps input order on ties).
   projected.sort((a, b) => b.depth - a.depth);

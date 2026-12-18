@@ -203,3 +203,47 @@ describe('isSpriteColumnVisible', () => {
     assert.equal(isSpriteColumnVisible(4, hit), false);
   });
 });
+
+describe('projectSprites : elevation et emissive (version Chasse)', () => {
+  const ahead = { x: 3.5, y: 1.5 }; // distance 2
+  const D = 2;
+
+  test('elevation absente ou 0 : résultat identique à avant, sans clé emissive', () => {
+    const [a] = projectSprites([{ ...ahead, kind: 'k' }], player, W, H);
+    const [b] = projectSprites([{ ...ahead, kind: 'k', elevation: 0 }], player, W, H);
+    assert.deepEqual(b, a);
+    assert.ok(close(a.bottom, H / 2 + H / (2 * D)));
+    assert.equal('emissive' in a, false);
+  });
+
+  test('elevation e : bottom = horizon + H * (0.5 - e) / depth, taille inchangée', () => {
+    for (const e of [0.1, 0.25, 0.5, 0.8]) {
+      const [s] = projectSprites([{ ...ahead, kind: 'k', elevation: e }], player, W, H);
+      assert.ok(close(s.bottom, H / 2 + (H * (0.5 - e)) / D), `bottom e=${e}`);
+      assert.ok(close(s.size, (H * 0.35) / D));
+      assert.ok(close(s.top, s.bottom - s.size));
+    }
+  });
+
+  test('elevation 0.39 et worldSize 0.22 : sprite centré sur l\'horizon', () => {
+    const [s] = projectSprites([{ ...ahead, kind: 'shot', worldSize: 0.22, elevation: 0.39 }], player, W, H);
+    assert.ok(close((s.top + s.bottom) / 2, H / 2, 1e-6), `centre ${(s.top + s.bottom) / 2}`);
+  });
+
+  test('elevation invalide -> RangeError', () => {
+    for (const elevation of [-0.1, NaN, Infinity, '0.3', null]) {
+      assert.throws(
+        () => projectSprites([{ ...ahead, kind: 'k', elevation }], player, W, H), RangeError, String(elevation),
+      );
+    }
+  });
+
+  test('emissive true recopié ; autre valeur : clé absente', () => {
+    const [on] = projectSprites([{ ...ahead, kind: 'k', emissive: true }], player, W, H);
+    assert.equal(on.emissive, true);
+    for (const emissive of [false, 1, 'true', undefined]) {
+      const [off] = projectSprites([{ ...ahead, kind: 'k', emissive }], player, W, H);
+      assert.equal('emissive' in off, false, String(emissive));
+    }
+  });
+});

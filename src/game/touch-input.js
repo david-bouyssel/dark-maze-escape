@@ -13,6 +13,7 @@ export const TOUCH_ACTIONS = Object.freeze([
   ACTION.TOGGLE_RUN,
   ACTION.TOGGLE_MAP,
   ACTION.PAUSE,
+  ACTION.FIRE, // held: keeps firing at the shot rate (Hunt only)
 ]);
 
 /** Maximum number of fingers tracked at the same time. */

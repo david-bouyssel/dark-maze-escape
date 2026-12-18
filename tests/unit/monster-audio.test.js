@@ -14,6 +14,9 @@ import {
   CRY, crySchedule, slurpSchedule, ALERT, alertSchedule,
 } from '../../src/audio/monster-cries.js';
 import { victorySchedule } from '../../src/audio/victory-music.js';
+import {
+  RESPAWN_SOUND, SHOT_SOUND, explosionSchedule, respawnSchedule, shotSchedule,
+} from '../../src/audio/shooter-sounds.js';
 
 const EPS = 1e-9;
 
@@ -1198,5 +1201,156 @@ describe('playVictory', () => {
     assertMatchesSchedule(ctx, ctx.oscillators, slurpSchedule(1.5));
     assert.equal(player.state, MONSTER_AUDIO_STATE.FINALE);
     assert.equal(player.playVictory(), false, 'pas de fanfare par-dessus le sluuurp');
+  });
+});
+
+// --- Version Chasse (plan docs/design/version-tir.md §4.3 et §6) -------------------------
+describe('playShot, playExplosion, playRespawn (version Chasse)', () => {
+  test('playShot : 2 voix conformes à shotSchedule, sans filtre, centre', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.currentTime = 2;
+    assert.equal(player.playShot(), true);
+    assert.equal(ctx.oscillators.length, 2);
+    assert.equal(ctx.filters.length, 0);
+    assertMatchesSchedule(ctx, ctx.oscillators, shotSchedule(2));
+  });
+
+  test('playExplosion : 3 voix filtrées conformes à explosionSchedule', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.currentTime = 3;
+    assert.equal(player.playExplosion(0.5), true);
+    assert.equal(ctx.oscillators.length, 3);
+    assert.equal(ctx.filters.length, 3);
+    assertMatchesSchedule(ctx, ctx.oscillators, explosionSchedule(3, 0.5));
+  });
+
+  test('playRespawn : 2 voix conformes à respawnSchedule ; gain par défaut', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.currentTime = 1;
+    assert.equal(player.playRespawn(), true);
+    assertMatchesSchedule(ctx, ctx.oscillators, respawnSchedule(1, RESPAWN_SOUND.gain));
+  });
+
+  test('gain borné à 1 ; gain invalide ou <= 0 -> false', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    assert.equal(player.playExplosion(5), true);
+    assertMatchesSchedule(ctx, ctx.oscillators, explosionSchedule(0, 1));
+    ctx.currentTime = 10;
+    for (const g of [0, -1, NaN, Infinity, '0.5', undefined]) {
+      assert.equal(player.playExplosion(g), false, String(g));
+    }
+    assert.equal(player.playRespawn(0), false);
+    assert.equal(player.playRespawn(NaN), false);
+  });
+
+  test('délais propres : tir 0,4 s, explosion 0,15 s, réapparition 0,5 s, indépendants', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.currentTime = 5;
+    assert.equal(player.playShot(), true);
+    assert.equal(player.playExplosion(0.5), true, 'délais indépendants entre types');
+    assert.equal(player.playRespawn(), true);
+    ctx.currentTime = 5 + SHOT_SOUND.minInterval - 0.01;
+    assert.equal(player.playShot(), false);
+    assert.equal(player.playExplosion(0.5), true, 'explosion : 0,15 s écoulées');
+    assert.equal(player.playRespawn(), false);
+    ctx.currentTime = 5 + SHOT_SOUND.minInterval;
+    assert.equal(player.playShot(), true);
+    ctx.currentTime = 5 + SHOT_SOUND.minInterval - 0.01 + 0.14; // 0,14 s après la 2e explosion
+    assert.equal(player.playExplosion(0.5), false);
+    assert.equal(player.playRespawn(), true);
+  });
+
+  test('refus avant resume (IDLE), en muet, suspendu et en FINALE', () => {
+    const idle = setup();
+    assert.equal(idle.player.playShot(), false);
+    assert.equal(idle.player.playExplosion(0.5), false);
+    assert.equal(idle.player.playRespawn(), false);
+    const muted = setup();
+    muted.player.resume();
+    muted.player.setMuted(true);
+    assert.equal(muted.player.playShot(), false);
+    assert.equal(muted.player.playExplosion(0.5), false);
+    assert.equal(muted.player.playRespawn(), false);
+    const suspended = setup();
+    suspended.player.resume();
+    suspended.player.suspend();
+    assert.equal(suspended.player.playShot(), false);
+    const { player } = inFinale();
+    assert.equal(player.playShot(), false);
+    assert.equal(player.playExplosion(0.5), false);
+    assert.equal(player.playRespawn(), false);
+  });
+
+  test('contexte indisponible : false sans exception', () => {
+    const player = createMonsterAudio({ createContext: () => null });
+    player.resume();
+    assert.doesNotThrow(() => {
+      assert.equal(player.playShot(), false);
+      assert.equal(player.playExplosion(0.5), false);
+      assert.equal(player.playRespawn(), false);
+    });
+  });
+
+  test('coupés par playSlurp, playVictory et suspend', () => {
+    for (const cut of [(p) => p.playSlurp(), (p) => p.playVictory(), (p) => p.suspend()]) {
+      const { ctx, player } = setup();
+      player.resume();
+      player.playShot();
+      player.playExplosion(0.5);
+      player.playRespawn();
+      const before = ctx.oscillators.slice();
+      assert.equal(before.length, 7);
+      cut(player);
+      for (const osc of before) assert.ok(osc.stopCalls.length >= 2, 'voix stoppée par la coupure');
+    }
+  });
+
+  test('pannes absorbées : oscillateur ou filtre qui lève -> false, voix libérées', () => {
+    for (const [method, opts] of [
+      ['playShot', { failOscillatorAt: 1 }],
+      ['playExplosion', { failOscillatorAt: 2 }],
+      ['playExplosion', { failFilterAt: 1 }],
+      ['playRespawn', { failOscillatorAt: 1 }],
+    ]) {
+      const { ctx, player } = setup(opts);
+      player.resume();
+      let result;
+      assert.doesNotThrow(() => { result = player[method](0.5); });
+      assert.equal(result, false, `${method} ${JSON.stringify(opts)}`);
+      for (const osc of ctx.oscillators) assert.ok(osc.disconnected >= 1, 'voix orpheline');
+    }
+  });
+
+  test('un échec ne consomme pas le délai : réessai possible une fois la panne levée', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    const create = ctx.createOscillator;
+    ctx.createOscillator = () => { throw new Error('createOscillator failure'); };
+    assert.equal(player.playShot(), false);
+    ctx.createOscillator = create;
+    assert.equal(player.playShot(), true);
+  });
+
+  test('aucun createBuffer ni createBufferSource dans le module audio', () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    for (const file of ['monster-audio.js', 'shooter-sounds.js']) {
+      const src = readFileSync(path.join(dir, '..', '..', 'src', 'audio', file), 'utf8');
+      assert.doesNotMatch(src, /createBuffer/, file);
+    }
+  });
+
+  test('non-régression : play, playCry et playAlert gardent leurs délais séparés', () => {
+    const { ctx, player } = setup();
+    player.resume();
+    ctx.currentTime = 1;
+    assert.equal(player.playShot(), true);
+    assert.equal(player.play(0.5), true);
+    assert.equal(player.playCry(0.2), true);
+    assert.equal(player.playAlert(0.2), true);
   });
 });

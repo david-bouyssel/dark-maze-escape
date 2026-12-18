@@ -20,15 +20,19 @@ DOM se vérifient manuellement (voir plus bas).
 - Dossier servi : `src`
 - Serveur : `node scripts/visual-qa-server.mjs --root src --out docs/visual-qa`
 - URL : `http://127.0.0.1:8765/`
-- Mise en route : la page s'ouvre sur l'écran titre (`#title-screen`) ; cliquer
-  `#title-new-game-button` (écran de choix du labyrinthe), saisir une graine fixe dans
-  `#maze-seed` (ex. `42`), cliquer `#generate-button` (vue de dessus), puis
-  `#fps-enter-button` (« Jouer », vue FPS). Raccourci : `?seed=42&w=8&h=8` ouvre
-  directement l'écran de choix. Écran de fin :
+- Mise en route : sans paramètre, la page s'ouvre sur l'écran de choix de la version
+  (`#version-screen`) ; cliquer `#version-escape-button` (« Fuite ») ou
+  `#version-shooter-button` (« Chasse ») pour ouvrir l'écran titre (`#title-screen`,
+  « Changer de version » : `#title-version-button`) ; cliquer `#title-new-game-button`
+  (écran de choix du labyrinthe), saisir une graine fixe dans `#maze-seed` (ex. `42`),
+  cliquer `#generate-button` (vue de dessus), puis `#fps-enter-button` (« Jouer », vue
+  FPS). Raccourcis : `?seed=42&w=8&h=8` ouvre directement l'écran de choix en Fuite,
+  `?seed=42&w=8&h=8&v=shooter&m=3` en Chasse avec 3 monstres. Écran de fin :
   `#end-screen` (HTML, à juger sur le `screenshot`).
 - Entrées (`KeyboardEvent.code`) : `KeyW`/`ArrowUp` avancer, `KeyS`/`ArrowDown` reculer,
   `KeyQ`/`ArrowLeft` et `KeyE`/`ArrowRight` tourner, `KeyA`/`KeyD` pas de côté,
-  `ShiftLeft` courir, `Tab` carte plein écran, `KeyP` pause / reprise (`#pause-screen`,
+  `ShiftLeft` courir, `Space` tirer (Chasse seulement ; maintenue, tir continu),
+  `Tab` carte plein écran, `KeyP` pause / reprise (`#pause-screen`,
   HTML), `Escape` retour à la vue de dessus. Si le navigateur piloté perd le focus, la
   manche se met en pause (`blur`) : vérifier que `#pause-screen` est masqué avant de
   juger un critère, un `KeyP` le referme.
@@ -36,7 +40,8 @@ DOM se vérifient manuellement (voir plus bas).
   `document.pointerLockElement === document.querySelector('canvas')` par
   `javascript_tool`. Rotation : `document.dispatchEvent(new MouseEvent('mousemove',
   { movementX: 200 }))` (sans effet hors verrou). Le navigateur automatisé peut refuser le
-  verrou : les critères qui l'exigent sont alors `non concluant`.
+  verrou : les critères qui l'exigent sont alors `non concluant`. Chasse : un clic gauche
+  (`mousedown` `button: 0`) tire seulement souris capturée.
 
 - Gestes tactiles (viewport 375 x 812, ou 812 x 375 en paysage) : `javascript_tool` envoie
   un `PointerEvent` (`pointerType: 'touch'`, `pointerId` fixe, `bubbles: true`) sur un

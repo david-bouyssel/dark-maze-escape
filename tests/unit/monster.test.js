@@ -18,6 +18,7 @@ import {
   MONSTER_SEED_SALT,
   HEADING,
   createMonster,
+  createMonsterAt,
   stepMonster,
   isCatching,
   monsterSprite,
@@ -1274,6 +1275,152 @@ describe('semer le monstre : perte de piste et répit', () => {
         assert.equal(m.mode, MONSTER_MODE.CHASE, `${id} t=${t.toFixed(2)}`);
         assert.equal(isCatching(m, p), false, `${id} contact`);
       }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Plan docs/design/version-tir.md §3.2 : placement.avoid et createMonsterAt.
+
+/** Oracle indépendant du contrat de graine de la Fuite (cas nominal, sans repli). */
+function referenceSpawn(grid, seed, exit) {
+  const dist = tileDistances(grid, 1, 1);
+  let maxDist = 0;
+  for (let ty = 1; ty < grid.height; ty += 2) {
+    for (let tx = 1; tx < grid.width; tx += 2) {
+      const d = dist[ty * grid.width + tx];
+      if (d > maxDist) maxDist = d;
+    }
+  }
+  const threshold = Math.ceil(MONSTER.spawnMinFraction * maxDist);
+  const candidates = [];
+  for (let ty = 1; ty < grid.height; ty += 2) {
+    for (let tx = 1; tx < grid.width; tx += 2) {
+      const d = dist[ty * grid.width + tx];
+      if (d < 0 || (tx === 1 && ty === 1) || (exit && tx === exit.tx && ty === exit.ty)) continue;
+      if (d >= threshold) candidates.push({ tx, ty, d });
+    }
+  }
+  const rng = createRng((seed ^ MONSTER_SEED_SALT) >>> 0);
+  const chosen = candidates[randomInt(rng, candidates.length)];
+  return { ...chosen, rngState: randomInt(rng, MAX_SEED + 1) };
+}
+
+describe('createMonster : placement.avoid (version-tir §3.2)', () => {
+  const cases = [[8, 8, 42], [10, 8, 7], [16, 16, 123], [5, 9, 0], [32, 32, 4242], [64, 64, 99]];
+
+  for (const [w, h, seed] of cases) {
+    test(`sans avoid : même monstre que le contrat de la Fuite (${w} x ${h}, graine ${seed})`, () => {
+      const grid = realGrid(w, h, seed);
+      const exit = findExit(grid);
+      const ref = referenceSpawn(grid, seed, exit);
+      for (const placement of [{ exit }, { exit, avoid: undefined }]) {
+        const m = createMonster(grid, seed, placement);
+        assert.equal(m.tx, ref.tx);
+        assert.equal(m.ty, ref.ty);
+        assert.equal(m.rngState, ref.rngState);
+        assert.equal(m.pathDistance, ref.d);
+      }
+    });
+  }
+
+  test('avoid vide : résultat identique à sans avoid', () => {
+    const grid = realGrid(16, 16, 5);
+    const exit = findExit(grid);
+    assert.deepEqual(createMonster(grid, 5, { exit, avoid: [] }), createMonster(grid, 5, { exit }));
+  });
+
+  test('avoid exclut les tuiles listées', () => {
+    // Couloir 9 x 3 : (3,1) d=2, (5,1) d=4, (7,1) d=6 ; seuil ceil(0.5*6) = 3 -> (5,1), (7,1).
+    const grid = gridFromRows(['#########', '#.......#', '#########']);
+    for (let seed = 0; seed < 20; seed++) {
+      const m = createMonster(grid, seed, { avoid: [{ tx: 7, ty: 1 }] });
+      assert.equal(m.tx, 5, `graine ${seed}`);
+      const m2 = createMonster(grid, seed, { avoid: [{ tx: 5, ty: 1 }] });
+      assert.equal(m2.tx, 7, `graine ${seed}`);
+    }
+  });
+
+  test('avoid sur un vrai labyrinthe : jamais sur une tuile évitée', () => {
+    const grid = realGrid(16, 16, 77);
+    const exit = findExit(grid);
+    for (let seed = 0; seed < 30; seed++) {
+      const first = createMonster(grid, seed, { exit });
+      const other = createMonster(grid, seed, { exit, avoid: [{ tx: first.tx, ty: first.ty }] });
+      assert.ok(other.tx !== first.tx || other.ty !== first.ty, `graine ${seed}`);
+    }
+  });
+
+  test('avoid qui vide la liste : ignoré (même résultat que sans avoid)', () => {
+    const grid = gridFromRows(['#########', '#.......#', '#########']);
+    for (let seed = 0; seed < 10; seed++) {
+      const all = [{ tx: 5, ty: 1 }, { tx: 7, ty: 1 }];
+      assert.deepEqual(createMonster(grid, seed, { avoid: all }), createMonster(grid, seed));
+    }
+  });
+
+  test('avoid mal formé -> TypeError', () => {
+    const grid = realGrid(4, 4, 1);
+    for (const avoid of ['x', 42, {}, [null], [{ tx: 1 }], [{ tx: 1.5, ty: 1 }], [{ tx: '1', ty: 1 }],
+      [{ tx: NaN, ty: 1 }], [3]]) {
+      assert.throws(() => createMonster(grid, 1, { avoid }), TypeError, JSON.stringify(avoid));
+    }
+  });
+});
+
+describe('createMonsterAt (version-tir §3.2)', () => {
+  const grid = gridFromRows(['#########', '#.......#', '#########']);
+
+  test('état neuf : centre de la tuile, WANDER, heading null, grâce par défaut, gelé', () => {
+    const m = createMonsterAt(grid, 5, 1, 1234);
+    assert.ok(Object.isFrozen(m));
+    assert.equal(m.tx, 5);
+    assert.equal(m.ty, 1);
+    assert.equal(m.x, 5.5);
+    assert.equal(m.y, 1.5);
+    assert.equal(m.nextTx, null);
+    assert.equal(m.fromTx, null);
+    assert.equal(m.progress, 0);
+    assert.equal(m.mode, MONSTER_MODE.WANDER);
+    assert.equal(m.heading, null);
+    assert.equal(m.graceRemaining, MONSTER.graceDuration);
+    assert.equal(m.pathDistance, Infinity);
+    assert.equal(m.rngState, 1234);
+  });
+
+  test('graceDuration et pathDistance reçus en options', () => {
+    const m = createMonsterAt(grid, 7, 1, 0, { graceDuration: 1, pathDistance: 6 });
+    assert.equal(m.graceRemaining, 1);
+    assert.equal(m.pathDistance, 6);
+    assert.equal(createMonsterAt(grid, 7, 1, MAX_SEED, { graceDuration: 0 }).graceRemaining, 0);
+  });
+
+  test('même forme que createMonster (mêmes clés)', () => {
+    const a = createMonster(grid, 3);
+    const b = createMonsterAt(grid, a.tx, a.ty, a.rngState, { pathDistance: a.pathDistance });
+    assert.deepEqual(Object.keys(b).sort(), Object.keys(a).sort());
+    assert.deepEqual(b, a);
+  });
+
+  test('le monstre créé avance avec stepMonster une fois la grâce finie', () => {
+    let m = createMonsterAt(grid, 7, 1, 99, { graceDuration: 0 });
+    m = runSteps(m, center(1, 1), grid, 1).monster;
+    assert.ok(m.x < 7.5, 'immobile');
+  });
+
+  test('tuile mur, hors grille ou non entière -> erreur', () => {
+    const isErr = (e) => e instanceof TypeError || e instanceof RangeError;
+    assert.throws(() => createMonsterAt(grid, 0, 0, 1), isErr);
+    assert.throws(() => createMonsterAt(grid, 4, 0, 1), isErr);
+    assert.throws(() => createMonsterAt(grid, 99, 1, 1), isErr);
+    assert.throws(() => createMonsterAt(grid, 1.5, 1, 1), isErr);
+    assert.throws(() => createMonsterAt(null, 1, 1, 1), TypeError);
+  });
+
+  test('rngState hors uint32 ou non numérique -> erreur', () => {
+    const isErr = (e) => e instanceof TypeError || e instanceof RangeError;
+    for (const r of [-1, MAX_SEED + 1, 1.5, NaN, '3', null, undefined]) {
+      assert.throws(() => createMonsterAt(grid, 1, 1, r), isErr, String(r));
     }
   });
 });

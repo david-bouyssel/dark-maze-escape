@@ -151,9 +151,9 @@ describe('selectCaptions : légendes d’un pas', () => {
 });
 
 describe('constantes et clés i18n', () => {
-  test('CAPTION : durée 1,5 s, 3 lignes max', () => {
+  test('CAPTION : durée 1,5 s, 4 lignes max', () => {
     assert.equal(CAPTION.duration, 1.5);
-    assert.equal(CAPTION.maxLines, 3);
+    assert.equal(CAPTION.maxLines, 4);
     assert.ok(Object.isFrozen(CAPTION));
   });
 
@@ -179,7 +179,9 @@ describe('stepCaptions : durée, rafraîchissement, délais, pureté', () => {
   test('état initial : aucune légende, délais à 0, gelé', () => {
     const state = createCaptionState();
     assert.deepEqual(state.lines, []);
-    assert.deepEqual(state.cooldown, { bong: 0, alert: 0, cry: 0 });
+    assert.deepEqual(state.cooldown, {
+      bong: 0, alert: 0, cry: 0, shot: 0, explosion: 0, respawn: 0,
+    });
     assert.ok(Object.isFrozen(state));
   });
 
@@ -325,3 +327,61 @@ function listJs(dir) {
     return statSync(full).isDirectory() ? listJs(full) : (name.endsWith('.js') ? [full] : []);
   });
 }
+
+// Plan docs/design/version-tir.md §4.3 : sous-titres de la version Chasse.
+describe('version Chasse : tir, explosion, réapparition', () => {
+  test('clés i18n des trois nouveaux types', () => {
+    assert.equal(CAPTION_KIND_KEY.shot, 'captions.shot');
+    assert.equal(CAPTION_KIND_KEY.explosion, 'captions.explosion');
+    assert.equal(CAPTION_KIND_KEY.respawn, 'captions.respawn');
+  });
+
+  test('tir : toujours « devant », même sans position', () => {
+    const [shot] = selectCaptions([{ type: 'shot', x: 0, y: 0 }], EAST);
+    assert.deepEqual({ ...shot }, { kind: 'shot', side: 'front' });
+    const [bare] = selectCaptions([{ type: 'shot' }], EAST);
+    assert.equal(bare.side, 'front');
+  });
+
+  test('explosion : légende du côté de l\'événement le plus fort ; gain > 0 même très loin', () => {
+    const captions = selectCaptions([
+      ev('explosion', 30, 0, -5), ev('explosion', 3, 0, 5), ev('explosion', Infinity, -5, 0),
+    ], EAST);
+    assert.deepEqual(captions.map((c) => ({ ...c })), [{ kind: 'explosion', side: 'right' }]);
+    const far = selectCaptions([ev('explosion', Infinity, -5, 0)], EAST);
+    assert.deepEqual(far.map((c) => ({ ...c })), [{ kind: 'explosion', side: 'back' }]);
+  });
+
+  test('réapparition : côté de l\'événement', () => {
+    const captions = selectCaptions([ev('respawn', 10, 0, -5)], EAST);
+    assert.deepEqual(captions.map((c) => ({ ...c })), [{ kind: 'respawn', side: 'left' }]);
+  });
+
+  test('événements de la Fuite : aucune légende de la Chasse (non-régression)', () => {
+    const kinds = selectCaptions([ev('turn', 1, 0, 5), ev('hunt', 1, 5, 0), ev('spot', 1, 0, -5)], EAST)
+      .map((c) => c.kind);
+    assert.deepEqual(kinds, ['bong', 'alert', 'cry']);
+  });
+
+  test('quatre légendes simultanées : maxLines = 4, la plus ancienne disparaît au-delà', () => {
+    assert.equal(CAPTION.maxLines, 4);
+    let state = stepCaptions(createCaptionState(), [
+      ev('turn', 1, 0, 5), ev('hunt', 1, 5, 0), ev('spot', 1, 0, -5), { type: 'shot', x: 0, y: 0 },
+    ], EAST, 0);
+    assert.equal(state.lines.length, 4);
+    state = stepCaptions(state, [ev('explosion', 2, 5, 0)], EAST, 0.1);
+    assert.equal(state.lines.length, 4);
+    assert.deepEqual(state.lines.map((l) => l.kind), ['alert', 'cry', 'shot', 'explosion']);
+  });
+
+  test('délais propres : tir 0,4 s, explosion 0,15 s, réapparition 0,5 s', () => {
+    const state = stepCaptions(createCaptionState(), [
+      { type: 'shot', x: 0, y: 0 }, ev('explosion', 2, 5, 0), ev('respawn', 2, 5, 0),
+    ], EAST, 0);
+    assert.equal(state.cooldown.shot, 0.4);
+    assert.equal(state.cooldown.explosion, 0.15);
+    assert.equal(state.cooldown.respawn, 0.5);
+    const again = stepCaptions(state, [{ type: 'shot', x: 0, y: 0 }], EAST, 0.1);
+    assert.equal(again.lines.find((l) => l.kind === 'shot').remaining, 1.4, 'pas rafraîchie pendant le délai');
+  });
+});

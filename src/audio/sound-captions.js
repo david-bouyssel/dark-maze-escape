@@ -1,16 +1,21 @@
 /**
- * Sous-titres des sons du monstre (« [bong bong] à gauche », « [alerte] », « [cri] ») :
+ * Sous-titres des sons du monstre (« [bong bong] à gauche », « [alerte] », « [cri] ») et de la
+ * version Chasse (« [tir] », « [explosion] », « [un monstre renaît] ») :
  * calcul pur, sans DOM ni API Web Audio. La légende dépend des événements du monstre et
  * de la position du joueur, jamais de l'état du lecteur audio : elle reste affichée même
  * son coupé ou sans contexte audio.
  */
 import { selectBongGain, BONG } from './bong.js';
 import { selectAlertGain, selectCryGain, ALERT, CRY } from './monster-cries.js';
+import {
+  EXPLOSION_SOUND, RESPAWN_SOUND, SHOT_SOUND, selectExplosionGain, selectRespawnGain,
+  selectShotGain,
+} from './shooter-sounds.js';
 
 /** Réglages d'affichage des légendes. Durées en secondes de temps de jeu. */
 export const CAPTION = Object.freeze({
   duration: 1.5, // durée d'affichage d'une légende
-  maxLines: 3, // nombre maximal de légendes visibles à la fois
+  maxLines: 4, // nombre maximal de légendes visibles à la fois
   frontBackRatio: 0.38, // |sinus| sous ce seuil : devant ou derrière (centré)
 });
 
@@ -19,6 +24,9 @@ export const CAPTION_KIND_KEY = Object.freeze({
   bong: 'captions.bong',
   alert: 'captions.alert',
   cry: 'captions.cry',
+  shot: 'captions.shot',
+  explosion: 'captions.explosion',
+  respawn: 'captions.respawn',
 });
 
 /** Clés i18n du côté d'une légende (fr.js). */
@@ -34,6 +42,9 @@ const COOLDOWN = Object.freeze({
   bong: BONG.minInterval,
   alert: ALERT.minInterval,
   cry: CRY.minInterval,
+  shot: SHOT_SOUND.minInterval,
+  explosion: EXPLOSION_SOUND.minInterval,
+  respawn: RESPAWN_SOUND.minInterval,
 });
 
 /** Sélecteurs de gain par type (même règle que le lecteur : légende si gain > 0). */
@@ -41,10 +52,14 @@ const KIND_SELECTORS = Object.freeze([
   Object.freeze({ kind: 'bong', select: selectBongGain }),
   Object.freeze({ kind: 'alert', select: selectAlertGain }),
   Object.freeze({ kind: 'cry', select: selectCryGain }),
+  Object.freeze({ kind: 'shot', select: selectShotGain }),
+  Object.freeze({ kind: 'explosion', select: selectExplosionGain }),
+  Object.freeze({ kind: 'respawn', select: selectRespawnGain }),
 ]);
 
 /**
- * Côté d'un événement vu depuis le joueur. Repère : le joueur regarde vers (cos a, sin a) ;
+ * Côté d'un événement vu depuis le joueur. Le tir a pour source le joueur (distance nulle) :
+ * « devant ». Repère : le joueur regarde vers (cos a, sin a) ;
  * sa droite est (-sin a, cos a) (même convention que le lancer de rayons).
  * @param {{ x: number, y: number, angle: number }} player
  * @param {{ x: number, y: number }} source  centre de l'événement
@@ -74,7 +89,7 @@ export function captionSide(player, source) {
  * de gain maximal (côté de cet événement). Aucun gain positif -> [].
  * @param {ReadonlyArray<{ type: string, pathDistance: number, x: number, y: number }>} events
  * @param {{ x: number, y: number, angle: number }} player
- * @returns {Array<{ kind: 'bong'|'alert'|'cry', side: 'left'|'right'|'front'|'back' }>}
+ * @returns {Array<{ kind: 'bong'|'alert'|'cry'|'shot'|'explosion'|'respawn', side: 'left'|'right'|'front'|'back' }>}
  * @throws {TypeError} events non tableau ; erreurs des sélecteurs de gain
  */
 export function selectCaptions(events, player) {
@@ -93,7 +108,8 @@ export function selectCaptions(events, player) {
       }
     }
     if (best !== null) {
-      captions.push(Object.freeze({ kind, side: captionSide(player, best) }));
+      const side = kind === 'shot' ? 'front' : captionSide(player, best);
+      captions.push(Object.freeze({ kind, side }));
     }
   }
   return captions;
@@ -106,7 +122,9 @@ export function selectCaptions(events, player) {
 export function createCaptionState() {
   return Object.freeze({
     lines: Object.freeze([]),
-    cooldown: Object.freeze({ bong: 0, alert: 0, cry: 0 }),
+    cooldown: Object.freeze(
+      Object.fromEntries(Object.keys(COOLDOWN).map((kind) => [kind, 0])),
+    ),
   });
 }
 

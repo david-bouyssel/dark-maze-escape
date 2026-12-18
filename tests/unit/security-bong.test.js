@@ -70,18 +70,18 @@ function hitsFor(files, patterns) {
 describe('sécurité statique : src/audio/ et accès Web Audio', () => {
   const audioFiles = listFiles(audioDir);
 
-  test('src/audio/ ne contient que bong.js, monster-audio.js, monster-cries.js, sound-captions.js, spatial.js et victory-music.js', () => {
+  test('src/audio/ ne contient que bong.js, monster-audio.js, monster-cries.js, shooter-sounds.js, sound-captions.js, spatial.js et victory-music.js', () => {
     assert.deepEqual(audioFiles.map(rel).sort(),
-      ['src/audio/bong.js', 'src/audio/monster-audio.js', 'src/audio/monster-cries.js', 'src/audio/sound-captions.js', 'src/audio/spatial.js', 'src/audio/victory-music.js']);
+      ['src/audio/bong.js', 'src/audio/monster-audio.js', 'src/audio/monster-cries.js', 'src/audio/shooter-sounds.js', 'src/audio/sound-captions.js', 'src/audio/spatial.js', 'src/audio/victory-music.js']);
   });
 
-  test('sound-captions.js : pur (aucune API Web Audio, aucun DOM, imports limités à bong.js et monster-cries.js)', () => {
+  test('sound-captions.js : pur (aucune API Web Audio, aucun DOM, imports limités à bong.js, monster-cries.js et shooter-sounds.js)', () => {
     const code = stripComments(readFileSync(path.join(audioDir, 'sound-captions.js'), 'utf8'));
     assert.doesNotMatch(code, /\.create\w+\s*\(|\bctx\b|AudioParam|\.connect\s*\(|\.start\s*\(|AudioContext/);
     assert.doesNotMatch(code, /\bdocument\b|\bwindow\b|\bgetElementById\b|\bquerySelector\w*\b|\bcreateElement\b|\btextContent\b|\binnerHTML\b/);
     assert.doesNotMatch(code, /from\s*['"][^'"]*game\//);
     const imports = [...code.matchAll(/^\s*import\b[^;]*?from\s*['"]([^'"]+)['"]/gm)].map((m) => m[1]).sort();
-    assert.deepEqual(imports, ['./bong.js', './monster-cries.js']);
+    assert.deepEqual(imports, ['./bong.js', './monster-cries.js', './shooter-sounds.js']);
   });
 
   test('src/audio/ : aucun createBuffer, Math.random, Date ni performance (sons synthétisés, déterministes)', () => {
@@ -106,7 +106,7 @@ describe('sécurité statique : src/audio/ et accès Web Audio', () => {
   test('monster-cries.js : pur (aucune API Web Audio, aucun import de src/game/)', () => {
     const code = stripComments(readFileSync(path.join(audioDir, 'monster-cries.js'), 'utf8'));
     assert.doesNotMatch(code, /\.create\w+\s*\(|\bctx\b|AudioParam|\.connect\s*\(|\.start\s*\(/);
-    for (const name of ['bong.js', 'monster-audio.js', 'monster-cries.js']) {
+    for (const name of ['bong.js', 'monster-audio.js', 'monster-cries.js', 'shooter-sounds.js']) {
       const src = stripComments(readFileSync(path.join(audioDir, name), 'utf8'));
       assert.doesNotMatch(src, /from\s*['"][^'"]*game\//, `${name} importe src/game/`);
     }
@@ -133,14 +133,16 @@ describe('sécurité statique : src/audio/ et accès Web Audio', () => {
     assert.deepEqual(hits, [], `Motifs interdits :\n${hits.join('\n')}`);
   });
 
-  test('imports de src/audio/ : bong.js rien, monster-cries.js ./bong.js, monster-audio.js ./bong.js, ./monster-cries.js et ./victory-music.js', () => {
+  test('imports de src/audio/ (liste exacte par module)', () => {
     const importsOf = (name) =>
       [...stripComments(readFileSync(path.join(audioDir, name), 'utf8')).matchAll(/^\s*import\b[^;]*?from\s*['"]([^'"]+)['"]/gm)]
         .map((m) => m[1]);
     assert.deepEqual(importsOf('bong.js'), []);
     assert.deepEqual(importsOf('monster-cries.js'), ['./bong.js']);
-    assert.deepEqual(importsOf('monster-audio.js').sort(), ['./bong.js', './monster-cries.js', './victory-music.js']);
-    for (const name of ['bong.js', 'monster-audio.js', 'monster-cries.js', 'victory-music.js']) {
+    assert.deepEqual(importsOf('shooter-sounds.js'), ['./bong.js']);
+    assert.deepEqual(importsOf('monster-audio.js').sort(),
+      ['./bong.js', './monster-cries.js', './shooter-sounds.js', './victory-music.js']);
+    for (const name of ['bong.js', 'monster-audio.js', 'monster-cries.js', 'shooter-sounds.js', 'victory-music.js']) {
       const code = stripComments(readFileSync(path.join(audioDir, name), 'utf8'));
       assert.equal([...code.matchAll(/^\s*import\b/gm)].length, importsOf(name).length, `import non statique dans ${name}`);
     }

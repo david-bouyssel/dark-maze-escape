@@ -4,7 +4,7 @@ Ce fichier oriente tout agent IA travaillant sur ce dépôt. Pour les détails, 
 fichiers liés dans `docs/agents/`.
 
 ## Résumé du projet
-FPS « sombre » qui s'exécute dans le navigateur (version sombre). Parcours en écrans (`src/game/screens.js`) : écran titre
+FPS « sombre » qui s'exécute dans le navigateur (version sombre). Deux versions au choix sur un écran de version ouvert au chargement (non mémorisé) : **Fuite** (le jeu décrit ci-dessous) et **Chasse** (mêmes écrans, 1 à 5 monstres, tir de boules avec Espace, clic gauche souris capturée ou bouton tactile « Tirer », un monstre touché explose puis réapparaît loin 2 s plus tard, compteur de tués, sons tir/explosion/réapparition synthétisés et sous-titrés, pas de score ; manche pure `src/game/shooter-round.js`, lien `v=shooter&m=<n>`). Parcours en écrans (`src/game/screens.js`) : écran titre
 (illustration pixel art générée en code : couloir en fausse 3D, monstre qui dépasse d'un angle, « Nouvelle partie »), écran de choix du labyrinthe (« Jouer »,
 « Retour à l'écran titre »), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
 Génération et affichage (vue de dessus, canvas 2D, palette sombre)
@@ -29,7 +29,7 @@ se met à traquer, il émet une alerte, deux bips courts (au plus une fois toute
 il voit le joueur (ligne de vue dégagée à 12 tuiles au plus), il pousse un cri strident,
 discret face aux bongs (au plus un toutes les 6 s) ; quand il attrape
 le joueur, un « sluuurp » se joue par-dessus l'écran de fin et coupe tous les autres sons
-(même synthèse Web Audio, sans fichier son). Objectif visé : trouver la sortie d'un labyrinthe traqué par un monstre. Partage d'une partie par URL (`?seed=&w=&h=&d=`, validé strictement, lien copiable en vue de dessus ; la barre d'adresse n'est jamais modifiée). Stack : HTML +
+(même synthèse Web Audio, sans fichier son). Objectif visé : trouver la sortie d'un labyrinthe traqué par un monstre. Partage d'une partie par URL (`?seed=&w=&h=&d=`, plus `v` et `m` en Chasse, validé strictement, lien copiable en vue de dessus ; la barre d'adresse n'est jamais modifiée). Stack : HTML +
 JavaScript ES modules vanilla, sans bundler, sans framework, sans aucune dépendance npm.
 Node >= 20 sert uniquement aux tests (`node --test`) et au serveur statique local. Score
 de victoire (taille, difficulté, rapidité) et top 5 par difficulté, consultable depuis

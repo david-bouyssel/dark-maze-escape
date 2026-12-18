@@ -15,13 +15,19 @@ import {
 import { MAZE_LIMITS } from '../../src/maze/maze.js';
 import { MAX_SEED, createRng, randomInt } from '../../src/maze/random.js';
 import { DIFFICULTY_IDS } from '../../src/game/difficulty.js';
+import { GAME_VARIANT_IDS, MONSTER_COUNT } from '../../src/game/game-variant.js';
 
-const OPTS = Object.freeze({ difficulties: DIFFICULTY_IDS });
+const MONSTER_BOUNDS = Object.freeze({ min: MONSTER_COUNT.min, max: MONSTER_COUNT.max });
+const OPTS = Object.freeze({ difficulties: DIFFICULTY_IDS, variants: GAME_VARIANT_IDS, monsterCount: MONSTER_BOUNDS });
+/** Champs de la version (plan version-tir §3.8) : null pour un lien de la Fuite. */
+const ESCAPE = Object.freeze({ variant: null, monsterCount: null });
 const PAGES_BASE = 'https://example.github.io/dark-maze-escape/';
 
 describe('constantes', () => {
   test('SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS : valeurs du plan, gelées', () => {
-    assert.deepEqual({ ...SHARE_PARAM }, { seed: 'seed', width: 'w', height: 'h', difficulty: 'd' });
+    assert.deepEqual({ ...SHARE_PARAM }, {
+      seed: 'seed', width: 'w', height: 'h', difficulty: 'd', variant: 'v', monsters: 'm',
+    });
     assert.deepEqual({ ...SHARE_LIMITS }, { maxSearchLength: 512, maxIntegerLength: 10 });
     assert.deepEqual({ ...SHARE_STATUS }, { ABSENT: 'absent', VALID: 'valid', INVALID: 'invalid' });
     for (const c of [SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS]) assert.ok(Object.isFrozen(c));
@@ -73,11 +79,11 @@ describe('parseShareParams', () => {
   test('options facultatives : sans options, une requête sans d reste analysée', () => {
     assert.equal(parseShareParams('').status, 'absent');
     assert.deepEqual(valid('?seed=1&w=4&h=4', undefined),
-      { status: 'valid', width: 4, height: 4, seed: 1, difficulty: null });
+      { status: 'valid', width: 4, height: 4, seed: 1, difficulty: null, ...ESCAPE });
   });
 
   test("'?seed=42&w=10&h=8' : valid 42 / 10 / 8, difficulté null ; '?' facultatif", () => {
-    const expected = { status: 'valid', width: 10, height: 8, seed: 42, difficulty: null };
+    const expected = { status: 'valid', width: 10, height: 8, seed: 42, difficulty: null, ...ESCAPE };
     assert.deepEqual(valid('?seed=42&w=10&h=8'), expected);
     assert.deepEqual(valid('seed=42&w=10&h=8'), expected);
     assert.deepEqual(valid('?h=8&utm=x&w=10&seed=42'), expected, 'ordre libre, inconnus ignorés');
@@ -100,8 +106,8 @@ describe('parseShareParams', () => {
   });
 
   test('seed seul : tailles null ; w et h seuls : graine null ; seed= vide : null ; w= vide : size', () => {
-    assert.deepEqual(valid('?seed=5'), { status: 'valid', width: null, height: null, seed: 5, difficulty: null });
-    assert.deepEqual(valid('?w=10&h=8'), { status: 'valid', width: 10, height: 8, seed: null, difficulty: null });
+    assert.deepEqual(valid('?seed=5'), { status: 'valid', width: null, height: null, seed: 5, difficulty: null, ...ESCAPE });
+    assert.deepEqual(valid('?w=10&h=8'), { status: 'valid', width: 10, height: 8, seed: null, difficulty: null, ...ESCAPE });
     assert.equal(valid('?seed=&w=10&h=8').seed, null);
     invalid('?w=&h=8', 'size');
     invalid('?h=', 'size');
@@ -138,7 +144,7 @@ describe('parseShareParams', () => {
     invalid('?d=easy', 'difficulty', {});
     assert.equal(valid('?d=&seed=3').difficulty, null);
     assert.deepEqual(valid('?seed=42&w=10&h=8&d=nightmare'),
-      { status: 'valid', width: 10, height: 8, seed: 42, difficulty: 'nightmare' });
+      { status: 'valid', width: 10, height: 8, seed: 42, difficulty: 'nightmare', ...ESCAPE });
   });
 
   test('ordre des raisons : doublon > taille > graine > difficulté', () => {
@@ -238,8 +244,134 @@ describe('buildShareUrl', () => {
         difficulty: i % 4 === 3 ? null : DIFFICULTY_IDS[i % 3],
       };
       const parsed = parseShareParams(new URL(buildShareUrl(PAGES_BASE, config)).search, OPTS);
-      assert.deepEqual({ ...parsed }, { status: 'valid', ...config });
+      assert.deepEqual({ ...parsed }, { status: 'valid', ...config, ...ESCAPE });
     }
+  });
+});
+
+describe('version et nombre de monstres (plan version-tir §3.8)', () => {
+  const valid = (search, opts = OPTS) => {
+    const r = parseShareParams(search, opts);
+    assert.equal(r.status, SHARE_STATUS.VALID, search);
+    return { ...r };
+  };
+  const invalid = (search, reason, opts = OPTS) => {
+    const r = parseShareParams(search, opts);
+    assert.equal(r.status, SHARE_STATUS.INVALID, search);
+    assert.equal(r.reason, reason, search);
+    assert.deepEqual(Object.keys(r).sort(), ['reason', 'status'], search);
+  };
+
+  test('v absent ou vide : variant null (Fuite), monsterCount null', () => {
+    assert.deepEqual(valid('?seed=42&w=8&h=8'),
+      { status: 'valid', width: 8, height: 8, seed: 42, difficulty: null, variant: null, monsterCount: null });
+    assert.equal(valid('?seed=42&v=').variant, null);
+    assert.equal(valid('?seed=42&v=').monsterCount, null);
+  });
+
+  test('v=escape : variant escape ; v=shooter sans m : monsterCount null', () => {
+    assert.equal(valid('?seed=1&v=escape').variant, 'escape');
+    assert.equal(valid('?seed=1&v=escape').monsterCount, null);
+    const r = valid('?seed=1&v=shooter');
+    assert.equal(r.variant, 'shooter');
+    assert.equal(r.monsterCount, null);
+  });
+
+  test('v=shooter&m=1..5 acceptés (lien du plan ?seed=42&w=8&h=8&v=shooter&m=3)', () => {
+    assert.deepEqual(valid('?seed=42&w=8&h=8&v=shooter&m=3'),
+      { status: 'valid', width: 8, height: 8, seed: 42, difficulty: null, variant: 'shooter', monsterCount: 3 });
+    for (let m = MONSTER_COUNT.min; m <= MONSTER_COUNT.max; m++) {
+      assert.equal(valid(`?v=shooter&m=${m}`).monsterCount, m);
+    }
+    assert.equal(valid('?v=shooter&m=03').monsterCount, 3, 'zéros initiaux comme au formulaire');
+  });
+
+  test('m hors bornes, vide, signé, décimal, en double : refusé', () => {
+    for (const m of ['0', '6', '99', '', '-1', '+2', '2.0', '1e0', 'abc', '0x2', '12345678901']) {
+      invalid(`?v=shooter&m=${encodeURIComponent(m)}`, 'monsters');
+    }
+    invalid('?v=shooter&m=2&m=2', 'malformed');
+    invalid('?v=shooter&v=shooter&m=2', 'malformed');
+  });
+
+  test('m sans v=shooter : invalid(monsters), même vide', () => {
+    invalid('?seed=1&m=3', 'monsters');
+    invalid('?seed=1&m=', 'monsters');
+    invalid('?seed=1&v=escape&m=1', 'monsters');
+    invalid('?seed=1&v=&m=1', 'monsters');
+  });
+
+  test('v inconnu, casse ou nom de prototype : invalid(variant) ; liste absente ou vide refuse', () => {
+    for (const v of ['Shooter', 'SHOOTER', 'hunt', 'chasse', '__proto__', 'constructor', 'toString',
+      'hasOwnProperty', ' shooter']) {
+      invalid(`?seed=1&v=${encodeURIComponent(v)}`, 'variant');
+    }
+    invalid('?v=shooter', 'variant', { difficulties: DIFFICULTY_IDS, variants: [], monsterCount: MONSTER_BOUNDS });
+    invalid('?v=shooter', 'variant', { difficulties: DIFFICULTY_IDS });
+  });
+
+  test('ordre des raisons : malformed, size, seed, difficulty, variant, monsters', () => {
+    invalid('?seed=1&seed=1&w=1&v=x&m=9', 'malformed');
+    invalid('?w=1&seed=-1&d=x&v=x&m=9', 'size');
+    invalid('?seed=-1&d=x&v=x&m=9', 'seed');
+    invalid('?d=x&v=x&m=9', 'difficulty');
+    invalid('?v=x&m=9', 'variant');
+    invalid('?v=shooter&m=9', 'monsters');
+    invalid('?m=2&v=x', 'variant', OPTS);
+  });
+
+  test('résultat gelé avec les nouveaux champs', () => {
+    assert.ok(Object.isFrozen(parseShareParams('?v=shooter&m=2', OPTS)));
+    assert.ok(Object.isFrozen(parseShareParams('?v=shooter&m=9', OPTS)));
+  });
+
+  test('buildShareUrl Fuite (absente, null ou escape) : ni v ni m, lien identique à l’actuel', () => {
+    const base = { width: 8, height: 8, seed: 42, difficulty: 'normal' };
+    const expected = 'https://example.github.io/dark-maze-escape/?seed=42&w=8&h=8&d=normal';
+    assert.equal(buildShareUrl(PAGES_BASE, base), expected);
+    assert.equal(buildShareUrl(PAGES_BASE, { ...base, variant: null }), expected);
+    assert.equal(buildShareUrl(PAGES_BASE, { ...base, variant: 'escape' }), expected);
+    assert.equal(buildShareUrl(PAGES_BASE, { ...base, variant: 'escape', monsterCount: 3 }), expected);
+  });
+
+  test('buildShareUrl Chasse : v=shooter&m=<n> après seed, w, h, d', () => {
+    const url = new URL(buildShareUrl(PAGES_BASE,
+      { width: 8, height: 8, seed: 42, difficulty: 'easy', variant: 'shooter', monsterCount: 3 }));
+    assert.equal(url.search, '?seed=42&w=8&h=8&d=easy&v=shooter&m=3');
+    const noD = new URL(buildShareUrl(PAGES_BASE, { width: 8, height: 8, seed: 42, variant: 'shooter', monsterCount: 1 }));
+    assert.equal(noD.searchParams.get('v'), 'shooter');
+    assert.equal(noD.searchParams.get('m'), '1');
+  });
+
+  test('buildShareUrl Chasse : RangeError si m hors bornes', () => {
+    for (const monsterCount of [0, 6, -1, 100]) {
+      assert.throws(() => buildShareUrl(PAGES_BASE,
+        { width: 8, height: 8, seed: 42, variant: 'shooter', monsterCount }), RangeError, String(monsterCount));
+    }
+  });
+
+  test('aller-retour Chasse et Fuite', () => {
+    const rng = createRng(20261218);
+    for (let i = 0; i < 100; i++) {
+      const shooter = i % 2 === 0;
+      const config = {
+        width: MAZE_LIMITS.minSize + randomInt(rng, 63),
+        height: MAZE_LIMITS.minSize + randomInt(rng, 63),
+        seed: randomInt(rng, 1_000_000),
+        difficulty: DIFFICULTY_IDS[i % 3],
+      };
+      const extra = shooter
+        ? { variant: 'shooter', monsterCount: MONSTER_COUNT.min + randomInt(rng, MONSTER_COUNT.max) }
+        : { variant: null, monsterCount: null };
+      const parsed = parseShareParams(new URL(buildShareUrl(PAGES_BASE, { ...config, ...extra })).search, OPTS);
+      assert.deepEqual({ ...parsed }, { status: 'valid', ...config, ...extra });
+    }
+  });
+
+  test('share-link.js n’importe pas game-variant.js (bornes en options)', () => {
+    const src = readFileSync(fileURLToPath(new URL('../../src/game/share-link.js', import.meta.url)), 'utf8');
+    const imports = [...src.matchAll(/^\s*import\b[^;]*from\s+'([^']+)'/gm)].map((m) => m[1]);
+    assert.deepEqual(imports.filter((p) => p.includes('game-variant')), []);
   });
 });
 

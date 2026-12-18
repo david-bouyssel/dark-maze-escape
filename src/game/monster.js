@@ -123,6 +123,10 @@ const EMPTY_EVENTS = Object.freeze([]);
  * 2. Candidats : tuiles (impair, impair) atteintes, différentes de (1, 1) et de exit, avec
  *    dist >= Math.ceil(spawnMinFraction * maxDist), triées par index de cellule croissant
  *    (parcours ligne par ligne).
+ *    placement.avoid (facultatif) : tuiles retirées de cette première liste de candidats
+ *    (autres monstres de la Chasse). Si la liste filtrée est vide, avoid est ignoré et la
+ *    suite (liste non filtrée, puis repli) s'applique. Sans avoid, candidats, tirages et
+ *    résultat sont inchangés (contrat de graine de la Fuite).
  *    Repli si vide : toutes les tuiles atteintes sauf (1, 1) et exit, puis sauf (1, 1)
  *    seulement ; RangeError si toujours vide.
  * 3. rng = createRng((seed ^ MONSTER_SEED_SALT) >>> 0) ; index = randomInt(rng, n) ;
@@ -131,10 +135,12 @@ const EMPTY_EVENTS = Object.freeze([]);
  *    pathDistance = dist de la tuile choisie, graceRemaining = graceDuration.
  * @param {{ width: number, height: number, tiles: Uint8Array }} grid  grille de toTileGrid
  * @param {number} seed  entier dans [0, MAX_SEED] (maze.seed)
- * @param {{ exit?: { tx: number, ty: number } | null }} [placement]  sortie à éviter
+ * @param {{ exit?: { tx: number, ty: number } | null,
+ *           avoid?: ReadonlyArray<{ tx: number, ty: number }> }} [placement]
+ *        sortie et tuiles à éviter
  * @param {Partial<typeof MONSTER>} [options]
  * @returns {MonsterState}
- * @throws {TypeError} grid, seed (non numérique), placement ou exit mal formé
+ * @throws {TypeError} grid, seed (non numérique), placement, exit ou avoid mal formé
  * @throws {RangeError} seed hors bornes, tuile (1, 1) non sol, aucun candidat, options invalides
  */
 export function createMonster(grid, seed, placement = {}, options) {
@@ -152,6 +158,11 @@ export function createMonster(grid, seed, placement = {}, options) {
   if (exit !== undefined && exit !== null
     && (typeof exit !== 'object' || !Number.isInteger(exit.tx) || !Number.isInteger(exit.ty))) {
     throw new TypeError('placement.exit must be null or have integer tx and ty');
+  }
+  const avoid = placement.avoid;
+  if (avoid !== undefined && (!Array.isArray(avoid) || !avoid.every((tile) => tile !== null
+    && typeof tile === 'object' && Number.isInteger(tile.tx) && Number.isInteger(tile.ty)))) {
+    throw new TypeError('placement.avoid must be an array of integer { tx, ty }');
   }
   const settings = resolveSettings(options);
 
@@ -177,6 +188,13 @@ export function createMonster(grid, seed, placement = {}, options) {
       if (d === UNREACHABLE || index === startIndex || index === exitIndex) continue;
       if (d >= threshold) candidates.push(index);
     }
+  }
+  if (avoid !== undefined && avoid.length > 0) {
+    const avoided = new Set(avoid
+      .filter((tile) => tile.tx >= 0 && tile.ty >= 0 && tile.tx < width && tile.ty < height)
+      .map((tile) => tile.ty * width + tile.tx));
+    const kept = candidates.filter((index) => !avoided.has(index));
+    if (kept.length > 0) candidates = kept;
   }
   if (candidates.length === 0) {
     candidates = reachedTiles(dist, (index) => index !== startIndex && index !== exitIndex);
@@ -205,6 +223,62 @@ export function createMonster(grid, seed, placement = {}, options) {
     mode: MONSTER_MODE.WANDER,
     heading: null,
     pathDistance: dist[chosen],
+    graceRemaining: settings.graceDuration,
+    rngState,
+    seesPlayer: false,
+    lured: false,
+    unseenTime: 0,
+    calmRemaining: 0,
+  });
+}
+
+/**
+ * Monstre neuf sur une tuile de sol donnée (réapparition de la Chasse). Aucun BFS.
+ * État : centre de la tuile, next et from null, progress 0, mode WANDER, heading null,
+ * graceRemaining = options.graceDuration ?? MONSTER.graceDuration, pathDistance =
+ * options.pathDistance ?? Infinity, rngState reçu.
+ * @param {{ width: number, height: number, tiles: Uint8Array }} grid
+ * @param {number} tx  tuile de sol (entier)
+ * @param {number} ty
+ * @param {number} rngState  uint32, état du tirage d'errance
+ * @param {Partial<typeof MONSTER> & { pathDistance?: number }} [options]
+ * @returns {MonsterState}
+ * @throws {TypeError} grid mal formé, tuile non entière ou mur, rngState non numérique,
+ *   pathDistance non numérique
+ * @throws {RangeError} rngState hors uint32, pathDistance < 0, options invalides
+ */
+export function createMonsterAt(grid, tx, ty, rngState, options) {
+  validateGrid(grid);
+  if (!Number.isInteger(tx) || !Number.isInteger(ty) || isWallTile(grid, tx, ty)) {
+    throw new TypeError('tile must be a floor tile');
+  }
+  if (typeof rngState !== 'number') {
+    throw new TypeError('rngState must be a number');
+  }
+  if (!Number.isInteger(rngState) || rngState < 0 || rngState > MAX_SEED) {
+    throw new RangeError(`rngState must be an integer between 0 and ${MAX_SEED}`);
+  }
+  const settings = resolveSettings(options);
+  const rawDistance = options?.pathDistance;
+  if (rawDistance !== undefined) {
+    if (typeof rawDistance !== 'number' || Number.isNaN(rawDistance)) {
+      throw new TypeError('options.pathDistance must be a number');
+    }
+    if (rawDistance < 0) {
+      throw new RangeError('options.pathDistance must be >= 0');
+    }
+  }
+  return makeState({
+    tx,
+    ty,
+    nextTx: null,
+    nextTy: null,
+    fromTx: null,
+    fromTy: null,
+    progress: 0,
+    mode: MONSTER_MODE.WANDER,
+    heading: null,
+    pathDistance: rawDistance ?? Infinity,
     graceRemaining: settings.graceDuration,
     rngState,
     seesPlayer: false,

@@ -175,6 +175,16 @@ describe('sécurité du câblage tactile de main.js (DOM factice)', () => {
       }
     });
 
+    test('Fuite : bouton « fire » forgé ignoré (pas de preventDefault, pas de capture)', () => {
+      const b = makeButton('fire');
+      const ev = pointerEvent(b, 7);
+      pad().dispatch('pointerdown', ev);
+      assert.equal(ev.prevented, 0);
+      assert.equal(b.captureCalls, 0);
+      assert.equal(b.classList.has('is-pressed'), false);
+      assert.doesNotThrow(() => pad().dispatch('pointerup', pointerEvent(b, 7)));
+    });
+
     test('cible qui n\'est pas un Element : ignorée sans exception', () => {
       for (const target of [null, undefined, {}, 'x', { closest() { throw new Error('x'); } }]) {
         assert.doesNotThrow(() => pad().dispatch('pointerdown', pointerEvent(target, 3)));

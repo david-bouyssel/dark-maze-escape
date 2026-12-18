@@ -597,3 +597,69 @@ describe('drawFpsView : option columnWidth (qualité de rendu adaptative)', () =
     });
   }
 });
+
+describe('drawFpsView : sprites émissifs et élévation (version Chasse)', () => {
+  /** Alpha du voile de brouillard appliqué au sprite (fillRect sur le canvas de teinte). */
+  function spriteFogAlpha(extra) {
+    const env = makeEnv();
+    const alphas = [];
+    env.mainContext.canvas = env.canvas; // the sprite fog tint reads ctx.canvas.ownerDocument
+    const originalCreate = env.canvas.ownerDocument.createElement;
+    env.canvas.ownerDocument.createElement = (tag) => {
+      const element = originalCreate(tag);
+      const context = element.getContext('2d');
+      const originalFill = context.fillRect;
+      context.clearRect = () => {};
+      context.fillRect = function fillRect(...args) {
+        if (this.globalCompositeOperation === 'source-atop') alphas.push(this.globalAlpha);
+        return originalFill.apply(this, args);
+      };
+      return element;
+    };
+    drawFpsView(env.canvas, grid, { x: 1.5, y: 3, angle: 0 }, {
+      palette: uniquePalette(),
+      fogDistance: 6,
+      sprites: [{ x: 4.5, y: 3, kind: SPRITE_KIND, ...extra }],
+      spriteImages: new Map([[SPRITE_KIND, SPRITE_IMAGE]]),
+    });
+    assert.ok(env.sequence.some((op) => op.kind === 'draw' && op.image !== undefined), 'dessin attendu');
+    return alphas;
+  }
+
+  test('emissive : brouillard du sprite réduit (x EXIT_FOG_SCALE), sinon inchangé', () => {
+    const normal = spriteFogAlpha({});
+    const emissive = spriteFogAlpha({ emissive: true });
+    assert.ok(normal.length > 0 && normal[0] > 0, 'brouillard attendu sur le sprite normal');
+    assert.ok(emissive.length > 0, 'brouillard attendu sur le sprite émissif');
+    assert.ok(emissive[0] < normal[0], `émissif ${emissive[0]} < normal ${normal[0]}`);
+    assert.ok(Math.abs(emissive[0] / normal[0] - EXIT_FOG_SCALE) < 1e-9);
+  });
+
+  test('elevation : le sprite est dessiné plus haut qu\'au sol', () => {
+    const topFor = (elevation) => {
+      const env = makeEnv();
+      drawFpsView(env.canvas, grid, { x: 1.5, y: 3, angle: 0 }, {
+        palette: uniquePalette(),
+        sprites: [{ x: 3.5, y: 3, kind: SPRITE_KIND, worldSize: 0.2, elevation }],
+        spriteImages: new Map([[SPRITE_KIND, SPRITE_IMAGE]]),
+      });
+      const draws = env.sequence.filter((op) => op.kind === 'draw' && op.image === SPRITE_IMAGE);
+      assert.ok(draws.length > 0, `elevation ${elevation} : sprite non dessiné`);
+      return draws[0].args[5];
+    };
+    assert.ok(topFor(0.4) < topFor(0));
+  });
+
+  test('elevation invalide : sprite ignoré, aucune exception, globalAlpha remis à 1', () => {
+    for (const elevation of [-1, NaN, 'x']) {
+      const env = makeEnv();
+      assert.doesNotThrow(() => drawFpsView(env.canvas, grid, player, {
+        palette: uniquePalette(),
+        sprites: [{ x: 3.2, y: 2.6, kind: SPRITE_KIND, elevation }],
+        spriteImages: new Map([[SPRITE_KIND, SPRITE_IMAGE]]),
+      }));
+      assert.equal(env.sequence.filter((op) => op.kind === 'draw' && op.image === SPRITE_IMAGE).length, 0);
+      assert.equal(env.mainContext.globalAlpha, 1);
+    }
+  });
+});

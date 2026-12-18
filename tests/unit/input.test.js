@@ -18,6 +18,7 @@ const EXPECTED_ACTION = {
   PAUSE: 'pause',
   TOGGLE_SOUND: 'toggleSound',
   TOGGLE_RUN: 'toggleRun',
+  FIRE: 'fire',
 };
 
 const EXPECTED_BINDINGS = {
@@ -37,6 +38,7 @@ const EXPECTED_BINDINGS = {
   Tab: 'toggleMap',
   KeyP: 'pause',
   KeyX: 'toggleSound',
+  Space: 'fire',
 };
 
 describe('ACTION et KEY_BINDINGS', () => {
@@ -59,7 +61,7 @@ describe('actionForCode', () => {
   }
 
   test('codes inconnus -> null', () => {
-    for (const code of ['KeyZ', 'Space', 'Enter', 'KeyM', 'Semicolon', 'F5', '', undefined, null, 'keyw', 'w', 'toString', '__proto__', 'constructor']) {
+    for (const code of ['KeyZ', 'Enter', 'KeyM', 'Semicolon', 'F5', '', undefined, null, 'keyw', 'w', 'toString', '__proto__', 'constructor']) {
       assert.equal(actionForCode(code), null, String(code));
     }
   });
@@ -97,6 +99,12 @@ describe('computeIntent', () => {
   test('run', () => {
     assert.equal(intent(['run']).run, true);
     assert.equal(intent(['forward']).run, false);
+  });
+
+  test('fire ignoré : forme de l’Intent inchangée (plan version-tir §6.7)', () => {
+    assert.deepEqual({ ...intent([ACTION.FIRE]) }, { move: 0, strafe: 0, turn: 0, run: false });
+    assert.deepEqual({ ...intent(['forward', ACTION.FIRE]) }, { move: 1, strafe: 0, turn: 0, run: false });
+    assert.deepEqual(Object.keys(intent([ACTION.FIRE])).sort(), ['move', 'run', 'strafe', 'turn']);
   });
 
   test('exit ignoré', () => {

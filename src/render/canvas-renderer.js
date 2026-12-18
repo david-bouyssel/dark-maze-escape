@@ -2,6 +2,8 @@ import { PALETTE } from './palette.js';
 import { computeCellSize, wallSegments } from './maze-geometry.js';
 
 const DEFAULT_PADDING = 16;
+/** Durée d'affichage d'une explosion au replay, en s (= REPLAY.explosionDuration de game/). */
+const EXPLOSION_REPLAY_DURATION = 0.6;
 
 /**
  * Dessine fond, sols de cellules et murs (lineCap/lineJoin "round").
@@ -11,7 +13,8 @@ const DEFAULT_PADDING = 16;
  * @param {import('../maze/maze.js').Maze} maze
  * @param {{ palette?: object, padding?: number, exit?: { cellX: number, cellY: number } }} [options]
  *        exit : cellule de sortie, marqueur dessiné après le sol et avant les murs
- *        replay : { player: {x, y, angle}, monster: {x, y}, trail: Float32Array (x, y
+ *        replay : { player: {x, y, angle}, monster: {x, y} ou monsters: Array<{x, y} | null>,
+ *        explosions?: Array<{x, y, age}> (age en s, 0..0.6), trail: Float32Array (x, y
  *        alternés) }, en unités de cellule ; trace et marqueurs dessinés par-dessus les murs
  */
 export function drawMaze(canvas, maze, options = {}) {
@@ -104,7 +107,11 @@ export function drawMaze(canvas, maze, options = {}) {
 
 /** Trace du chemin, joueur (disque et pointe d'orientation), puis monstre par-dessus. */
 function drawReplay(ctx, replay, palette, padding, cellSize) {
-  const { player, monster, trail } = replay;
+  const { player, trail } = replay;
+  // Fuite: `monster` ; Chasse: `monsters` (liste, éléments absents ignorés).
+  const monsters = Array.isArray(replay.monsters)
+    ? replay.monsters
+    : (replay.monster ? [replay.monster] : []);
   const toPixel = (value) => padding + value * cellSize;
   ctx.save();
 
@@ -140,9 +147,30 @@ function drawReplay(ctx, replay, palette, padding, cellSize) {
     ctx.fill();
   }
 
-  if (monster) {
-    ctx.fillStyle = palette.replayMonster;
-    fillDisc(ctx, toPixel(monster.x), toPixel(monster.y), cellSize * 0.35);
+  let monsterStyleSet = false;
+  for (const monster of monsters) {
+    if (monster && Number.isFinite(monster.x) && Number.isFinite(monster.y)) {
+      if (!monsterStyleSet) {
+        ctx.fillStyle = palette.replayMonster;
+        monsterStyleSet = true;
+      }
+      fillDisc(ctx, toPixel(monster.x), toPixel(monster.y), cellSize * 0.35);
+    }
+  }
+
+  // Explosions: orange circle whose radius grows and alpha fades over EXPLOSION_REPLAY_DURATION.
+  if (Array.isArray(replay.explosions)) {
+    ctx.fillStyle = palette.replayExplosion;
+    for (const explosion of replay.explosions) {
+      if (!explosion || !Number.isFinite(explosion.x) || !Number.isFinite(explosion.y)
+        || !Number.isFinite(explosion.age)) {
+        continue;
+      }
+      const progress = Math.min(1, Math.max(0, explosion.age / EXPLOSION_REPLAY_DURATION));
+      ctx.globalAlpha = 0.85 * (1 - progress);
+      fillDisc(ctx, toPixel(explosion.x), toPixel(explosion.y), cellSize * (0.3 + 0.6 * progress));
+    }
+    ctx.globalAlpha = 1;
   }
 
   ctx.restore();

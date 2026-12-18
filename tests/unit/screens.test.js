@@ -101,16 +101,28 @@ async function loadApp(search) {
       windowEvents.fire('keydown', { code, repeat: false, preventDefault: () => { prevented = true; } });
       return prevented;
     },
-    visible: () => ({ title: !byId('title-screen').hidden, game: !byId('game-screen').hidden }),
+    visible: () => ({
+      version: !byId('version-screen').hidden,
+      title: !byId('title-screen').hidden,
+      game: !byId('game-screen').hidden,
+    }),
   };
 }
 
-const TITLE_ONLY = { title: true, game: false };
-const GAME_ONLY = { title: false, game: true };
+const VERSION_ONLY = { version: true, title: false, game: false };
+const TITLE_ONLY = { version: false, title: true, game: false };
+const GAME_ONLY = { version: false, title: false, game: true };
 
 describe('sécurité : écrans dans main.js', () => {
-  test('sans requête : titre ; les touches de jeu y sont ignorées', async () => {
+  test('sans requête : écran de version, puis titre ; les touches de jeu y sont ignorées', async () => {
     const app = await loadApp('');
+    // Le faux DOM part de hidden = false partout : seul l'état posé par main.js compte.
+    assert.equal(app.visible().version, true);
+    assert.equal(app.visible().game, false);
+    for (const code of ['KeyW', 'ArrowUp', 'Space', 'Enter', 'Tab', 'Escape', 'KeyM', 'KeyP']) {
+      assert.equal(app.key(code), false, code);
+    }
+    app.click('version-escape-button');
     assert.deepEqual(app.visible(), TITLE_ONLY);
     for (const code of ['KeyW', 'ArrowUp', 'Space', 'Enter', 'Tab', 'Escape', 'KeyM', 'KeyP']) {
       assert.equal(app.key(code), false, code);
@@ -120,6 +132,7 @@ describe('sécurité : écrans dans main.js', () => {
 
   test('transitions interdites sans effet : retour titre depuis la vue FPS', async () => {
     const app = await loadApp('');
+    app.click('version-escape-button');
     app.click('title-new-game-button');
     app.click('fps-enter-button');
     app.click('setup-back-button'); // PLAY -> TITLE refusé
@@ -153,7 +166,8 @@ describe('sécurité : écrans dans main.js', () => {
 const ALL = Object.values(SCREEN);
 /** Paires autorisées du plan (§3), indépendamment de la table du module. */
 const PLAN_TRANSITIONS = {
-  title: ['setup', 'scores', 'rules'],
+  version: ['title'],
+  title: ['setup', 'scores', 'rules', 'version'],
   setup: ['title', 'play'],
   play: ['setup', 'replay'],
   replay: ['play', 'setup'],
@@ -165,6 +179,7 @@ describe('screens.js : écrans et transitions (plan §3)', () => {
   test('SCREEN : valeurs du plan, objet gelé', () => {
     assert.deepEqual({ ...SCREEN }, {
       TITLE: 'title', SETUP: 'setup', PLAY: 'play', REPLAY: 'replay', SCORES: 'scores', RULES: 'rules',
+      VERSION: 'version',
     });
     assert.ok(Object.isFrozen(SCREEN));
   });
@@ -185,9 +200,20 @@ describe('screens.js : écrans et transitions (plan §3)', () => {
     }
   });
 
-  test('TITLE atteignable depuis SCORES, RULES et SETUP seulement', () => {
+  test('TITLE atteignable depuis SCORES, RULES, SETUP et VERSION seulement', () => {
     const from = ALL.filter((s) => canNavigate(s, SCREEN.TITLE));
-    assert.deepEqual(from.sort(), [SCREEN.RULES, SCREEN.SCORES, SCREEN.SETUP].sort());
+    assert.deepEqual(from.sort(), [SCREEN.RULES, SCREEN.SCORES, SCREEN.SETUP, SCREEN.VERSION].sort());
+  });
+
+  test('VERSION (plan version-tir §3.9) : VERSION <-> TITLE seulement', () => {
+    const into = ALL.filter((s) => canNavigate(s, SCREEN.VERSION));
+    assert.deepEqual(into, [SCREEN.TITLE]);
+    const out = ALL.filter((s) => canNavigate(SCREEN.VERSION, s));
+    assert.deepEqual(out, [SCREEN.TITLE]);
+    assert.equal(navigate(SCREEN.VERSION, SCREEN.SETUP), SCREEN.VERSION);
+    assert.equal(navigate(SCREEN.VERSION, SCREEN.TITLE), SCREEN.TITLE);
+    assert.equal(navigate(SCREEN.TITLE, SCREEN.VERSION), SCREEN.VERSION);
+    assert.equal(isScreen('version'), true);
   });
 
   test('PLAY atteignable seulement depuis SETUP et REPLAY', () => {

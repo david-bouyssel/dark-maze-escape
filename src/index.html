@@ -9,10 +9,27 @@
   </head>
   <body>
     <main class="app">
-      <section id="title-screen" class="screen screen-title">
+      <section id="version-screen" class="screen screen-version" aria-labelledby="version-title">
+        <header class="title-header">
+          <h1 id="version-title" data-i18n="app.title"></h1>
+          <p class="subtitle" data-i18n="version.prompt"></p>
+        </header>
+        <div class="version-buttons">
+          <button id="version-escape-button" type="button" class="button button-primary version-button">
+            <span class="version-name" data-i18n="version.escape"></span>
+            <span class="version-detail" data-i18n="version.escapeDetail"></span>
+          </button>
+          <button id="version-shooter-button" type="button" class="button button-secondary version-button">
+            <span class="version-name" data-i18n="version.shooter"></span>
+            <span class="version-detail" data-i18n="version.shooterDetail"></span>
+          </button>
+        </div>
+      </section>
+
+      <section id="title-screen" class="screen screen-title" hidden>
         <header class="title-header">
           <h1 data-i18n="app.title"></h1>
-          <p class="subtitle" data-i18n="title.tagline"></p>
+          <p id="title-tagline" class="subtitle" data-i18n="title.tagline"></p>
         </header>
         <div class="title-art">
           <canvas id="title-canvas" role="img" data-i18n-aria-label="title.artLabel"></canvas>
@@ -21,13 +38,14 @@
           <button id="title-new-game-button" type="button" class="button button-primary" data-i18n="title.newGame"></button>
           <button id="title-scores-button" type="button" class="button button-secondary" data-i18n="title.scores"></button>
           <button id="title-rules-button" type="button" class="button button-secondary" data-i18n="title.rules"></button>
+          <button id="title-version-button" type="button" class="button button-secondary" data-i18n="title.changeVersion"></button>
         </div>
       </section>
 
       <section id="game-screen" class="screen screen-game" hidden>
       <header class="app-header">
         <h1 data-i18n="app.title"></h1>
-        <p class="subtitle" data-i18n="app.subtitle"></p>
+        <p id="game-subtitle" class="subtitle" data-i18n="app.subtitle"></p>
       </header>
 
       <form id="maze-form" class="controls" novalidate>
@@ -49,6 +67,16 @@
             <option value="easy" data-i18n="difficulty.easy"></option>
             <option value="normal" data-i18n="difficulty.normal" selected></option>
             <option value="nightmare" data-i18n="difficulty.nightmare"></option>
+          </select>
+        </div>
+        <div id="field-monsters" class="field field-monsters" hidden>
+          <label for="maze-monsters" data-i18n="form.monsters"></label>
+          <select id="maze-monsters" name="monsters">
+            <option value="1" selected>1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
           </select>
         </div>
         <div class="buttons">
@@ -75,7 +103,9 @@
         <button id="sound-toggle-button" type="button" class="button button-secondary" aria-pressed="false" data-i18n="sound.mute" hidden></button>
       </div>
       <p id="fps-help" class="help" data-i18n="fps.help" hidden></p>
+      <p id="fps-help-fire" class="help" data-i18n="fps.helpFire" hidden></p>
       <p id="fps-help-touch" class="help" data-i18n="fps.helpTouch" hidden></p>
+      <p id="fps-help-touch-fire" class="help" data-i18n="fps.helpTouchFire" hidden></p>
       <p id="fps-goal" class="help" data-i18n="fps.goal" hidden></p>
 
       <div id="play-area" class="play-area">
@@ -87,6 +117,7 @@
       </div>
       <div id="maze-stage" class="stage">
         <canvas id="maze-canvas" role="img" data-i18n-aria-label="canvas.label"></canvas>
+        <p id="kill-counter" class="kill-counter" aria-hidden="true" hidden></p>
         <div id="end-screen" class="end-screen" role="alertdialog" aria-labelledby="end-title" aria-describedby="end-message" hidden>
           <h2 id="end-title" class="end-title"></h2>
           <p id="end-message" class="end-message"></p>
@@ -94,6 +125,7 @@
             <li id="end-stat-time"></li>
             <li id="end-stat-explored"></li>
             <li id="end-stat-distance"></li>
+            <li id="end-stat-kills" hidden></li>
           </ul>
           <div id="end-score" class="end-score" hidden>
             <p id="end-score-total" class="end-score-total" aria-hidden="true"></p>
@@ -137,11 +169,12 @@
         <button id="toggle-run-button" type="button" class="touch-button" data-action="toggleRun" aria-pressed="false" data-i18n="touch.alwaysRun" data-i18n-aria-label="touch.alwaysRunLabel"></button>
         <button type="button" class="touch-button" data-action="toggleMap" data-i18n="touch.map" data-i18n-aria-label="touch.mapLabel"></button>
         <button type="button" class="touch-button" data-action="pause" data-i18n="touch.pause" data-i18n-aria-label="touch.pauseLabel"></button>
+        <button id="touch-fire-button" type="button" class="touch-button" data-action="fire" data-i18n="touch.fire" data-i18n-aria-label="touch.fireLabel" hidden></button>
       </div>
       </div>
       <div id="replay-controls" class="replay-controls" role="group" aria-labelledby="replay-title" hidden>
         <h2 id="replay-title" class="replay-title" data-i18n="replay.title"></h2>
-        <p class="help replay-legend" data-i18n="replay.legend"></p>
+        <p id="replay-legend" class="help replay-legend" data-i18n="replay.legend"></p>
         <div class="buttons replay-buttons">
           <button id="replay-play-button" type="button" class="button button-primary" aria-pressed="false" data-i18n="replay.play"></button>
           <button id="replay-speed-button" type="button" class="button button-secondary"></button>
@@ -215,8 +248,16 @@
             <li data-i18n="rules.difficultyNormal"></li>
             <li data-i18n="rules.difficultyNightmare"></li>
           </ul>
-          <h3 data-i18n="rules.scoreTitle"></h3>
-          <p data-i18n="rules.score"></p>
+          <div id="rules-shooter" hidden>
+            <h3 data-i18n="rules.shooterTitle"></h3>
+            <p data-i18n="rules.shooterGoal"></p>
+            <p data-i18n="rules.shooterFire"></p>
+            <p data-i18n="rules.shooterRespawn"></p>
+          </div>
+          <div id="rules-score">
+            <h3 data-i18n="rules.scoreTitle"></h3>
+            <p data-i18n="rules.score"></p>
+          </div>
           <h3 data-i18n="rules.shareTitle"></h3>
           <p data-i18n="rules.share"></p>
           </div>

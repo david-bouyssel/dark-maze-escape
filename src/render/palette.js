@@ -56,4 +56,12 @@ export const PALETTE = Object.freeze({
   replayPlayer: '#e6dff0', // joueur, clair
   replayMonster: '#e0283c', // monstre, rouge
   replayTrail: '#a89cb8', // chemin parcouru
+  replayExplosion: '#ff9a2e', // explosion d'un monstre (version Chasse)
+  // Teintes des boules et des explosions de la version Chasse (sprites FPS ; mêmes valeurs
+  // que les constantes de shot-sprite.js et explosion-sprite.js).
+  shotCore: '#e8f6ff', // cœur blanc bleuté de la boule
+  shotGlow: '#2ec8ff', // halo cyan de la boule
+  explosionCore: '#fff0a0', // cœur jaune de l'explosion
+  explosionMid: '#ff8a1e', // orange
+  explosionEdge: '#8a1010', // rouge sombre, anneau et éclats
 });

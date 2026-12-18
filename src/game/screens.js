@@ -2,6 +2,7 @@
 
 /** Écrans de l'application. */
 export const SCREEN = Object.freeze({
+  VERSION: 'version', // choix de la version (Fuite / Chasse), écran initial sans lien
   TITLE: 'title', // écran titre
   SETUP: 'setup', // choix du labyrinthe (vue de dessus)
   PLAY: 'play', // vue FPS (manche, pause, animation de victoire, écran de fin)
@@ -12,7 +13,8 @@ export const SCREEN = Object.freeze({
 
 /** from -> liste gelée des écrans atteignables. */
 export const SCREEN_TRANSITIONS = Object.freeze({
-  [SCREEN.TITLE]: Object.freeze([SCREEN.SETUP, SCREEN.SCORES, SCREEN.RULES]),
+  [SCREEN.VERSION]: Object.freeze([SCREEN.TITLE]),
+  [SCREEN.TITLE]: Object.freeze([SCREEN.SETUP, SCREEN.SCORES, SCREEN.RULES, SCREEN.VERSION]),
   [SCREEN.SETUP]: Object.freeze([SCREEN.TITLE, SCREEN.PLAY]),
   [SCREEN.PLAY]: Object.freeze([SCREEN.SETUP, SCREEN.REPLAY]),
   [SCREEN.REPLAY]: Object.freeze([SCREEN.PLAY, SCREEN.SETUP]),

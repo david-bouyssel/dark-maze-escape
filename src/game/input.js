@@ -16,6 +16,7 @@ export const ACTION = Object.freeze({
   PAUSE: 'pause',
   TOGGLE_SOUND: 'toggleSound',
   TOGGLE_RUN: 'toggleRun',
+  FIRE: 'fire', // Hunt only: main.js ignores it in the Escape variant
 });
 
 /** Table gelée KeyboardEvent.code -> action. */
@@ -36,6 +37,7 @@ export const KEY_BINDINGS = Object.freeze({
   Tab: ACTION.TOGGLE_MAP, // same physical key on AZERTY and QWERTY
   KeyP: ACTION.PAUSE, // P on AZERTY and QWERTY
   KeyX: ACTION.TOGGLE_SOUND, // X on AZERTY and QWERTY
+  Space: ACTION.FIRE, // same physical key on AZERTY and QWERTY
 });
 
 /**
@@ -61,7 +63,7 @@ export function actionForCode(code) {
 /**
  * Intention de mouvement à partir de l'ensemble des actions enfoncées.
  * Deux actions opposées enfoncées ensemble s'annulent (0). EXIT, TOGGLE_MAP, PAUSE,
- * TOGGLE_SOUND, TOGGLE_RUN et les valeurs inconnues sont ignorés.
+ * TOGGLE_SOUND, TOGGLE_RUN, FIRE et les valeurs inconnues sont ignorés.
  * Avec « toujours courir » (options.alwaysRun), la course est inversée : la marche
  * demande Maj (RUN).
  * @param {Iterable<string>} pressedActions par exemple un Set ou un tableau

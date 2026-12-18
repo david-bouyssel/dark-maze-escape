@@ -292,6 +292,11 @@ function isDrawableSprite(sprite, images) {
   if (typeof sprite.kind !== 'string' || !images.get(sprite.kind)) {
     return false;
   }
+  if (sprite.elevation !== undefined
+    && !(typeof sprite.elevation === 'number' && Number.isFinite(sprite.elevation)
+      && sprite.elevation >= 0)) {
+    return false;
+  }
   if (sprite.worldSize === undefined) {
     return true;
   }
@@ -371,7 +376,9 @@ function drawSprite(ctx, hits, sprite, image, cssWidth, fogColor, fogDistance, c
   }
   const firstColumn = Math.max(0, Math.floor(left / columnWidth));
   const lastColumn = Math.min(hits.length - 1, Math.ceil(right / columnWidth) - 1);
-  const source = fogTintSprite(ctx, image, fogFactor(depth, { fogDistance }), fogColor) ?? image;
+  // Emissive sprites (shots, explosions) resist the fog like the exit door.
+  const fog = fogFactor(depth, { fogDistance }) * (sprite.emissive === true ? EXIT_FOG_SCALE : 1);
+  const source = fogTintSprite(ctx, image, fog, fogColor) ?? image;
   ctx.globalAlpha = 1;
   for (let column = firstColumn; column <= lastColumn; column++) {
     if (!isSpriteColumnVisible(depth, hits[column])) {
