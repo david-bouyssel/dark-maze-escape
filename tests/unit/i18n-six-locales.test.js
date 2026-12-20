@@ -7,7 +7,6 @@ import { es } from '../../src/i18n/es.js';
 import { it as itLocale } from '../../src/i18n/it.js';
 import { de } from '../../src/i18n/de.js';
 import { pt } from '../../src/i18n/pt.js';
-import { keyParams } from '../../src/i18n/keys.js';
 import {
   t, setLocale, getLocale, detectLocale, nextLocale, localeName, LOCALE_CODES, DEFAULT_LOCALE,
 } from '../../src/i18n/i18n.js';
@@ -95,32 +94,35 @@ describe('nextLocale / localeName / LOCALE_CODES', () => {
 });
 
 describe('touches affichées', () => {
-  const keyTexts = (l, code) => [l['fps.help'], l['rules.controlsKeyboard']]
-    .map((s) => s.replace(/\{(\w+)\}/g, (m, n) => keyParams(code)[n] ?? m));
-  test('fr AZERTY (Z, Q, A E)', () => {
-    for (const s of keyTexts(fr, 'fr')) {
-      assert.match(s, /Z S/);
-      assert.match(s, /Q D/);
-      assert.match(s, /A E/);
+  const keyTexts = (l) => [l['fps.help'], l['rules.controlsKeyboard']];
+  test('schéma Doom : ↑ ↓, ← →, Alt + ← →, sans paramètre ni lettre de déplacement', () => {
+    for (const [code, l] of Object.entries(ALL)) {
+      for (const s of keyTexts(l)) {
+        assert.doesNotMatch(s, /[{}]/, code);
+        assert.match(s, /↑ ↓/, code);
+        assert.match(s, /← →/, code);
+        assert.match(s, /Alt \+ ← →/, code);
+        assert.doesNotMatch(s, /\b(Z S|W S|Q D|A D|A E|Q E)\b/, code);
+      }
     }
   });
-  test('autres QWERTY/QWERTZ (W S, A D, Q E)', () => {
-    for (const code of ['en', 'es', 'it', 'de', 'pt']) {
-      for (const s of keyTexts(ALL[code], code)) {
-        assert.match(s, /W S/, code);
-        assert.match(s, /A D/, code);
-        assert.match(s, /Q E/, code);
+  test('tir : Ctrl (Strg en allemand), plus Espace', () => {
+    for (const [code, l] of Object.entries(ALL)) {
+      const name = code === 'de' ? 'Strg' : 'Ctrl';
+      for (const key of ['fps.helpFire', 'rules.shooterFire']) {
+        assert.ok(l[key].includes(name), `${code} ${key}`);
+        assert.doesNotMatch(l[key], /Espace|Space|Espacio|Spazio|Espaço|Leertaste/, `${code} ${key}`);
       }
     }
   });
   test('la carte n\'est plus « M »', () => {
     for (const [code, l] of Object.entries(ALL)) {
-      for (const s of keyTexts(l, code)) assert.doesNotMatch(s, /(\bM ?:|: M\b|\bM \()/, code);
+      for (const s of keyTexts(l)) assert.doesNotMatch(s, /(\bM ?:|: M\b|\bM \()/, code);
     }
   });
   test('la carte est « Tab »', () => {
     for (const [code, l] of Object.entries(ALL)) {
-      for (const s of keyTexts(l, code)) assert.match(s, /(\bTab ?:|: Tab\b)/, code);
+      for (const s of keyTexts(l)) assert.match(s, /(\bTab ?:|: Tab\b)/, code);
     }
   });
 });

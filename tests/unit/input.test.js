@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ACTION, KEY_BINDINGS, actionForCode, computeIntent,
-  createRunMode, syncCapsLock, toggleRunMode,
+  createRunMode, reconcileModifiers, syncCapsLock, toggleRunMode,
 } from '../../src/game/input.js';
 
 const EXPECTED_ACTION = {
@@ -19,32 +19,36 @@ const EXPECTED_ACTION = {
   TOGGLE_SOUND: 'toggleSound',
   TOGGLE_RUN: 'toggleRun',
   FIRE: 'fire',
+  STRAFE_MOD: 'strafeMod',
 };
 
 const EXPECTED_BINDINGS = {
   ArrowUp: 'forward',
-  KeyW: 'forward',
   ArrowDown: 'backward',
-  KeyS: 'backward',
   ArrowLeft: 'turnLeft',
-  KeyQ: 'turnLeft',
   ArrowRight: 'turnRight',
-  KeyE: 'turnRight',
-  KeyA: 'strafeLeft',
-  KeyD: 'strafeRight',
+  AltLeft: 'strafeMod',
+  AltRight: 'strafeMod',
+  ControlLeft: 'fire',
+  ControlRight: 'fire',
   ShiftLeft: 'run',
   ShiftRight: 'run',
   Escape: 'exit',
   Tab: 'toggleMap',
   KeyP: 'pause',
   KeyX: 'toggleSound',
-  Space: 'fire',
 };
 
 describe('ACTION et KEY_BINDINGS', () => {
   test('ACTION conforme au plan et gelé', () => {
     assert.deepEqual({ ...ACTION }, EXPECTED_ACTION);
     assert.ok(Object.isFrozen(ACTION));
+  });
+
+  test('anciennes touches (lettres de déplacement, Espace) non liées', () => {
+    for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space']) {
+      assert.equal(actionForCode(code), null, code);
+    }
   });
 
   test('KEY_BINDINGS conforme au plan et gelé', () => {
@@ -152,8 +156,60 @@ describe('computeIntent', () => {
   });
 
   test('chaîne de bout en bout : codes physiques -> intention', () => {
-    const pressed = new Set(['KeyW', 'KeyA', 'ArrowRight', 'ShiftLeft'].map(actionForCode));
-    assert.deepEqual({ ...computeIntent(pressed) }, { move: 1, strafe: -1, turn: 1, run: true });
+    const pressed = new Set(['ArrowUp', 'AltLeft', 'ArrowLeft', 'ShiftLeft'].map(actionForCode));
+    assert.deepEqual({ ...computeIntent(pressed) }, { move: 1, strafe: -1, turn: 0, run: true });
+  });
+});
+
+describe('computeIntent avec STRAFE_MOD (Alt)', () => {
+  const i = (a) => ({ ...computeIntent(a) });
+  const MOD = ACTION.STRAFE_MOD;
+  test('flèches sans Alt tournent, avec Alt décalent', () => {
+    assert.deepEqual(i(['turnLeft']), { move: 0, strafe: 0, turn: -1, run: false });
+    assert.deepEqual(i([MOD, 'turnLeft']), { move: 0, strafe: -1, turn: 0, run: false });
+    assert.deepEqual(i([MOD, 'turnRight']), { move: 0, strafe: 1, turn: 0, run: false });
+  });
+  test('Alt seul ne bouge rien ; Alt + avancer + gauche', () => {
+    assert.deepEqual(i([MOD]), { move: 0, strafe: 0, turn: 0, run: false });
+    assert.deepEqual(i([MOD, 'forward', 'turnLeft']), { move: 1, strafe: -1, turn: 0, run: false });
+  });
+  test('opposés tactiles s\'annulent ; strafe direct valable sans Alt', () => {
+    assert.equal(i([MOD, 'turnLeft', 'strafeRight']).strafe, 0);
+    assert.equal(i(['strafeLeft']).strafe, -1);
+  });
+  test('Alt + tir + Maj : course conservée', () => {
+    assert.deepEqual(i([MOD, ACTION.FIRE, 'run']), { move: 0, strafe: 0, turn: 0, run: true });
+    assert.equal(computeIntent([MOD, 'forward'], { alwaysRun: true }).run, true);
+  });
+});
+
+describe('reconcileModifiers', () => {
+  const r = (a, m) => reconcileModifiers(a, m);
+  test('ajoute Alt manquant, retire Alt perdu', () => {
+    assert.deepEqual(r([], { altKey: true }).add, [ACTION.STRAFE_MOD]);
+    assert.deepEqual(r([ACTION.STRAFE_MOD], { altKey: false }).remove, [ACTION.STRAFE_MOD]);
+  });
+  test('retire Fire si Ctrl relâché, jamais d\'ajout de Fire', () => {
+    assert.deepEqual(r([ACTION.FIRE], { ctrlKey: false }).remove, [ACTION.FIRE]);
+    assert.deepEqual(r([], { ctrlKey: true }), { add: [], remove: [] });
+    assert.deepEqual(r([ACTION.FIRE], { ctrlKey: true, altKey: false }), { add: [], remove: [] });
+  });
+  test('rien à faire -> tableaux vides ; valeurs non booléennes = faux', () => {
+    assert.deepEqual(r([ACTION.STRAFE_MOD], { altKey: true }), { add: [], remove: [] });
+    assert.deepEqual(r([], {}), { add: [], remove: [] });
+    assert.deepEqual(r([], { altKey: 'true' }).add, []);
+    assert.deepEqual(r([ACTION.STRAFE_MOD, ACTION.FIRE], { altKey: 1, ctrlKey: 'yes' }).remove,
+      [ACTION.STRAFE_MOD, ACTION.FIRE]);
+  });
+  test('entrées invalides -> TypeError', () => {
+    for (const bad of [null, undefined, 5, {}]) assert.throws(() => r(bad, {}), TypeError);
+    for (const bad of [null, undefined, 5, 'x']) assert.throws(() => r([], bad), TypeError);
+  });
+  test('résultat gelé, entrée non modifiée', () => {
+    const set = new Set([ACTION.FIRE]);
+    const res = r(set, { altKey: true });
+    assert.ok(Object.isFrozen(res) && Object.isFrozen(res.add) && Object.isFrozen(res.remove));
+    assert.deepEqual([...set], [ACTION.FIRE]);
   });
 });
 
@@ -210,7 +266,7 @@ describe('toujours courir (T2, options.alwaysRun)', () => {
   });
 });
 
-describe('toujours courir (T3) : Verr Maj et bascule tactile (createRunMode, syncCapsLock, toggleRunMode)', () => {
+describe('toujours courir (T3) : Verr Maj et bascule tactile (createRunMode, reconcileModifiers, syncCapsLock, toggleRunMode)', () => {
   test('createRunMode : Verr Maj éteint, marche par défaut, gelé', () => {
     const m = createRunMode();
     assert.deepEqual({ ...m }, { capsLock: false, alwaysRun: false });

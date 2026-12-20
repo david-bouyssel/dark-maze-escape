@@ -42,9 +42,9 @@ function findWinningRun() {
       const delta = Math.atan2(ty - player.y, tx - player.x) - player.angle;
       const error = Math.atan2(Math.sin(delta), Math.cos(delta));
       const keys = [];
-      if (error > 0.05) keys.push('KeyE');
+      if (error > 0.05) keys.push('ArrowRight');
       if (error < -0.05) keys.push('ArrowLeft');
-      if (Math.abs(error) < 0.3) keys.push('KeyW', 'ShiftLeft');
+      if (Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
       frames.push(keys);
       round = stepRound(round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0).round;
       dt = FRAME_MS / 1000;
@@ -191,8 +191,8 @@ async function loadMain(jar) {
         step();
       }
       for (const code of held) key(code, 'keyup');
-      key('KeyW');
-      key('KeyW', 'keyup');
+      key('ArrowUp');
+      key('ArrowUp', 'keyup');
     },
     /** Lignes d'un tableau des scores : textes des cellules. */
     rows: (difficulty) => el(`scores-body-${difficulty}`).children.map((r) => r.children.map((c) => c.textContent)),

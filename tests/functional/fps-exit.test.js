@@ -75,7 +75,7 @@ for (const [width, height, seed] of [[8, 8, 42], [8, 8, 7], [12, 6, 2024], [16, 
           ty = path[waypoint].ty + 0.5;
         }
         const diff = angleDiff(Math.atan2(ty - player.y, tx - player.x), player.angle);
-        pressed.add(actionForCode(Math.abs(diff) > 0.05 ? (diff > 0 ? 'ArrowRight' : 'ArrowLeft') : 'KeyW'));
+        pressed.add(actionForCode(Math.abs(diff) > 0.05 ? (diff > 0 ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp'));
       }
 
       const frames = fakeFrames();

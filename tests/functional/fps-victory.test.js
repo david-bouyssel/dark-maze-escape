@@ -41,9 +41,9 @@ function findWinningRun() {
       const delta = Math.atan2(ty - player.y, tx - player.x) - player.angle;
       const error = Math.atan2(Math.sin(delta), Math.cos(delta));
       const keys = [];
-      if (error > 0.05) keys.push('KeyE');
+      if (error > 0.05) keys.push('ArrowRight');
       if (error < -0.05) keys.push('ArrowLeft');
-      if (Math.abs(error) < 0.3) keys.push('KeyW', 'ShiftLeft');
+      if (Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
       frames.push(keys);
       round = stepRound(round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0).round;
       dt = FRAME_MS / 1000;
@@ -220,11 +220,11 @@ describe('saut de l\'animation de victoire', () => {
     win_();
     for (const event of [
       key('Enter'), key('Tab'), key('Space'), key('__proto__'), key('constructor'),
-      key('KeyW', { ctrlKey: true }), key('KeyW', { metaKey: true }), key('KeyW', { altKey: true }),
+      key('KeyP', { ctrlKey: true }), key('ArrowUp', { metaKey: true }), key('KeyP', { altKey: true }),
     ]) {
       assert.notEqual(event.prevented, true);
     }
-    assert.equal(key('KeyW', { repeat: true }).prevented, true);
+    assert.equal(key('ArrowUp', { repeat: true }).prevented, true);
     assert.equal(endVisible(), false);
   });
 
@@ -280,7 +280,7 @@ describe('audio et surface', () => {
     const before = audio.oscillators.length;
     win_();
     assert.ok(audio.oscillators.length - before >= VICTORY_SYNTH.notes.length);
-    key('KeyW');
+    key('ArrowUp');
     assert.equal(audio.contexts, 1);
     for (const osc of audio.oscillators) osc.onended?.();
     assert.equal(audio.nodes.filter((n) => !n.disconnected).length, 0);
@@ -339,15 +339,15 @@ describe('déroulé de la victoire', () => {
     assert.ok(lastGlow >= 0, 'aucun halo doré');
     assert.ok(ops.includes('createLinearGradient'), 'vue FPS non dessinée sous le halo');
     assert.ok(ops.lastIndexOf('createLinearGradient') < lastGlow, 'vue FPS dessinée après le halo');
-    key('KeyW');
+    key('ArrowUp');
     assertSkipped();
   });
 
-  test('KeyW à 0,3 s : écran de fin immédiat, on reste en FPS', () => {
+  test('ArrowUp à 0,3 s : écran de fin immédiat, on reste en FPS', () => {
     win_();
     for (let i = 0; i < 18; i += 1) step();
     assert.equal(endVisible(), false);
-    assert.equal(key('KeyW').prevented, true);
+    assert.equal(key('ArrowUp').prevented, true);
     assertSkipped();
     assert.equal(el('fps-exit-button').hidden, false);
     assert.equal(el('end-title').textContent, fr['end.wonTitle']);
@@ -355,7 +355,7 @@ describe('déroulé de la victoire', () => {
 
   test('« Rejouer » après une victoire : animation arrêtée, une seule boucle (la partie)', () => {
     win_();
-    key('KeyW');
+    key('ArrowUp');
     assert.equal(endVisible(), true);
     el('replay-button').emit('click');
     assert.equal(endVisible(), false);
@@ -370,7 +370,7 @@ describe('déroulé de la victoire', () => {
 
   test('« Rejouer » pendant que la fanfare joue : aucune légende de victoire résiduelle', () => {
     win_();
-    key('KeyW');
+    key('ArrowUp');
     el('replay-button').emit('click');
     step();
     assert.doesNotMatch(captionText(), /fanfare de victoire/);
@@ -407,7 +407,7 @@ describe('prefers-reduced-motion', () => {
       try {
         win_();
         assert.equal(endVisible(), false);
-        key('KeyW');
+        key('ArrowUp');
         assertSkipped();
       } finally {
         delete win.matchMedia;

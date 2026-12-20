@@ -4,12 +4,12 @@ Ce fichier oriente tout agent IA travaillant sur ce dépôt. Pour les détails, 
 fichiers liés dans `docs/agents/`.
 
 ## Résumé du projet
-FPS « sombre » qui s'exécute dans le navigateur (version sombre). Deux versions au choix sur un écran de version ouvert au chargement (non mémorisé) : **Fuite** (le jeu décrit ci-dessous) et **Chasse** (mêmes écrans, 1 à 5 monstres, tir de boules avec Espace, clic gauche souris capturée ou bouton tactile « Tirer », un monstre touché explose puis réapparaît loin 2 s plus tard, compteur de tués, sons tir/explosion/réapparition synthétisés et sous-titrés, pas de score ; manche pure `src/game/shooter-round.js`, lien `v=shooter&m=<n>`). Parcours en écrans (`src/game/screens.js`) : écran titre
+FPS « sombre » qui s'exécute dans le navigateur (version sombre). Deux versions au choix sur un écran de version ouvert au chargement (non mémorisé) : **Fuite** (le jeu décrit ci-dessous) et **Chasse** (mêmes écrans, 1 à 5 monstres, tir de boules avec Ctrl, clic gauche souris capturée ou bouton tactile « Tirer », un monstre touché explose puis réapparaît loin 2 s plus tard, compteur de tués, sons tir/explosion/réapparition synthétisés et sous-titrés, pas de score ; manche pure `src/game/shooter-round.js`, lien `v=shooter&m=<n>`). Parcours en écrans (`src/game/screens.js`) : écran titre
 (illustration pixel art générée en code : couloir en fausse 3D, monstre qui dépasse d'un angle, « Nouvelle partie »), écran de choix du labyrinthe (« Jouer »,
 « Retour à l'écran titre »), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
 Génération et affichage (vue de dessus, canvas 2D, palette sombre)
 d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le monstre), reproductible par graine. Balade en vue à la première
-personne (raycasting sur canvas 2D, commandes au clavier ZQSD/WASD + flèches, rotation à la souris après un clic dans la vue (Échap libère la souris), et boutons tactiles à l'écran pour mobile)
+personne (raycasting sur canvas 2D, commandes au clavier façon Doom (flèches seules : ↑ ↓ avancer/reculer, ← → tourner, Alt + ← → pas de côté, Ctrl tirer en Chasse, Maj courir), rotation à la souris après un clic dans la vue (Échap libère la souris), et boutons tactiles à l'écran pour mobile)
 dans le labyrinthe généré, avec retour à la vue de dessus. Murs de la vue FPS texturés
 procéduralement (motifs générés en code, sans fichier image), sol carrelé et plafond
 à panneaux sombres texturés (floor casting). Automap en vue FPS (mini-carte en bas à gauche, carte

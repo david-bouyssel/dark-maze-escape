@@ -8,7 +8,7 @@ import { generateMaze } from '../../src/maze/maze.js';
 import { createRng } from '../../src/maze/random.js';
 import { stepPlayer, MOVEMENT } from '../../src/game/movement.js';
 import { createPlayer } from '../../src/game/player.js';
-import { ACTION, KEY_BINDINGS, actionForCode, computeIntent } from '../../src/game/input.js';
+import { ACTION, KEY_BINDINGS, actionForCode, computeIntent, reconcileModifiers } from '../../src/game/input.js';
 import { createGameLoop } from '../../src/game/loop.js';
 import { castRays } from '../../src/render/raycaster.js';
 
@@ -158,16 +158,17 @@ describe('clavier : table de liaisons non contournable', () => {
     }
   });
 
-  test('touches navigateur essentielles jamais liées (Tab, F5, F11, F12, Ctrl, Alt, Meta...)', () => {
-    for (const code of ['KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'Enter', 'KeyL', 'KeyT', 'KeyN', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End']) {
+  test('touches navigateur essentielles jamais liées (Tab, F5, F11, F12, Meta...)', () => {
+    for (const code of ['KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'MetaLeft', 'MetaRight', 'Enter', 'KeyL', 'KeyT', 'KeyN', 'Backspace', 'PageUp', 'PageDown', 'Home', 'End']) {
       assert.equal(actionForCode(code), null, code);
     }
   });
 
-  test('Espace : seule liaison au tir, liée à FIRE et à rien d\'autre ; table gelée', () => {
-    assert.equal(actionForCode('Space'), ACTION.FIRE);
+  test('Ctrl : seule liaison au tir, liée à FIRE et à rien d\'autre ; table gelée', () => {
+    assert.equal(actionForCode('ControlLeft'), ACTION.FIRE);
+    assert.equal(actionForCode('Space'), null);
     const fireCodes = Object.keys(KEY_BINDINGS).filter((code) => KEY_BINDINGS[code] === ACTION.FIRE);
-    assert.deepEqual(fireCodes, ['Space']);
+    assert.deepEqual(fireCodes, ['ControlLeft', 'ControlRight']);
     assert.ok(Object.isFrozen(KEY_BINDINGS));
     assert.ok(Object.isFrozen(ACTION));
     assert.throws(() => { 'use strict'; KEY_BINDINGS.Enter = ACTION.FIRE; }, TypeError);
@@ -262,5 +263,56 @@ describe('boucle de jeu : pas d\'emballement', () => {
     s.runOne(16);
     assert.equal(updates, 0);
     assert.equal(s.queue.size, 0);
+  });
+});
+
+describe('sécurité : reconcileModifiers / STRAFE_MOD (entrées hostiles)', () => {
+  test('modifiers non objet ou pressedActions non itérable : TypeError', () => {
+    for (const m of [undefined, null, 0, 'altKey', true, 1n, Symbol('s')]) {
+      assert.throws(() => reconcileModifiers([], m), TypeError, String(typeof m));
+    }
+    for (const a of [undefined, null, 0, 1n, true, {}, { [Symbol.iterator]: 1 }]) {
+      assert.throws(() => reconcileModifiers(a, {}), TypeError);
+    }
+  });
+
+  test('seul true strict compte ; jamais d\'ajout de FIRE ; résultat gelé', () => {
+    for (const v of HOSTILE_VALUES.filter((x) => x !== true)) {
+      const r = reconcileModifiers([ACTION.FIRE], { altKey: v, ctrlKey: v });
+      assert.deepEqual(r.add, [], 'rien ajouté');
+      assert.deepEqual(r.remove, [ACTION.FIRE]);
+    }
+    const r = reconcileModifiers([], { altKey: true, ctrlKey: true });
+    assert.deepEqual(r.add, [ACTION.STRAFE_MOD]);
+    assert.ok(!r.add.includes(ACTION.FIRE) && Object.isFrozen(r) && Object.isFrozen(r.add) && Object.isFrozen(r.remove));
+  });
+
+  test('getters piégeux / prototype pollué : pas d\'exception ni de FIRE', () => {
+    const evil = { get altKey() { return true; }, ctrlKey: true };
+    assert.deepEqual(reconcileModifiers([], evil).add, [ACTION.STRAFE_MOD]);
+    assert.deepEqual(reconcileModifiers(new Set([ACTION.FIRE]), Object.create({ ctrlKey: true })).remove, []);
+    assert.doesNotThrow(() => reconcileModifiers(['__proto__', 42, null, ACTION.RUN], { __proto__: null }));
+  });
+
+  test('Alt/Ctrl bloqués : un événement sans modificateur les retire', () => {
+    const held = new Set([ACTION.STRAFE_MOD, ACTION.FIRE, ACTION.FORWARD]);
+    const { remove } = reconcileModifiers(held, { altKey: false, ctrlKey: false });
+    assert.deepEqual([...remove].sort(), [ACTION.FIRE, ACTION.STRAFE_MOD].sort());
+  });
+
+  test('touches de jeu : table gelée sans lettres ni Espace ; codes non chaînes ignorés', () => {
+    for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'MetaLeft', 'F5', 'KeyR', 'KeyW ']) {
+      assert.equal(actionForCode(c), null, c);
+    }
+    for (const c of HOSTILE_VALUES.filter((x) => typeof x !== 'string')) assert.equal(actionForCode(c), null);
+    for (const c of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) assert.equal(actionForCode(c), null);
+    assert.ok(Object.isFrozen(KEY_BINDINGS));
+  });
+
+  test('computeIntent : STRAFE_MOD avec actions hostiles reste borné', () => {
+    const i = computeIntent([ACTION.STRAFE_MOD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT, null, 7, {}, '__proto__']);
+    assert.deepEqual({ m: i.move, s: i.strafe, t: i.turn }, { m: 0, s: 0, t: 0 });
+    assert.equal(computeIntent([ACTION.STRAFE_MOD]).turn, 0);
+    assert.equal(computeIntent([ACTION.STRAFE_MOD, ACTION.TURN_LEFT]).strafe, -1);
   });
 });

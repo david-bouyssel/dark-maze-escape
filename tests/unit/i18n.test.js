@@ -4,10 +4,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
-import { keyParams } from '../../src/i18n/keys.js';
 
-// Texte fr avec les placeholders de touches remplacés (forme ZQSD).
-const frKeys = (key) => fr[key].replace(/\{(\w+)\}/g, (m, n) => keyParams('fr')[n] ?? m);
+// fps.help n'a plus de paramètre de touches (schéma Doom, flèches seules).
+const frKeys = (key) => fr[key];
 
 // app.title / app.subtitle : texte laissé au développeur (plan dark-renommage.md) ;
 // seules la présence et la non-vacuité sont vérifiées, pas le libellé exact.
@@ -94,7 +93,7 @@ test('index.html : aucun texte alphabétique visible en dur', () => {
 const EXPECTED_FPS = {
   'fps.enter': 'Jouer',
   'fps.exit': 'Retour au choix de labyrinthe',
-  'fps.help': 'Avancer / reculer : Z S ou ↑ ↓ — Tourner : ← → ou A E (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Q D — Courir : Maj — Toujours courir : Verr Maj (Maj : marcher) — Carte : Tab — Pause : P — Son : X — Quitter : Échap',
+  'fps.help': 'Avancer / reculer : ↑ ↓ — Tourner : ← → (ou souris après un clic dans la vue, Échap la libère) — Pas de côté : Alt + ← → — Courir : Maj — Toujours courir : Verr Maj (Maj : marcher) — Carte : Tab — Pause : P — Son : X — Quitter : Échap',
   'canvas.labelFps': 'Vue à la première personne dans le labyrinthe',
   'canvas.labelFpsMap': 'Carte des zones explorées du labyrinthe',
 };
@@ -340,7 +339,7 @@ test('difficulté : <option> de #maze-difficulty = DIFFICULTY_IDS dans l\'ordre,
 
 // Rotation à la souris (plan docs/design/souris-pointer-lock.md §5, §6.6)
 test('souris : fps.help mentionne la souris après un clic, fps.helpTouch sans souris', () => {
-  assert.match(frKeys('fps.help'), /Tourner : ← → ou A E \(ou souris après un clic dans la vue, Échap la libère\) — /);
+  assert.match(frKeys('fps.help'), /Tourner : ← → \(ou souris après un clic dans la vue, Échap la libère\) — /);
   assert.ok(fr['fps.help'].includes('souris'));
   assert.ok(!fr['fps.helpTouch'].includes('souris'));
 });

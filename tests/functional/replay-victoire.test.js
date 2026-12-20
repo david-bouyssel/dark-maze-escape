@@ -49,9 +49,9 @@ function findWinningRun() {
       const delta = Math.atan2(ty - player.y, tx - player.x) - player.angle;
       const error = Math.atan2(Math.sin(delta), Math.cos(delta));
       const keys = [];
-      if (error > 0.05) keys.push('KeyE');
+      if (error > 0.05) keys.push('ArrowRight');
       if (error < -0.05) keys.push('ArrowLeft');
-      if (Math.abs(error) < 0.3) keys.push('KeyW', 'ShiftLeft');
+      if (Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
       frames.push(keys);
       round = stepRound(round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0).round;
       const before = recording.count;

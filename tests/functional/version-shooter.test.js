@@ -41,9 +41,9 @@ function findWinningRun() {
       const delta = Math.atan2(ty - player.y, tx - player.x) - player.angle;
       const error = Math.atan2(Math.sin(delta), Math.cos(delta));
       const keys = [];
-      if (error > 0.05) keys.push('KeyE');
+      if (error > 0.05) keys.push('ArrowRight');
       if (error < -0.05) keys.push('ArrowLeft');
-      if (Math.abs(error) < 0.3) keys.push('KeyW', 'ShiftLeft');
+      if (Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
       frames.push(keys);
       round = stepShooterRound(round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0, false).round;
       dt = FRAME_MS / 1000;
@@ -324,12 +324,14 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.match(link, /[?&]m=1(?:&|$)/);
   });
 
-  test('Fuite en FPS : Espace sans preventDefault (keydown et keyup), on reste en FPS, pas de compteur', async () => {
+  test('Fuite en FPS : Ctrl sans preventDefault, Espace neutralisée, on reste en FPS, pas de compteur', async () => {
     const app = await loadMain('?seed=42&w=8&h=8');
     app.click('fps-enter-button');
     assert.ok(app.inFps());
-    assert.equal(app.key('Space').defaultPrevented, false);
-    assert.equal(app.key('Space', 'keyup').defaultPrevented, false);
+    assert.equal(app.key('ControlLeft').defaultPrevented, false);
+    assert.equal(app.key('ControlLeft', 'keyup').defaultPrevented, false);
+    assert.equal(app.key('Space').defaultPrevented, true);
+    assert.equal(app.key('Space', 'keyup').defaultPrevented, true);
     app.step();
     assert.ok(app.inFps());
     assert.equal(app.el('kill-counter').hidden, true);
@@ -338,7 +340,7 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.doesNotMatch(app.captions(), /\[tir\]/);
   });
 
-  test('Chasse en FPS : Espace avec preventDefault (keydown et keyup), tir sous-titré, compteur à 0', async () => {
+  test('Chasse en FPS : Ctrl avec preventDefault (keydown), tir sous-titré, compteur à 0', async () => {
     const app = await loadMain('?seed=42&w=8&h=8&v=shooter&m=3');
     app.click('fps-enter-button');
     assert.ok(app.inFps());
@@ -348,10 +350,10 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.equal(app.el('touch-fire-button').hidden, false);
     assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooter']);
     app.step();
-    assert.equal(app.key('Space').defaultPrevented, true);
+    assert.equal(app.key('ControlLeft').defaultPrevented, true);
     app.step();
-    assert.equal(app.key('Space', 'keyup').defaultPrevented, true);
-    assert.ok(app.inFps(), 'Espace ne quitte pas la FPS');
+    assert.equal(app.key('ControlLeft', 'keyup').defaultPrevented, false);
+    assert.ok(app.inFps(), 'Ctrl ne quitte pas la FPS');
     assert.match(app.captions(), /\[tir\]/);
   });
 
@@ -392,8 +394,8 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
       app.step();
     }
     for (const code of held) app.key(code, 'keyup');
-    app.key('KeyW');
-    app.key('KeyW', 'keyup');
+    app.key('ArrowUp');
+    app.key('ArrowUp', 'keyup');
     for (let i = 0; i < 400 && app.el('end-screen').hidden; i++) app.step();
     assert.equal(app.el('end-screen').hidden, false, 'écran de fin');
     assert.equal(app.el('end-title').textContent, fr['end.wonTitle']);

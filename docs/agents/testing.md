@@ -29,9 +29,9 @@ DOM se vérifient manuellement (voir plus bas).
   FPS). Raccourcis : `?seed=42&w=8&h=8` ouvre directement l'écran de choix en Fuite,
   `?seed=42&w=8&h=8&v=shooter&m=3` en Chasse avec 3 monstres. Écran de fin :
   `#end-screen` (HTML, à juger sur le `screenshot`).
-- Entrées (`KeyboardEvent.code`) : `KeyW`/`ArrowUp` avancer, `KeyS`/`ArrowDown` reculer,
-  `KeyQ`/`ArrowLeft` et `KeyE`/`ArrowRight` tourner, `KeyA`/`KeyD` pas de côté,
-  `ShiftLeft` courir, `Space` tirer (Chasse seulement ; maintenue, tir continu),
+- Entrées (`KeyboardEvent.code`) : `ArrowUp` avancer, `ArrowDown` reculer,
+  `ArrowLeft`/`ArrowRight` tourner, `AltLeft` + flèche pas de côté,
+  `ShiftLeft` courir, `ControlLeft` tirer (Chasse seulement ; maintenue, tir continu),
   `Tab` carte plein écran, `KeyP` pause / reprise (`#pause-screen`,
   HTML), `Escape` retour à la vue de dessus. Si le navigateur piloté perd le focus, la
   manche se met en pause (`blur`) : vérifier que `#pause-screen` est masqué avant de
@@ -70,7 +70,7 @@ DOM se vérifient manuellement (voir plus bas).
   directement `{ width, height, tiles: Uint8Array }` (`TILE.FLOOR = 0`, `TILE.WALL = 1`).
 - Boucle de jeu : `createGameLoop` se teste avec un faux `requestFrame` qui empile les
   callbacks et que le test avance à la main (horodatages fixés) ; aucun `setTimeout`.
-- Clavier : utiliser des codes physiques (`KeyW`, `ArrowLeft`…) via `actionForCode`.
+- Clavier : utiliser des codes physiques (`ArrowUp`, `ArrowLeft`…) via `actionForCode`.
 - Aléa dans les tests de propriété : `createRng` du projet, jamais `Math.random`.
 - Rôles : seuls les agents `testeur` et `testeur-securite` écrivent dans `tests/`.
 
@@ -162,9 +162,8 @@ entière, boutons empilés, pas de défilement horizontal ; « Générer » sans
 ressaisie telle quelle + « Générer » -> autre graine ; taille 65 -> message d'erreur, ancien labyrinthe conservé ;
 redimensionnement -> même labyrinthe redessiné ; console sans erreur.
 
-Vue FPS : « Jouer » -> vue FPS, formulaire masqué, aide visible ; Z/↑ avance,
-S/↓ recule, ←/→ et A/E tournent, Q/D pas de côté, Maj accélère (en QWERTY : W S / A D /
-Q E) ; murs infranchissables, glissement le long des murs ; les flèches ne font pas
+Vue FPS : « Jouer » -> vue FPS, formulaire masqué, aide visible ; ↑ avance,
+↓ recule, ←/→ tournent, Alt + ←/→ pas de côté, Maj accélère ; murs infranchissables, glissement le long des murs ; les flèches ne font pas
 défiler la page ; Ctrl+R / Ctrl+L fonctionnent ; Échap et le bouton « Retour au choix
 de labyrinthe » reviennent à la vue de dessus (même labyrinthe) ; réentrée à la même
 position ; « Nouveau labyrinthe » puis « Jouer » -> départ réinitialisé ;

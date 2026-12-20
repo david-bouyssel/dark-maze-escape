@@ -27,7 +27,8 @@
   modifier l'ancien.
 - **Clavier** : lire `KeyboardEvent.code` (position physique), jamais `event.key`.
   Sur `keydown` : `preventDefault()` uniquement sur une touche liée et jamais avec
-  Ctrl/Meta/Alt (ne pas casser les raccourcis navigateur ni Tab). Sur `keyup` : toujours
+  Meta, et avec Ctrl/Alt seulement pour flèches, Maj, Alt et Ctrl (ne pas casser les
+  raccourcis navigateur ni Tab). Exceptions documentées : Alt+←/→ (navigation), keyup Alt, Espace. Sur `keyup` : toujours
   retirer l'action de l'ensemble, quels que soient les modificateurs, sans
   `preventDefault()` (pas de touche « collée »).
 - **Attribut `hidden`** : la règle CSS `[hidden] { display: none !important; }` garantit

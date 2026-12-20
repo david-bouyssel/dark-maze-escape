@@ -215,9 +215,11 @@ describe('sécurité du câblage de la Chasse dans main.js (DOM factice)', () =>
     elements.get('maze-monsters').dispatch('change', {});
   });
 
-  test('Chasse, vue de dessus : Espace, mousedown/mouseup jamais bloqués, sans exception', () => {
+  test('Chasse, vue de dessus : Ctrl, Espace, mousedown/mouseup jamais bloqués, sans exception', () => {
     assert.equal(key('keydown', 'Space').defaultPrevented, false);
     assert.equal(key('keyup', 'Space').defaultPrevented, false);
+    assert.equal(key('keydown', 'ControlLeft').defaultPrevented, false);
+    assert.equal(key('keyup', 'ControlLeft').defaultPrevented, false);
     for (const fields of HOSTILE_MOUSE) {
       assert.doesNotThrow(() => mouseButton('mousedown', fields));
       assert.doesNotThrow(() => mouseButton('mouseup', fields));
@@ -232,17 +234,17 @@ describe('sécurité du câblage de la Chasse dans main.js (DOM factice)', () =>
       assert.equal(loopFrameCount(), 1);
     });
 
-    test('Espace : preventDefault sur keydown, jamais avec Ctrl/Meta/Alt', () => {
+    test('Ctrl : preventDefault sur keydown (tir), Meta ignorée ; Espace neutralisée', () => {
+      assert.equal(key('keydown', 'ControlLeft', { ctrlKey: true }).defaultPrevented, true);
+      key('keyup', 'ControlLeft');
+      assert.equal(key('keydown', 'ControlLeft', { metaKey: true }).defaultPrevented, false);
       assert.equal(key('keydown', 'Space').defaultPrevented, true);
       key('keyup', 'Space');
-      for (const mod of MODIFIERS) {
-        assert.equal(key('keydown', 'Space', mod).defaultPrevented, false, JSON.stringify(mod));
-      }
     });
 
-    test('keyup : seul Espace est bloqué (exception documentée), aucune autre touche', () => {
+    test('keyup : seuls Espace et Alt sont bloqués (exceptions documentées), aucune autre touche', () => {
       assert.equal(key('keyup', 'Space').defaultPrevented, true);
-      for (const code of ['KeyW', 'Enter', 'Tab', 'Escape', 'F5', 'KeyM', '__proto__', undefined, 42]) {
+      for (const code of ['ArrowUp', 'ControlLeft', 'Enter', 'Tab', 'Escape', 'F5', 'KeyM', '__proto__', undefined, 42]) {
         assert.equal(key('keyup', code).defaultPrevented, false, String(code));
       }
     });
@@ -282,15 +284,15 @@ describe('sécurité du câblage de la Chasse dans main.js (DOM factice)', () =>
       }
     });
 
-    test('rafale de tirs (Espace tenu, horodatages hostiles) : aucune exception, une seule image', () => {
-      key('keydown', 'Space');
-      for (let i = 0; i < 20; i++) key('keydown', 'Space', { repeat: true });
+    test('rafale de tirs (Ctrl tenu, horodatages hostiles) : aucune exception, une seule image', () => {
+      key('keydown', 'ControlLeft', { ctrlKey: true });
+      for (let i = 0; i < 20; i++) key('keydown', 'ControlLeft', { ctrlKey: true, repeat: true });
       for (const t of [2100, NaN, -1e9, 1e12, Infinity, undefined, 2200, 2300]) {
         assert.doesNotThrow(() => runFrame(t), String(t));
         assert.equal(loopFrameCount() <= 1, true);
         if (!endScreen().hidden) break;
       }
-      key('keyup', 'Space');
+      key('keyup', 'ControlLeft');
     });
 
     test('pause (P) : Espace et son relâchement gardent leur comportement par défaut', () => {

@@ -570,7 +570,7 @@ describe('main.js : câblage du monstre (DOM factice)', () => {
     assert.deepEqual(endTitleWrites, [t('end.lostTitle')], 'écran de fin écrit une seule fois');
     // Clics et touches après la fin : pas de nouvelle défaite ni de reprise de boucle.
     enter();
-    fakeWindow.dispatch('keydown', { code: 'KeyW', key: 'w', preventDefault() {} });
+    fakeWindow.dispatch('keydown', { code: 'ArrowUp', key: 'w', preventDefault() {} });
     assert.equal(frames.size, 0);
     assert.equal(endTitleWrites.length, 1);
   });

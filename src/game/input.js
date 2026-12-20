@@ -1,6 +1,5 @@
 // Keyboard bindings and movement intent (pure, no DOM).
-// Bindings use KeyboardEvent.code (physical key position): KeyW is Z on AZERTY
-// and W on QWERTY, so both layouts work with the same table.
+// Bindings use KeyboardEvent.code (physical key position), same on every layout.
 
 /** Actions de jeu (valeurs stockées par l'appelant dans son ensemble d'actions). */
 export const ACTION = Object.freeze({
@@ -17,27 +16,25 @@ export const ACTION = Object.freeze({
   TOGGLE_SOUND: 'toggleSound',
   TOGGLE_RUN: 'toggleRun',
   FIRE: 'fire', // Hunt only: main.js ignores it in the Escape variant
+  STRAFE_MOD: 'strafeMod', // Alt: turn keys become side steps while held
 });
 
-/** Table gelée KeyboardEvent.code -> action. */
+/** Table gelée KeyboardEvent.code -> action (schéma Doom, flèches seules). */
 export const KEY_BINDINGS = Object.freeze({
   ArrowUp: ACTION.FORWARD,
-  KeyW: ACTION.FORWARD, // Z on AZERTY
   ArrowDown: ACTION.BACKWARD,
-  KeyS: ACTION.BACKWARD,
   ArrowLeft: ACTION.TURN_LEFT,
-  KeyQ: ACTION.TURN_LEFT, // A on AZERTY
   ArrowRight: ACTION.TURN_RIGHT,
-  KeyE: ACTION.TURN_RIGHT,
-  KeyA: ACTION.STRAFE_LEFT, // Q on AZERTY
-  KeyD: ACTION.STRAFE_RIGHT,
+  AltLeft: ACTION.STRAFE_MOD,
+  AltRight: ACTION.STRAFE_MOD,
+  ControlLeft: ACTION.FIRE,
+  ControlRight: ACTION.FIRE,
   ShiftLeft: ACTION.RUN,
   ShiftRight: ACTION.RUN,
   Escape: ACTION.EXIT,
-  Tab: ACTION.TOGGLE_MAP, // same physical key on AZERTY and QWERTY
+  Tab: ACTION.TOGGLE_MAP,
   KeyP: ACTION.PAUSE, // P on AZERTY and QWERTY
   KeyX: ACTION.TOGGLE_SOUND, // X on AZERTY and QWERTY
-  Space: ACTION.FIRE, // same physical key on AZERTY and QWERTY
 });
 
 /**
@@ -63,7 +60,9 @@ export function actionForCode(code) {
 /**
  * Intention de mouvement à partir de l'ensemble des actions enfoncées.
  * Deux actions opposées enfoncées ensemble s'annulent (0). EXIT, TOGGLE_MAP, PAUSE,
- * TOGGLE_SOUND, TOGGLE_RUN, FIRE et les valeurs inconnues sont ignorés.
+ * TOGGLE_SOUND, TOGGLE_RUN, FIRE et les valeurs inconnues sont ignorés. Avec STRAFE_MOD
+ * (Alt), TURN_LEFT / TURN_RIGHT comptent comme STRAFE_LEFT / STRAFE_RIGHT et ne tournent
+ * plus ; STRAFE_MOD seul ne bouge rien.
  * Avec « toujours courir » (options.alwaysRun), la course est inversée : la marche
  * demande Maj (RUN).
  * @param {Iterable<string>} pressedActions par exemple un Set ou un tableau
@@ -87,6 +86,7 @@ export function computeIntent(pressedActions, options = {}) {
   let strafeLeft = false;
   let strafeRight = false;
   let runHeld = false;
+  let strafeMod = false;
   for (const action of pressedActions) {
     switch (action) {
       case ACTION.FORWARD: forward = true; break;
@@ -96,8 +96,15 @@ export function computeIntent(pressedActions, options = {}) {
       case ACTION.STRAFE_LEFT: strafeLeft = true; break;
       case ACTION.STRAFE_RIGHT: strafeRight = true; break;
       case ACTION.RUN: runHeld = true; break;
+      case ACTION.STRAFE_MOD: strafeMod = true; break;
       default: break;
     }
+  }
+  if (strafeMod) {
+    strafeLeft = strafeLeft || turnLeft;
+    strafeRight = strafeRight || turnRight;
+    turnLeft = false;
+    turnRight = false;
   }
   return Object.freeze({
     move: axis(forward, backward),
@@ -105,6 +112,32 @@ export function computeIntent(pressedActions, options = {}) {
     turn: axis(turnRight, turnLeft),
     run: runHeld !== alwaysRun,
   });
+}
+
+/**
+ * Actions de modificateur à corriger d'après l'état réel des touches lu sur un événement.
+ * Jamais d'ajout de FIRE : le tir ne part que d'un vrai appui sur Ctrl.
+ * @param {Iterable<string>} pressedActions
+ * @param {{ altKey?: unknown, ctrlKey?: unknown }} modifiers
+ * @returns {{ add: readonly string[], remove: readonly string[] }} objet et tableaux gelés
+ * @throws {TypeError} pressedActions non itérable, ou modifiers non objet
+ */
+export function reconcileModifiers(pressedActions, modifiers) {
+  if (pressedActions === null || pressedActions === undefined
+    || typeof pressedActions[Symbol.iterator] !== 'function') {
+    throw new TypeError('pressedActions must be iterable');
+  }
+  if (modifiers === null || typeof modifiers !== 'object') {
+    throw new TypeError('modifiers must be an object');
+  }
+  const held = new Set(pressedActions);
+  const add = [];
+  const remove = [];
+  const alt = modifiers.altKey === true;
+  if (alt && !held.has(ACTION.STRAFE_MOD)) add.push(ACTION.STRAFE_MOD);
+  if (!alt && held.has(ACTION.STRAFE_MOD)) remove.push(ACTION.STRAFE_MOD);
+  if (modifiers.ctrlKey !== true && held.has(ACTION.FIRE)) remove.push(ACTION.FIRE);
+  return Object.freeze({ add: Object.freeze(add), remove: Object.freeze(remove) });
 }
 
 /**

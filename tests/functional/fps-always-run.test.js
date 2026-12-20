@@ -206,8 +206,8 @@ describe('toujours courir (T2) : câblage de main.js (DOM factice)', () => {
     assert.equal(key('keydown', 'KeyR').defaultPrevented, false, 'R sans effet en FPS');
     tapRun();
     assert.equal(runPressed(), 'true');
-    key('keydown', 'KeyW', { key: 'W', ...caps(false) });
-    key('keyup', 'KeyW', caps(false));
+    key('keydown', 'ArrowUp', { key: 'W', ...caps(false) });
+    key('keyup', 'ArrowUp', caps(false));
     assert.equal(runPressed(), 'true', 'bascule tactile conservée');
     tapRun();
     assert.equal(runPressed(), 'false');

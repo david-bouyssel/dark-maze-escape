@@ -350,7 +350,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    errance à chaque « Rejouer » ; échec -> `errors.round`), exploration remise à zéro,
    actions vidées, écran de fin masqué.
 8. En FPS, sur `window` (hors FPS : ignorés) ; `actionForCode(event.code)` (position
-   physique : AZERTY et QWERTY). `keydown` : ignoré avec Ctrl/Meta/Alt ; touche non
+   physique, schéma Doom : flèches seules ; Alt = `STRAFE_MOD` qui change ← → en pas de côté, Ctrl = `FIRE`). `keydown` : ignoré avec Meta ; avec Ctrl/Alt, seules flèches, Maj, Alt et Ctrl passent (`reconcileModifiers` resynchronise Alt/Ctrl d'après l'événement) ; Alt+←/→ empêché en vue FPS ; touche non
    liée -> rien ; touche liée -> `preventDefault()`, puis `EXIT` (Échap) -> sortie,
    `PAUSE` (`KeyP`, sans répétition) -> `pauseRound('manual')`, sinon ajout de l'action
    dans un `Set` (valeurs d'`ACTION`). En pause : seules les touches de
@@ -504,7 +504,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     liste blanche `isMonsterCount`, 1 par défaut) au lieu de `createRound`, et un
     enregistrement de replay à `monsterSlots = N`. Chaque image, `updateShooterFrame(dt)`
     appelle `stepShooterRound(round, intent, dt, turn, fire)` avec `fire = fireQueued ||
-    tir maintenu` (Espace dans `pressedActions`, clic gauche souris capturée `fireHeld`,
+    tir maintenu` (Ctrl dans `pressedActions`, clic gauche souris capturée `fireHeld`,
     bouton tactile « Tirer » maintenu) ; `fireQueued` (appui bref : keydown sans répétition,
     `mousedown`, `pointerdown`) est consommé par l'image. Effets : échantillon de replay
     (`slots.map(s => s.monster)`, `null` = emplacement vide), `recordReplayExplosion` par
@@ -515,11 +515,12 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     (`explosionFrameSprite`), danger `shooterRoundDanger`. Fin : pas de score ni d'écriture
     du tableau des scores (`lastScore = null`), ligne `#end-stat-kills`, message
     `end.lostMessageShooter`. Replay : `monsters` (liste) et `explosions` passés à `drawMaze`.
-    Espace : en Fuite, `FIRE` est filtré (`boundKeyDownAction` renvoie null : touche non
-    liée). En Chasse, partie en cours et hors pause, `preventDefault()` sur `keydown` **et**
-    `keyup` d'Espace (`isFireKeyUpBlocked`, exception documentée à « keyup sans
-    preventDefault » : sinon Espace active `#fps-exit-button`) ; partie finie, l'auto-répétition
-    d'Espace est absorbée (une touche maintenue n'active pas le bouton de l'écran de fin).
+    Ctrl : en Fuite, `FIRE` est filtré (`boundKeyDownAction` renvoie null : touche non
+    liée). Espace n'est plus liée mais, partie en cours et hors pause (les deux versions),
+    `preventDefault()` sur `keydown` **et** `keyup` d'Espace (`isSpaceBlocked`, exception
+    documentée à « keyup sans preventDefault » : sinon Espace active `#fps-exit-button`) ;
+    de même le `keyup` d'Alt (sinon le focus part dans la barre de menus). Partie finie,
+    l'auto-répétition d'Espace est absorbée (n'active pas le bouton de l'écran de fin).
     Contrats de graine : Fuite inchangée (`createMonster` sans `avoid`, foulée de replay 5,
     lien sans `v` ni `m`) ; Chasse : monstre `i` = `createMonster(grid, monsterSeedFor(seed,
     i), { exit, avoid: tuiles des monstres 0..i-1 })` (monstre 0 = celui de la Fuite),

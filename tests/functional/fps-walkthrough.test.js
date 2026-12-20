@@ -111,7 +111,7 @@ for (const seed of [42, 7, 2024]) {
         if (Math.abs(diff) > 0.05) {
           pressed.add(actionForCode(diff > 0 ? 'ArrowRight' : 'ArrowLeft'));
         } else {
-          pressed.add(actionForCode('KeyW'));
+          pressed.add(actionForCode('ArrowUp'));
         }
       }
 
@@ -153,7 +153,7 @@ for (const seed of [42, 7, 2024]) {
       // Le nord de la cellule (0, 0) est la bordure : toujours un mur.
       const start = createPlayer(grid);
       let player = Object.freeze({ x: start.x, y: start.y, angle: 1.5 * Math.PI });
-      const pressed = new Set(['KeyW', 'ShiftLeft'].map(actionForCode));
+      const pressed = new Set(['ArrowUp', 'ShiftLeft'].map(actionForCode));
       const frames = fakeFrames();
       let frameCount = 0;
       const loop = createGameLoop({

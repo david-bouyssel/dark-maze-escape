@@ -38,15 +38,16 @@ limité au chemin de l'application : c'est le seul stockage du jeu.
 - Stack : HTML + JavaScript ES modules vanilla, sans bundler ni dépendance npm.
 - Node >= 20 sert uniquement aux tests et au serveur local.
 
-Commandes en vue FPS (touches physiques : AZERTY et QWERTY) :
+Commandes en vue FPS (schéma Doom, flèches seules, mêmes touches sur tous les claviers) :
 
 | Action | Touches |
 |---|---|
-| Avancer / reculer | ↑ ↓ ou Z S |
-| Tourner | ← → ou A E |
+| Avancer / reculer | ↑ ↓ |
+| Tourner | ← → |
 | Tourner à la souris | Clic dans la vue, puis bouger la souris (sensibilité fixe) |
 | Libérer la souris | Échap (la partie se met alors en pause) |
-| Pas de côté | Q D |
+| Pas de côté | Alt + ← → |
+| Tirer (version Chasse) | Ctrl (maintenu : tir continu) |
 | Courir | Maj (gauche ou droite) |
 | Toujours courir | Verr Maj (Maj fait alors marcher) |
 | Carte plein écran (zones explorées) | Tab |

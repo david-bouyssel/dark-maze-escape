@@ -139,6 +139,19 @@ function press(type, code, modifiers) {
   return event;
 }
 
+// « Alt+ArrowLeft » : Alt tenu puis flèche (pas de côté).
+function pressKey(type, key) {
+  if (!key.startsWith('Alt+')) return press(type, key);
+  const code = key.slice(4);
+  if (type === 'keydown') {
+    press('keydown', 'AltLeft', { altKey: true });
+    return press('keydown', code, { altKey: true });
+  }
+  press('keyup', code, { altKey: true });
+  return press('keyup', 'AltLeft');
+}
+const actionsOf = (key) => (key.startsWith('Alt+') ? ['AltLeft', key.slice(4)] : [key]).map(actionForCode);
+
 // L'annonce de manche (requestAnimationFrame, zone sr-only) partage la file : on ne
 // compte et ne joue que les images de la boucle de jeu.
 function isAnnounceFrame(cb) {
@@ -157,13 +170,15 @@ function runFrame(t) {
 }
 
 const BOUND = [
-  'ArrowUp', 'KeyW', 'ArrowDown', 'KeyS', 'ArrowLeft', 'KeyQ', 'ArrowRight', 'KeyE',
-  'KeyA', 'KeyD', 'ShiftLeft', 'ShiftRight',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'AltLeft', 'AltRight',
+  'ShiftLeft', 'ShiftRight',
 ];
+// Anciennes touches (schéma ZQSD/WASD, Espace) : plus liées. Espace est bloquée à part.
+const OLD_KEYS = ['KeyW', 'KeyS', 'KeyQ', 'KeyE', 'KeyA', 'KeyD'];
 const UNBOUND = [
-  'KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Space', 'Enter',
-  'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'AltLeft',
-  'MetaLeft', 'KeyZ', 'KeyR', 'CapsLock',
+  'KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Enter',
+  'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'ControlRight',
+  'MetaLeft', ...OLD_KEYS, 'KeyZ', 'KeyR', 'CapsLock',
 ];
 const MODIFIERS = [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true, shiftKey: true }];
 
@@ -210,7 +225,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
       press('keydown', 'CapsLock', { getModifierState: () => value });
       assert.equal(runPressed(), null, `ignoré : ${String(value)}`);
     }
-    assert.doesNotThrow(() => press('keydown', 'KeyW')); // sans getModifierState
+    assert.doesNotThrow(() => press('keydown', 'ArrowUp')); // sans getModifierState
     assert.equal(press('keydown', 'CapsLock', withCaps(true)).defaultPrevented, false);
     assert.equal(runPressed(), 'true');
     assert.equal(press('keyup', 'CapsLock', withCaps(false)).defaultPrevented, false);
@@ -234,7 +249,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   });
 
   test('vue de dessus : aucune touche (même liée) n\'est bloquée', () => {
-    for (const code of [...BOUND, 'Escape', ...UNBOUND]) {
+    for (const code of [...BOUND.filter((c) => !c.startsWith('Alt')), 'Escape', ...UNBOUND]) {
       assert.equal(press('keydown', code).defaultPrevented, false, `keydown ${code}`);
       assert.equal(press('keyup', code).defaultPrevented, false, `keyup ${code}`);
     }
@@ -260,17 +275,42 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
       assert.equal(press('keydown', code).defaultPrevented, true, `keydown ${code}`);
       press('keyup', code);
     }
-    assert.equal(press('keydown', 'KeyW', { shiftKey: true }).defaultPrevented, true, 'Maj = courir, reste lié');
-    press('keyup', 'KeyW');
+    assert.equal(press('keydown', 'ArrowUp', { shiftKey: true }).defaultPrevented, true, 'Maj = courir, reste lié');
+    press('keyup', 'ArrowUp');
   });
 
-  test('FPS : jamais de preventDefault avec Ctrl/Meta/Alt (raccourcis navigateur préservés)', () => {
-    for (const code of [...BOUND, 'Escape', 'KeyR', 'CapsLock', 'KeyL', 'KeyT', 'KeyW']) {
+  test('FPS : Ctrl/Alt + touches de jeu (flèches, Maj) liées ; Meta ignorée', () => {
+    for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft']) {
+      for (const mod of [{ ctrlKey: true }, { altKey: true }]) {
+        assert.equal(press('keydown', code, mod).defaultPrevented, true, `${code} ${JSON.stringify(mod)}`);
+        press('keyup', code);
+      }
+      assert.equal(press('keydown', code, { metaKey: true }).defaultPrevented, false, `${code} Meta`);
+    }
+    press('keyup', 'AltLeft');
+  });
+
+  test('FPS : Ctrl/Meta/Alt + touches non compatibles : raccourcis navigateur préservés', () => {
+    for (const code of ['Escape', 'Tab', 'KeyP', 'KeyX', 'KeyR', 'CapsLock', 'KeyL', 'KeyT', ...OLD_KEYS]) {
       for (const mod of MODIFIERS) {
         assert.equal(press('keydown', code, mod).defaultPrevented, false, `keydown ${code} ${JSON.stringify(mod)}`);
       }
     }
     assert.equal(form().hidden, true, 'Ctrl/Alt+Échap ne quitte pas la vue FPS');
+  });
+
+  test('FPS : Espace (plus liée) : keydown et keyup empêchés pendant la partie', () => {
+    assert.equal(press('keydown', 'Space').defaultPrevented, true);
+    assert.equal(press('keyup', 'Space').defaultPrevented, true);
+  });
+
+  test('FPS : Alt + flèche gauche/droite empêché, relâchement d\'Alt empêché', () => {
+    for (const code of ['ArrowLeft', 'ArrowRight']) {
+      assert.equal(press('keydown', code, { altKey: true }).defaultPrevented, true, code);
+      press('keyup', code);
+    }
+    assert.equal(press('keyup', 'AltLeft').defaultPrevented, true);
+    assert.equal(press('keyup', 'AltRight').defaultPrevented, true);
   });
 
   test('FPS : Tab bascule la carte avec preventDefault, une seule fois par appui (répétition filtrée)', () => {
@@ -313,7 +353,8 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   });
 
   test('FPS : keyup jamais bloqué, quels que soient la touche et les modificateurs', () => {
-    for (const code of [...BOUND, 'Escape', ...UNBOUND]) {
+    // Exception documentée : le relâchement d'Alt est empêché (sinon menu du navigateur).
+    for (const code of [...BOUND.filter((c) => !c.startsWith('Alt')), 'Escape', ...UNBOUND]) {
       assert.equal(press('keyup', code).defaultPrevented, false, `keyup ${code}`);
       assert.equal(press('keyup', code, { ctrlKey: true }).defaultPrevented, false, `keyup Ctrl+${code}`);
     }
@@ -331,7 +372,7 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   });
 
   test('FPS : images avec horodatages hostiles et touches maintenues, sans exception ni emballement', () => {
-    press('keydown', 'KeyW');
+    press('keydown', 'ArrowUp');
     press('keydown', 'ShiftLeft');
     press('keydown', 'ArrowLeft');
     for (const t of [0, 16, NaN, -1e9, 1e12, Infinity, 48, undefined, 64, 80]) {
@@ -397,10 +438,10 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
   /** Touche pour aller dans la direction (dx, dy) selon l'orientation de départ. */
   function keyFor(angle, dx, dy) {
     const east = angle === 0;
-    if (dx > 0) return east ? 'KeyW' : 'KeyA';
-    if (dx < 0) return east ? 'KeyS' : 'KeyD';
-    if (dy > 0) return east ? 'KeyD' : 'KeyW';
-    return east ? 'KeyA' : 'KeyS';
+    if (dx > 0) return east ? 'ArrowUp' : 'Alt+ArrowLeft';
+    if (dx < 0) return east ? 'ArrowDown' : 'Alt+ArrowRight';
+    if (dy > 0) return east ? 'Alt+ArrowRight' : 'ArrowUp';
+    return east ? 'Alt+ArrowLeft' : 'ArrowDown';
   }
 
   /** Mène le joueur à la sortie ; renvoie l'horodatage suivant. */
@@ -422,18 +463,18 @@ describe('sécurité du câblage clavier de main.js (DOM factice)', () => {
       if (Math.abs(ex) > 0.1) key = keyFor(local.angle, Math.sign(ex), 0);
       else if (Math.abs(ey) > 0.1) key = keyFor(local.angle, 0, Math.sign(ey));
       if (key !== held) {
-        if (held) press('keyup', held);
-        if (key) assert.equal(press('keydown', key).defaultPrevented, true, 'touche liée en cours de partie');
+        if (held) pressKey('keyup', held);
+        if (key) assert.equal(pressKey('keydown', key).defaultPrevented, true, 'touche liée en cours de partie');
         held = key;
       }
       runFrame(t);
       const dt = first ? 0 : FRAME_MS / 1000;
       first = false;
-      const actions = new Set(held ? [actionForCode(held)] : []);
+      const actions = new Set(held ? actionsOf(held) : []);
       local = stepPlayer(local, computeIntent(actions), dt, grid);
       t += FRAME_MS;
     }
-    if (held) press('keyup', held);
+    if (held) pressKey('keyup', held);
     assert.equal(endScreen().hidden, false, 'écran de fin affiché à la sortie');
     assert.equal(loopFrameCount(), 0, 'boucle arrêtée en fin de manche');
     return t;

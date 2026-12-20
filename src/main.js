@@ -6,6 +6,7 @@ import {
   actionForCode,
   computeIntent,
   createRunMode,
+  reconcileModifiers,
   syncCapsLock,
   toggleRunMode,
 } from './game/input.js';
@@ -1797,13 +1798,33 @@ function exitFps() {
   applyScreen(SCREEN.SETUP, { focus: true });
 }
 
+/** Actions qui restent actives avec Ctrl ou Alt enfoncé (courir, avancer, tourner, tirer). */
+const MODIFIER_COMPATIBLE_ACTIONS = new Set([
+  ACTION.FORWARD, ACTION.BACKWARD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT,
+  ACTION.RUN, ACTION.FIRE, ACTION.STRAFE_MOD,
+]);
+
+/** Applique l'état réel d'Alt/Ctrl lu sur l'événement aux actions maintenues. */
+function reconcileEventModifiers(event) {
+  const { add, remove } = reconcileModifiers(pressedActions, event);
+  for (const action of remove) {
+    pressedActions.delete(action);
+  }
+  if (currentScreen === SCREEN.PLAY && isMouseLookActive()) {
+    for (const action of add) {
+      pressedActions.add(action);
+    }
+  }
+}
+
 /**
- * Traduit un appui clavier en action FPS (ignoré hors FPS ou avec Ctrl/Meta/Alt).
+ * Traduit un appui clavier en action FPS (ignoré hors FPS ou avec Meta ; avec Ctrl/Alt,
+ * seules les actions de MODIFIER_COMPATIBLE_ACTIONS passent).
  * @param {KeyboardEvent} event
  * @returns {string | null} action liée, ou null si l'événement doit être ignoré
  */
 function boundKeyDownAction(event) {
-  if (viewMode !== VIEW_FPS || event.ctrlKey || event.metaKey || event.altKey) {
+  if (viewMode !== VIEW_FPS || event.metaKey) {
     return null;
   }
   // Shift+Tab keeps its native browser behaviour (focus backward).
@@ -1811,7 +1832,10 @@ function boundKeyDownAction(event) {
     return null;
   }
   const action = actionForCode(event.code);
-  // Escape version: Space (FIRE) is an unbound key, its default behaviour is kept.
+  if ((event.ctrlKey || event.altKey) && !MODIFIER_COMPATIBLE_ACTIONS.has(action)) {
+    return null;
+  }
+  // Escape version: Ctrl (FIRE) is an unbound key, its default behaviour is kept.
   if (action === ACTION.FIRE && !isShooterRound(round)) {
     return null;
   }
@@ -2066,6 +2090,18 @@ const PAUSED_KEY_HANDLERS = Object.freeze({
 function onKeyDown(event) {
   // Verr Maj is read before any filter (screen, view, modifiers, pause, repeat).
   syncRunModeWithEvent(event);
+  if (viewMode === VIEW_FPS) {
+    // Alt + left/right = browser back/forward: would leave the app.
+    if (event.altKey && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
+      event.preventDefault();
+    }
+    reconcileEventModifiers(event);
+  }
+  // Space is no longer bound: during the round the focused « back » button must not fire.
+  if (event.code === 'Space' && isSpaceBlocked()) {
+    event.preventDefault();
+    return;
+  }
   // Best scores and rules screens (outside the FPS view): Escape goes back to the title screen.
   if (currentScreen === SCREEN.SCORES || currentScreen === SCREEN.RULES) {
     if (actionForCode(event.code) === ACTION.EXIT && !event.repeat
@@ -2077,6 +2113,12 @@ function onKeyDown(event) {
         showScreen(SCREEN.TITLE);
       }
     }
+    return;
+  }
+  // Round over: Space still held from the round (auto-repeat) must not press the focused end
+  // screen button; a fresh press keeps its default behaviour.
+  if (event.code === 'Space' && event.repeat && viewMode === VIEW_FPS && isCurrentRoundOver()) {
+    event.preventDefault();
     return;
   }
   const action = boundKeyDownAction(event);
@@ -2110,11 +2152,6 @@ function onKeyDown(event) {
   // Round over: only Escape and the sound key are handled; other keys keep their default
   // behaviour (Tab, Enter and Space stay usable on the end screen buttons).
   if (isCurrentRoundOver() && action !== ACTION.EXIT && action !== ACTION.TOGGLE_SOUND) {
-    // Hunt: Space still held from the round (auto-repeat) must not press the focused end
-    // screen button; a fresh press keeps its default behaviour.
-    if (action === ACTION.FIRE && event.repeat) {
-      event.preventDefault();
-    }
     return;
   }
   // Paused: only the keys of PAUSED_KEY_HANDLERS are handled; others keep their default
@@ -2166,8 +2203,8 @@ function onKeyDown(event) {
 
 /**
  * Release always removes the action, whatever the modifiers (avoids stuck keys when
- * Ctrl/Meta/Alt is pressed while walking). No preventDefault on release, except Space in
- * the Hunt version while the round goes on (see isFireKeyUpBlocked).
+ * Ctrl/Meta/Alt is pressed while walking). No preventDefault on release, except Space and Alt
+ * while the round goes on (see isSpaceBlocked).
  * @param {KeyboardEvent} event
  */
 function onKeyUp(event) {
@@ -2180,19 +2217,23 @@ function onKeyUp(event) {
   if (action !== null) {
     pressedActions.delete(action);
   }
-  if (action === ACTION.FIRE && isFireKeyUpBlocked()) {
+  reconcileEventModifiers(event);
+  if (event.code === 'Space' && isSpaceBlocked()) {
+    event.preventDefault();
+  }
+  // Alt release would focus the browser menu bar.
+  if (action === ACTION.STRAFE_MOD && currentScreen === SCREEN.PLAY && isMouseLookActive()) {
     event.preventDefault();
   }
 }
 
 /**
- * Exception documentée à « keyup sans preventDefault » : en Chasse, partie en cours et hors
- * pause, le relâchement d'Espace ne doit pas activer le bouton focalisé (« Retour au choix de
- * labyrinthe »). Partie finie, pause, replay ou Fuite : comportement par défaut.
+ * Espace n'est plus liée mais le focus est sur « Retour au choix de labyrinthe » : pendant
+ * la partie (hors pause, fin, replay), keydown et keyup d'Espace sont empêchés.
  * @returns {boolean}
  */
-function isFireKeyUpBlocked() {
-  return currentScreen === SCREEN.PLAY && isShooterRound(round) && isMouseLookActive();
+function isSpaceBlocked() {
+  return currentScreen === SCREEN.PLAY && isMouseLookActive();
 }
 
 /**

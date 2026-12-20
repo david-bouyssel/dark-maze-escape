@@ -221,14 +221,28 @@ const saved = {};
 const GLOBALS = ['window', 'document', 'requestAnimationFrame', 'cancelAnimationFrame',
   'fetch', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB'];
 
-function press(type, code) {
+function press(type, code, mods = {}) {
   const event = {
     code, key: code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, repeat: false,
     defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },
+    ...mods,
   };
   fakeWindow.dispatch(type, event);
   return event;
 }
+// « Alt+ArrowLeft » : Alt tenu puis flèche (pas de côté).
+function pressKey(type, key) {
+  if (!key.startsWith('Alt+')) return press(type, key);
+  const code = key.slice(4);
+  if (type === 'keydown') {
+    press('keydown', 'AltLeft', { altKey: true });
+    return press('keydown', code, { altKey: true });
+  }
+  press('keyup', code, { altKey: true });
+  return press('keyup', 'AltLeft');
+}
+const actionsOf = (key) => (key.startsWith('Alt+')
+  ? ['AltLeft', key.slice(4)] : [key]).map(actionForCode);
 function tap(code) { press('keydown', code); press('keyup', code); }
 
 // L'annonce de manche (requestAnimationFrame, zone sr-only) partage la file : on ne
@@ -501,10 +515,10 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
     const path = shortestPath(grid, 1, 1, exit.tx, exit.ty);
     const keyFor = (angle, dx, dy) => {
       const east = angle === 0;
-      if (dx > 0) return east ? 'KeyW' : 'KeyA';
-      if (dx < 0) return east ? 'KeyS' : 'KeyD';
-      if (dy > 0) return east ? 'KeyD' : 'KeyW';
-      return east ? 'KeyA' : 'KeyS';
+      if (dx > 0) return east ? 'ArrowUp' : 'Alt+ArrowLeft';
+      if (dx < 0) return east ? 'ArrowDown' : 'Alt+ArrowRight';
+      if (dy > 0) return east ? 'Alt+ArrowRight' : 'ArrowUp';
+      return east ? 'Alt+ArrowLeft' : 'ArrowDown';
     };
     let target = 1;
     let t = 9_000_000;
@@ -521,16 +535,16 @@ describe('sécurité du câblage souris de main.js (DOM factice)', () => {
       if (Math.abs(ex) > 0.1) key = keyFor(local.angle, Math.sign(ex), 0);
       else if (Math.abs(ey) > 0.1) key = keyFor(local.angle, 0, Math.sign(ey));
       if (key !== held) {
-        if (held) press('keyup', held);
-        if (key) press('keydown', key);
+        if (held) pressKey('keyup', held);
+        if (key) pressKey('keydown', key);
         held = key;
       }
       runFrame(t);
-      local = stepPlayer(local, computeIntent(new Set(held ? [actionForCode(held)] : [])), first ? 0 : 0.05, grid);
+      local = stepPlayer(local, computeIntent(new Set(held ? actionsOf(held) : [])), first ? 0 : 0.05, grid);
       first = false;
       t += 50;
     }
-    if (held) press('keyup', held);
+    if (held) pressKey('keyup', held);
     assert.equal(endScreen.hidden, false, 'écran de fin affiché');
     assert.equal(lock.exits, exits + 1, 'verrou libéré en fin de manche');
     assert.equal(fakeDocument.pointerLockElement, null);
