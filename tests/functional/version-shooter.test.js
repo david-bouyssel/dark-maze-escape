@@ -335,7 +335,6 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     app.step();
     assert.ok(app.inFps());
     assert.equal(app.el('kill-counter').hidden, true);
-    assert.equal(app.el('fps-help-fire').hidden, true);
     assert.equal(app.el('touch-fire-button').hidden, true);
     assert.doesNotMatch(app.captions(), /\[tir\]/);
   });
@@ -346,7 +345,6 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.ok(app.inFps());
     assert.equal(app.el('kill-counter').hidden, false);
     assert.equal(app.el('kill-counter').textContent, t('shooter.kills', { count: 0 }));
-    assert.equal(app.el('fps-help-fire').hidden, false);
     assert.equal(app.el('touch-fire-button').hidden, false);
     assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooter']);
     app.step();

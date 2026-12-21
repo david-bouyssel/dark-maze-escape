@@ -94,7 +94,7 @@ describe('nextLocale / localeName / LOCALE_CODES', () => {
 });
 
 describe('touches affichées', () => {
-  const keyTexts = (l) => [l['fps.help'], l['rules.controlsKeyboard']];
+  const keyTexts = (l) => [l['rules.controlsKeyboard']];
   test('schéma Doom : ↑ ↓, ← →, Alt + ← →, sans paramètre ni lettre de déplacement', () => {
     for (const [code, l] of Object.entries(ALL)) {
       for (const s of keyTexts(l)) {
@@ -109,7 +109,7 @@ describe('touches affichées', () => {
   test('tir : Ctrl (Strg en allemand), plus Espace', () => {
     for (const [code, l] of Object.entries(ALL)) {
       const name = code === 'de' ? 'Strg' : 'Ctrl';
-      for (const key of ['fps.helpFire', 'rules.shooterFire']) {
+      for (const key of ['rules.shooterFire']) {
         assert.ok(l[key].includes(name), `${code} ${key}`);
         assert.doesNotMatch(l[key], /Espace|Space|Espacio|Spazio|Espaço|Leertaste/, `${code} ${key}`);
       }

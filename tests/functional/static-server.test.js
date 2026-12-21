@@ -164,16 +164,15 @@ for (const [path, symbol] of FPS_MODULES) {
   });
 }
 
-test('GET / contient fps-enter-button, fps-exit-button, fps-help', async () => {
+test('GET / contient fps-enter-button, fps-exit-button', async () => {
   const res = await fetch(`${base}/`);
   assert.equal(res.status, 200);
   const body = await res.text();
-  for (const id of ['fps-enter-button', 'fps-exit-button', 'fps-help']) {
+  for (const id of ['fps-enter-button', 'fps-exit-button']) {
     assert.match(body, new RegExp(`id=["']${id}["']`), id);
   }
-  // en vue de dessus au chargement : sortie et aide masquées, entrée visible
+  // en vue de dessus au chargement : sortie masquée, entrée visible
   assert.match(body, /<button[^>]*id=["']fps-exit-button["'][^>]*\shidden[\s>=]|<button[^>]*\shidden[^>]*id=["']fps-exit-button["']/);
-  assert.match(body, /<p[^>]*id=["']fps-help["'][^>]*\shidden[\s>=]|<p[^>]*\shidden[^>]*id=["']fps-help["']/);
   const enter = body.match(/<button[^>]*id=["']fps-enter-button["'][^>]*>/)[0];
   assert.ok(!/\shidden[\s>=]/.test(enter), 'bouton entrer masqué au chargement');
 });
@@ -269,11 +268,11 @@ test('tactile : GET /game/touch-input.js -> 200 text/javascript', async () => {
 test('tactile : GET / contient les blocs de boutons, un bouton par action tactile', async () => {
   const { TOUCH_ACTIONS, touchActionFor } = await import('../../src/game/touch-input.js');
   const body = await (await fetch(`${base}/`)).text();
-  for (const id of ['play-area', 'touch-pad-move', 'touch-pad-actions', 'fps-help-touch']) {
+  for (const id of ['play-area', 'touch-pad-move', 'touch-pad-actions']) {
     assert.match(body, new RegExp(`id=["']${id}["']`), id);
   }
   const tagOf = (id) => body.match(new RegExp(`<[a-z0-9]+[^>]*id=["']${id}["'][^>]*>`))[0];
-  for (const id of ['touch-pad-move', 'touch-pad-actions', 'fps-help-touch']) {
+  for (const id of ['touch-pad-move', 'touch-pad-actions']) {
     assert.match(tagOf(id), /\shidden[\s>=]/, `${id} visible au chargement`);
   }
   const actions = [...body.matchAll(/<button[^>]*data-action=["']([^"']+)["'][^>]*>/g)].map((m) => m[1]);
@@ -425,7 +424,7 @@ for (const [path, symbol] of SHOOTER_MODULES) {
 test('Chasse : GET / contient version-screen (avant title-screen), kill-counter, maze-monsters, bouton fire', async () => {
   const body = await (await fetch(`${base}/`)).text();
   for (const id of ['version-screen', 'version-escape-button', 'version-shooter-button', 'title-version-button',
-    'kill-counter', 'maze-monsters', 'field-monsters', 'end-stat-kills', 'rules-shooter', 'fps-help-fire']) {
+    'kill-counter', 'maze-monsters', 'field-monsters', 'end-stat-kills', 'rules-shooter']) {
     assert.match(body, new RegExp(`id=["']${id}["']`), id);
   }
   assert.ok(body.indexOf('id="version-screen"') < body.indexOf('id="title-screen"'), 'écran de version avant le titre');

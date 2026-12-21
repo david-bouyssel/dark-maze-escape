@@ -1,7 +1,7 @@
 # Todolist — commandes Doom, interface allégée, tir temporisé
 
 - [x] T1 Commandes façon Doom : flèches = avancer/reculer/tourner, Tab = carte, Verr Maj = course fixe, Maj = courir, Alt + gauche/droite = pas de côté, Ctrl = tirer (mode tir).
-- [ ] T2 Retirer les lignes de commandes au-dessus de la fenêtre de jeu (déjà dans « Comment jouer »).
+- [x] T2 Retirer les lignes de commandes au-dessus de la fenêtre de jeu (déjà dans « Comment jouer »).
 - [ ] T3 Sous-titres des sons : zone au-dessus du labyrinthe, sans le décaler vers le bas au point de faire défiler la page.
 - [ ] T4 « Comment jouer » distinct pour l'écran titre du mode Fuite et celui du mode Tir.
 - [ ] T5 Dessins pixel art : écran titre commun (choix de version) et écran titre du mode Tir, même style que celui du mode Fuite.

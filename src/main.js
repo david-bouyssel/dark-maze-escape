@@ -135,8 +135,6 @@ const langFlags = document.getElementById('lang-flags');
 /** Boutons-drapeaux, remplis par buildFlagButtons. */
 const flagButtons = [];
 const toggleRunButton = document.getElementById('toggle-run-button');
-const fpsHelp = document.getElementById('fps-help');
-const fpsHelpTouch = document.getElementById('fps-help-touch');
 const touchPads = [
   document.getElementById('touch-pad-move'),
   document.getElementById('touch-pad-actions'),
@@ -200,8 +198,6 @@ const titleTagline = document.getElementById('title-tagline');
 const gameSubtitle = document.getElementById('game-subtitle');
 const monstersField = document.getElementById('field-monsters');
 const monstersSelect = document.getElementById('maze-monsters');
-const fpsHelpFire = document.getElementById('fps-help-fire');
-const fpsHelpTouchFire = document.getElementById('fps-help-touch-fire');
 const touchFireButton = document.getElementById('touch-fire-button');
 const killCounter = document.getElementById('kill-counter');
 const endStatKills = document.getElementById('end-stat-kills');
@@ -1583,9 +1579,6 @@ function openReplay() {
   replayTitle.textContent = t(round.state.status === GAME_STATUS.WON ? 'replay.title' : 'replay.titleLost');
   hideEndScreen();
   fpsExitButton.hidden = true;
-  fpsHelp.hidden = true;
-  fpsHelpTouch.hidden = true;
-  setFireHelpHidden(true);
   fpsGoal.hidden = true;
   setTouchPadsHidden(true);
   clearCaptions();
@@ -1610,9 +1603,6 @@ function closeReplay() {
   replayControls.hidden = true;
   showScreen(SCREEN.PLAY);
   fpsExitButton.hidden = false;
-  fpsHelp.hidden = false;
-  fpsHelpTouch.hidden = false;
-  setFireHelpHidden(!isShooterRound(round));
   fpsGoal.hidden = false;
   setTouchPadsHidden(false);
   renderKillCounter();
@@ -1745,9 +1735,6 @@ function enterFps() {
   setupBackButton.hidden = true;
   fpsExitButton.hidden = false;
   soundToggleButton.hidden = false;
-  fpsHelp.hidden = false;
-  fpsHelpTouch.hidden = false;
-  setFireHelpHidden(!isShooterRound(round));
   setTouchPadsHidden(false);
   document.body.classList.add('fps-active');
   fpsGoal.hidden = false;
@@ -1782,9 +1769,6 @@ function exitFps() {
   setupBackButton.hidden = false;
   fpsExitButton.hidden = true;
   soundToggleButton.hidden = true;
-  fpsHelp.hidden = true;
-  fpsHelpTouch.hidden = true;
-  setFireHelpHidden(true);
   setTouchPadsHidden(true);
   document.body.classList.remove('fps-active');
   fpsGoal.hidden = true;
@@ -1903,12 +1887,6 @@ function clearHeldActions() {
   for (const button of document.querySelectorAll('.touch-button.is-pressed')) {
     button.classList.remove('is-pressed');
   }
-}
-
-/** Lignes d'aide du tir (clavier et tactile), affichées en FPS Chasse seulement. */
-function setFireHelpHidden(hidden) {
-  setHidden(fpsHelpFire, hidden);
-  setHidden(fpsHelpTouchFire, hidden);
 }
 
 function setTouchPadsHidden(hidden) {

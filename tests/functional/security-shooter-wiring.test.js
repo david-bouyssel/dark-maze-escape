@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 
 const ELEMENT_IDS = [ 'victory-hint',
   'maze-form', 'maze-width', 'maze-height', 'maze-seed', 'maze-difficulty', 'new-maze-button', 'maze-info',
-  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'toggle-run-button', 'fps-help',
+  'maze-error', 'maze-canvas', 'fps-enter-button', 'fps-exit-button', 'sound-toggle-button', 'toggle-run-button',
   'fps-goal', 'end-screen', 'end-title', 'end-message', 'end-stat-time', 'end-stat-explored', 'end-stat-distance',
-  'replay-button', 'end-new-maze-button', 'touch-pad-move', 'touch-pad-actions', 'fps-help-touch',
+  'replay-button', 'end-new-maze-button', 'touch-pad-move', 'touch-pad-actions',
   'pause-screen', 'pause-message', 'resume-button', 'round-status', 'sound-captions',
   'share-panel', 'share-link', 'share-copy-button', 'share-status',
   'title-screen', 'title-canvas', 'title-new-game-button', 'game-screen', 'scores-screen', 'rules-screen', 'rules-title', 'rules-back-button', 'title-rules-button', 'end-score', 'end-score-total', 'end-score-size', 'end-score-difficulty', 'end-score-time', 'end-score-rank', 'end-top', 'end-top-title', 'end-top-body', 'title-scores-button', 'scores-back-button', 'scores-body-nightmare', 'scores-body-normal', 'scores-body-easy',
@@ -20,13 +20,13 @@ const ELEMENT_IDS = [ 'victory-hint',
   'end-replay-button', 'replay-controls', 'replay-play-button', 'replay-speed-button', 'replay-restart-button', 'replay-close-button', 'replay-time', 'replay-progress',
   // version-tir
   'version-screen', 'version-escape-button', 'version-shooter-button', 'title-version-button', 'title-tagline',
-  'game-subtitle', 'field-monsters', 'maze-monsters', 'fps-help-fire', 'fps-help-touch-fire', 'touch-fire-button',
+  'game-subtitle', 'field-monsters', 'maze-monsters', 'touch-fire-button',
   'kill-counter', 'end-stat-kills', 'replay-legend', 'rules-shooter', 'rules-score',
 ];
 const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions', 'end-replay-button', 'replay-controls',
-  'fps-exit-button', 'sound-toggle-button', 'fps-help', 'fps-goal', 'end-screen',
-  'touch-pad-move', 'touch-pad-actions', 'fps-help-touch', 'pause-screen',
-  'field-monsters', 'fps-help-fire', 'fps-help-touch-fire', 'touch-fire-button', 'kill-counter', 'end-stat-kills',
+  'fps-exit-button', 'sound-toggle-button', 'fps-goal', 'end-screen',
+  'touch-pad-move', 'touch-pad-actions', 'pause-screen',
+  'field-monsters', 'touch-fire-button', 'kill-counter', 'end-stat-kills',
   'rules-shooter',
 ]);
 const htmlWrites = [];

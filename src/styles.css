@@ -808,9 +808,7 @@ body.fps-active #maze-canvas {
   display: contents;
 }
 
-.touch-pad,
-#fps-help-touch,
-#fps-help-touch-fire {
+.touch-pad {
   display: none;
 }
 
@@ -913,16 +911,6 @@ body.fps-active #maze-stage {
 }
 
 @media (pointer: coarse), (max-width: 600px) {
-  #fps-help,
-  #fps-help-fire {
-    display: none;
-  }
-
-  #fps-help-touch:not([hidden]),
-  #fps-help-touch-fire:not([hidden]) {
-    display: block;
-  }
-
   body.fps-active .app {
     padding: 8px;
     gap: 8px;
