@@ -30,7 +30,9 @@ import { createPlayer } from './player.js';
 import { stepPlayer } from './movement.js';
 import { applyMouseTurn } from './mouse-look.js';
 import { createMonster, createMonsterAt, isCatching, stepMonster } from './monster.js';
-import { createProjectile, SHOT, stepProjectiles } from './projectile.js';
+import {
+  createProjectile, pointBlankHit, SHOT, stepProjectiles,
+} from './projectile.js';
 import { tileAt, tileDistances, UNREACHABLE } from './pathfinding.js';
 import {
   checkVictory,
@@ -232,8 +234,9 @@ export function stepShooterRound(round, intent, dt, turn = 0, fire = false) {
   // 3. Shot.
   let fireCooldown = Math.max(0, round.fireCooldown - elapsed);
   let projectiles = round.projectiles;
+  let fired = false;
   if (fire === true && fireCooldown === 0 && projectiles.length < SHOT.maxProjectiles) {
-    projectiles = Object.freeze([...projectiles, createProjectile(player)]);
+    fired = true;
     fireCooldown = round.settings.fireCooldown;
     events.push(Object.freeze({ type: SHOOTER_EVENT.SHOT, x: player.x, y: player.y }));
   }
@@ -254,12 +257,21 @@ export function stepShooterRound(round, intent, dt, turn = 0, fire = false) {
       targets.push({ slot: index, x: slot.monster.x, y: slot.monster.y });
     }
   });
+  // A monster at point-blank range is hit by the shot itself; otherwise the ball flies.
+  const pointBlank = fired ? pointBlankHit(player, targets) : null;
+  if (fired && pointBlank === null) {
+    projectiles = Object.freeze([...projectiles, createProjectile(player)]);
+  }
   const shots = stepProjectiles(projectiles, dt, round.grid, targets);
   projectiles = shots.projectiles;
+  const hitsNow = [...shots.hits];
+  if (pointBlank !== null && !hitsNow.some((hit) => hit.slot === pointBlank.slot)) {
+    hitsNow.push(pointBlank);
+  }
   let kills = round.kills;
   const emptied = new Set();
   const newExplosions = [];
-  for (const hit of shots.hits) {
+  for (const hit of hitsNow) {
     const destroyed = slots[hit.slot].monster;
     slots[hit.slot] = { monster: null, respawnRemaining: SHOOTER.respawnDelay };
     emptied.add(hit.slot);

@@ -10,7 +10,7 @@ import { findExit } from '../../src/game/exit.js';
 import { createRound } from '../../src/game/round.js';
 import { createMonster, createMonsterAt, MONSTER } from '../../src/game/monster.js';
 import { tileDistances } from '../../src/game/pathfinding.js';
-import { GAME_STATUS } from '../../src/game/game-state.js';
+import { GAME_STATUS, isGameOver } from '../../src/game/game-state.js';
 import { difficultySettings, DIFFICULTY_IDS } from '../../src/game/difficulty.js';
 import { dangerLevel } from '../../src/game/danger.js';
 import { SHOT } from '../../src/game/projectile.js';
@@ -289,6 +289,42 @@ describe('stepShooterRound : touche, explosion, réapparition', () => {
     assert.equal(step.round.explosions[0].y, explosion.y);
     assert.ok(step.round.explosions[0].age <= DT + EPS);
     assert.equal(liveMonsters(step.round).length, 0);
+  });
+
+  test('monstre à bout portant (sur le joueur, derrière) : détruit dès le tir', () => {
+    const r0 = corridorRound(1);
+    const { x, y } = r0.player;
+    for (const [dx, dy] of [[0, 0], [0.3, 0], [-0.15, 0.1]]) {
+      const monster = {
+        ...r0.slots[0].monster, tx: 1, ty: 1, x: x + dx, y: y + dy, graceRemaining: 5,
+      };
+      const r = forge(r0, { slots: slotsOf(monster) });
+      const step = stepShooterRound(r, STILL, DT, 0, true);
+      assert.equal(ofType(step.events, SHOOTER_EVENT.EXPLOSION).length, 1, `${dx},${dy}`);
+      assert.equal(step.round.kills, 1);
+      assert.equal(step.round.projectiles.length, 0);
+    }
+  });
+
+  test('monstre en traque devant le joueur : détruit avant le contact, à chaque difficulté', () => {
+    for (const id of DIFFICULTY_IDS) {
+      for (const dt of [1 / 60, 0.05, 0.1]) {
+        for (const tx of [2, 3, 4, 6]) {
+          const r0 = corridorRound(1, 7, id);
+          const monster = {
+            ...r0.slots[0].monster, tx, ty: 1, x: tx + 0.5, y: 1.5, graceRemaining: 0,
+          };
+          let round = forge(r0, { slots: slotsOf(monster) });
+          let exploded = false;
+          for (let i = 0; i < 60 && !exploded && !isGameOver(round.state); i++) {
+            const step = stepShooterRound(round, STILL, dt, 0, i === 0);
+            exploded = ofType(step.events, SHOOTER_EVENT.EXPLOSION).length > 0;
+            round = step.round;
+          }
+          assert.ok(exploded, `${id} dt=${dt} tx=${tx}`);
+        }
+      }
+    }
   });
 
   test('EXPLOSION.pathDistance = celle du monstre détruit', () => {

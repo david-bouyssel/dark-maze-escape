@@ -2,7 +2,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHOT, createProjectile, stepProjectiles } from '../../src/game/projectile.js';
+import {
+  SHOT, createProjectile, pointBlankHit, stepProjectiles,
+} from '../../src/game/projectile.js';
 import { MOVEMENT } from '../../src/game/movement.js';
 import { gridFromRows } from './fps-test-grids.js';
 
@@ -212,4 +214,20 @@ test('imports : uniquement ../maze/grid.js ; ni DOM ni hasard', () => {
   assert.deepEqual(imports, ['../maze/grid.js']);
   const bare = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(bare, /\b(document|window|navigator)\b|Math\.random|\bDate\b|performance/);
+});
+
+describe('pointBlankHit', () => {
+  const player = { x: 5.5, y: 1.5, angle: 0 };
+  for (const [label, dx, dy] of [
+    ['sur le joueur', 0, 0], ['juste derrière', -0.15, 0], ['devant', 0.3, 0], ['de côté', 0.1, 0.4],
+  ]) {
+    test(`touche un monstre ${label}`, () => {
+      const hit = pointBlankHit(player, [{ slot: 2, x: player.x + dx, y: player.y + dy }]);
+      assert.equal(hit.slot, 2);
+    });
+  }
+  test('rate un monstre loin ou loin derrière', () => {
+    assert.equal(pointBlankHit(player, [{ slot: 0, x: 8.5, y: 1.5 }]), null);
+    assert.equal(pointBlankHit(player, [{ slot: 0, x: 4.5, y: 1.5 }]), null);
+  });
 });

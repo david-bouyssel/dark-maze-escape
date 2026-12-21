@@ -51,6 +51,23 @@ export function createProjectile(player) {
 }
 
 /**
+ * Touches à bout portant : un monstre dont la distance au segment joueur -> point d'apparition
+ * de la boule est <= hitRadius est touché au tir, car la boule, née devant le joueur, ne
+ * balaierait jamais cette zone. Le premier monstre (ordre des emplacements) est touché.
+ * @param {{ x: number, y: number, angle: number }} player
+ * @param {ReadonlyArray<{ slot: number, x: number, y: number }>} targets  monstres vivants
+ * @returns {{ slot: number, x: number, y: number } | null}
+ */
+export function pointBlankHit(player, targets) {
+  const ball = createProjectile(player);
+  validateTargets(targets);
+  const target = targets.find((candidate) => segmentDistance(
+    candidate.x, candidate.y, player.x, player.y, ball.x, ball.y,
+  ) <= SHOT.hitRadius);
+  return target === undefined ? null : Object.freeze({ slot: target.slot, x: target.x, y: target.y });
+}
+
+/**
  * Avance chaque boule par sous-pas de maxSubstep au plus. Une boule s'arrête :
  * - si elle est déjà dans une tuile mur (née dans un mur) ou dès qu'un sous-pas la met dans
  *   une tuile mur (isWallTile(floor(x), floor(y))) : entrée dans walls ;
