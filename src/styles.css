@@ -262,6 +262,13 @@ body {
   }
 }
 
+/* Short viewport (landscape phone): tighter spacing so both buttons stay visible under the art. */
+@media (max-height: 500px) {
+  .screen-version {
+    gap: 8px;
+  }
+}
+
 /* Best scores screen: one table per difficulty, stacked and centred. */
 .screen-scores {
   display: flex;

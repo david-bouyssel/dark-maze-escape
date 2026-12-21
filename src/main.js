@@ -71,7 +71,7 @@ import {
   togglePlayback,
 } from './game/replay.js';
 import { drawMaze } from './render/canvas-renderer.js';
-import { drawTitleArt } from './render/title-renderer.js';
+import { drawTitleArt, TITLE_SCENE } from './render/title-renderer.js';
 import { drawFpsView } from './render/fps-renderer.js';
 import {
   AUTOMAP_MODE,
@@ -178,6 +178,8 @@ const shareCopyButton = document.getElementById('share-copy-button');
 const shareStatus = document.getElementById('share-status');
 const titleScreen = document.getElementById('title-screen');
 const titleCanvas = document.getElementById('title-canvas');
+// Illustration of the version screen: may be null in test stubs (drawTitleArt never throws).
+const versionCanvas = document.getElementById('version-canvas');
 const titleNewGameButton = document.getElementById('title-new-game-button');
 const titleScoresButton = document.getElementById('title-scores-button');
 const scoresBackButton = document.getElementById('scores-back-button');
@@ -493,6 +495,18 @@ function setI18nKey(element, key) {
 }
 
 /**
+ * Change la clé de traduction du libellé accessible d'un élément facultatif (attribut
+ * data-i18n-aria-label, relu par applyTranslations au changement de langue) et l'applique.
+ */
+function setI18nAriaKey(element, key) {
+  if (element === null) {
+    return;
+  }
+  element.setAttribute('data-i18n-aria-label', key);
+  element.setAttribute('aria-label', t(key));
+}
+
+/**
  * Applique la version courante aux écrans : titre (phrase, scores), choix du labyrinthe
  * (sous-titre, champ « Monstres »), règles, objectif FPS, légende du replay, bouton tactile.
  */
@@ -503,6 +517,7 @@ function applyVariant() {
   setI18nKey(gameSubtitle, shooter ? 'app.subtitleShooter' : 'app.subtitle');
   setI18nKey(fpsGoal, shooter ? 'fps.goalShooter' : 'fps.goal');
   setI18nKey(replayLegend, shooter ? 'replay.legendShooter' : 'replay.legend');
+  setI18nAriaKey(titleCanvas, shooter ? 'title.artLabelShooter' : 'title.artLabel');
   setHidden(monstersField, !shooter);
   setHidden(rulesShooter, !shooter);
   setHidden(rulesEscape, shooter);
@@ -957,9 +972,14 @@ function render() {
   }
 }
 
-/** Dessine l'illustration de l'écran titre (pixel art fixe, sans état). */
+/** Dessine l'illustration de l'écran titre (pixel art fixe, scène de la version courante). */
 function renderTitleArt() {
-  drawTitleArt(titleCanvas);
+  drawTitleArt(titleCanvas, { scene: isShooterVariant() ? TITLE_SCENE.SHOOTER : TITLE_SCENE.ESCAPE });
+}
+
+/** Dessine l'illustration de l'écran de version (diptyque Fuite / Chasse, sans état). */
+function renderVersionArt() {
+  drawTitleArt(versionCanvas, { scene: TITLE_SCENE.VERSION });
 }
 
 /**
@@ -978,6 +998,7 @@ function applyScreen(screen, { focus }) {
   rulesScreen.hidden = screen !== SCREEN.RULES;
   gameScreen.hidden = screen !== SCREEN.SETUP && screen !== SCREEN.PLAY && screen !== SCREEN.REPLAY;
   if (screen === SCREEN.VERSION) {
+    renderVersionArt();
     // Focus on the button of the current version (Escape at load).
     if (focus) (isShooterVariant() ? versionShooterButton : versionEscapeButton)?.focus();
   } else if (screen === SCREEN.TITLE) {
@@ -1295,7 +1316,11 @@ function onResize() {
   }
   resizeFrame = requestAnimationFrame(() => {
     resizeFrame = 0;
-    if (currentScreen === SCREEN.TITLE || currentScreen === SCREEN.RULES) {
+    if (currentScreen === SCREEN.VERSION) {
+      // The maze is still redrawn, as before the version art existed.
+      renderVersionArt();
+      render();
+    } else if (currentScreen === SCREEN.TITLE || currentScreen === SCREEN.RULES) {
       renderTitleArt();
     } else {
       render();

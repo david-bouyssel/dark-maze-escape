@@ -4,7 +4,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TITLE_ART, drawTitleArt } from '../../src/render/title-renderer.js';
+import { TITLE_ART, TITLE_SCENE, drawTitleArt } from '../../src/render/title-renderer.js';
 import { PALETTE } from '../../src/render/palette.js';
 
 const GRID_W = 160;
@@ -198,5 +198,97 @@ describe('title-renderer.js (plan T1, titre-amiga)', () => {
     assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, null));
     assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, { palette: null }));
     assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, { palette: 42 }));
+  });
+});
+
+// Plan docs/design/dessins-ecrans-titre.md (T5) : scènes escape / shooter / version.
+describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
+  const hex = (key) => PALETTE[key].toLowerCase();
+  const gridOf = (options) => {
+    withDpr(1);
+    const { canvas, calls } = fakeCanvas({ clientWidth: 480 });
+    drawTitleArt(canvas, options);
+    return { color: paintGrid(calls), calls, canvas };
+  };
+  const has = (color, key, test = () => true) => {
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) if (color[y * GRID_W + x] === hex(key) && test(x, y)) return true;
+    }
+    return false;
+  };
+  const SHOT_EXPLOSION = ['shotCore', 'shotGlow', 'explosionCore', 'explosionMid', 'explosionEdge'];
+
+  test('1. TITLE_SCENE gelé avec les trois valeurs', () => {
+    assert.ok(Object.isFrozen(TITLE_SCENE));
+    assert.deepEqual({ ...TITLE_SCENE }, { ESCAPE: 'escape', SHOOTER: 'shooter', VERSION: 'version' });
+  });
+
+  test('3. non-régression Fuite : scène absente, inconnue ou invalide = escape', () => {
+    const ref = gridOf(undefined).color;
+    for (const options of [{ scene: 'escape' }, { scene: 'inconnue' }, { scene: 42 }, { scene: '__proto__' }, { scene: null }]) {
+      assert.deepEqual(gridOf(options).color, ref, JSON.stringify(options));
+    }
+    assert.equal(pixel(ref, 135, 42), hex('titleEye'));
+  });
+
+  for (const scene of Object.values(TITLE_SCENE)) {
+    test(`4. scène ${scene} : couverture, rectangles entiers, transform, pas de drawImage/arc/stroke/dégradé, déterminisme`, () => {
+      const a = gridOf({ scene });
+      assert.equal(a.color.filter((c) => c !== null).length, GRID_W * GRID_H);
+      const k = a.canvas.width / GRID_W;
+      assert.deepEqual(a.calls.find((c) => c.name === 'setTransform').args, [k, 0, 0, k, 0, 0]);
+      const names = new Set(a.calls.map((c) => c.name));
+      for (const forbidden of ['drawImage', 'createRadialGradient', 'createLinearGradient', 'stroke', 'arc']) {
+        assert.equal(names.has(forbidden), false, forbidden);
+      }
+      assert.deepEqual(gridOf({ scene }).color, a.color);
+    });
+  }
+
+  test('5. scène shooter : ancrages, teintes de tir et d’explosion, monstre centré', () => {
+    const { color } = gridOf({ scene: 'shooter' });
+    assert.equal(pixel(color, 73, 40), hex('titleEye'));
+    assert.equal(pixel(color, 87, 40), hex('titleEye'));
+    assert.equal(pixel(color, 64, 34), hex('explosionCore'));
+    assert.equal(pixel(color, 104, 70), hex('shotCore'));
+    for (const key of ['explosionMid', 'explosionEdge', 'shotGlow']) assert.ok(has(color, key), key);
+    assert.ok(has(color, 'titleSkin', (x) => x < 118), 'titleSkin à x < 118');
+  });
+
+  test('6. scène escape : aucune teinte de tir ni d’explosion', () => {
+    const { color } = gridOf({ scene: 'escape' });
+    for (const key of SHOT_EXPLOSION) assert.equal(has(color, key), false, key);
+  });
+
+  test('7. scène version : ancrages et séparation des panneaux', () => {
+    const { color } = gridOf({ scene: 'version' });
+    assert.equal(pixel(color, 40, 50), hex('exitCore'));
+    for (let y = 0; y < GRID_H; y++) assert.equal(pixel(color, 79, y), hex('titleBackground'), `x=79 y=${y}`);
+    for (const key of SHOT_EXPLOSION) assert.equal(has(color, key, (x) => x <= 78), false, `${key} à gauche`);
+    for (const key of ['exitGlow', 'exitCore']) assert.equal(has(color, key, (x) => x >= 81), false, `${key} à droite`);
+    assert.notEqual(pixel(color, 120, 46), hex('titleBackground'));
+    assert.equal(pixel(color, 115, 43), hex('titleEye'));
+    assert.ok(has(color, 'shotCore', (x) => x >= 81));
+  });
+
+  test('8. les trois scènes donnent trois grilles différentes', () => {
+    const g = Object.values(TITLE_SCENE).map((scene) => gridOf({ scene }).color.join('|'));
+    assert.notEqual(g[0], g[1]);
+    assert.notEqual(g[0], g[2]);
+    assert.notEqual(g[1], g[2]);
+  });
+
+  test('9. palette surchargée appliquée en shooter ; ne lève jamais avec shooter et version', () => {
+    const { calls } = gridOf({ scene: 'shooter', palette: { shotCore: '#010203' } });
+    assert.ok(calls.some((c) => c.name === 'fillRect' && c.fillStyle.toLowerCase() === '#010203'));
+    for (const scene of ['shooter', 'version']) {
+      const { canvas: noContext } = fakeCanvas({ context: null });
+      assert.doesNotThrow(() => drawTitleArt(noContext, { scene }));
+      const throwing = { ...fakeCanvas().canvas, getContext() { throw new Error('boom'); } };
+      assert.doesNotThrow(() => drawTitleArt(throwing, { scene }));
+      assert.doesNotThrow(() => drawTitleArt(null, { scene }));
+      assert.doesNotThrow(() => drawTitleArt({}, { scene }));
+      assert.doesNotThrow(() => drawTitleArt(fakeCanvas().canvas, { scene, palette: null }));
+    }
   });
 });

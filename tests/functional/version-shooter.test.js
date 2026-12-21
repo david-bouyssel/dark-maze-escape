@@ -15,6 +15,7 @@ import { DEFAULT_DIFFICULTY } from '../../src/game/difficulty.js';
 import { createShooterRound, stepShooterRound } from '../../src/game/shooter-round.js';
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
+import { PALETTE } from '../../src/render/palette.js';
 
 const FRAME_MS = 16;
 const SIZE = 3;
@@ -64,7 +65,7 @@ const GLOBALS = ['window', 'document', 'requestAnimationFrame', 'cancelAnimation
 const saved = {};
 let instance = 0;
 
-function fake2d() {
+function fake2d(calls) {
   const gradient = { addColorStop() {} };
   return new Proxy({}, {
     get(target, prop) {
@@ -73,6 +74,7 @@ function fake2d() {
       if (prop === 'getImageData' || prop === 'createImageData') {
         return (...a) => ({ width: a[2] ?? a[0], height: a[3] ?? a[1], data: new Uint8ClampedArray(4) });
       }
+      if (prop === 'fillRect' && calls) return (...a) => { calls.push({ args: a, fillStyle: String(target.fillStyle).toLowerCase() }); };
       return () => {};
     },
     set(target, prop, value) { target[prop] = value; return true; },
@@ -104,7 +106,7 @@ function makeClassList() {
 }
 
 /** Instance neuve de main.js avec la requête donnée et un faux cookie `jar`. */
-async function loadMain(search = '', jar = { value: '', writes: [] }) {
+async function loadMain(search = '', jar = { value: '', writes: [] }, { without = [] } = {}) {
   const doc = {
     ...makeHost(), title: '', hidden: false, activeElement: null, pointerLockElement: null,
     querySelectorAll: () => [], body: { classList: makeClassList() },
@@ -129,11 +131,12 @@ async function loadMain(search = '', jar = { value: '', writes: [] }) {
       removeAttribute(n) { attrs.delete(n); },
       focus() { doc.activeElement = node; }, blur() {}, select() {},
       requestPointerLock() { doc.pointerLockElement = node; doc.dispatch('pointerlockchange', {}); },
-      getContext() { return fake2d(); },
+      fills: [],
+      getContext() { return fake2d(this.fills); },
     };
     return node;
   }
-  const elements = new Map(TAGS.map(({ id }) => [id, makeNode(id)]));
+  const elements = new Map(TAGS.filter(({ id }) => !without.includes(id)).map(({ id }) => [id, makeNode(id)]));
   elements.get('maze-difficulty').value = DEFAULT_DIFFICULTY;
   if (elements.has('maze-monsters')) elements.get('maze-monsters').value = '1';
   doc.getElementById = (id) => elements.get(id) ?? null;
@@ -403,5 +406,59 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.equal(app.el('end-stat-kills').textContent, t('end.statKills', { value: 0 }));
     assert.deepEqual(jar.writes, [], 'aucun cookie écrit en Chasse');
     assert.equal(app.el('kill-counter').hidden, false, 'compteur visible sur l’écran de fin');
+  });
+
+  // Plan docs/design/dessins-ecrans-titre.md (T5) §6 cas 12-16.
+  const painted = (node, key) => node.fills.some((c) => c.fillStyle === PALETTE[key].toLowerCase());
+
+  test('T5-12. chargement : #version-canvas dessiné, avec exitCore et shotCore', async () => {
+    const app = await loadMain('');
+    const fills = app.el('version-canvas').fills;
+    assert.ok(fills.length > 0, 'aucun fillRect');
+    assert.ok(painted(app.el('version-canvas'), 'exitCore'));
+    assert.ok(painted(app.el('version-canvas'), 'shotCore'));
+  });
+
+  test('T5-13. « Chasse » : #title-canvas avec shotCore et aria-label de la Chasse', async () => {
+    const app = await loadMain('');
+    app.click('version-shooter-button');
+    assert.ok(painted(app.el('title-canvas'), 'shotCore'));
+    assert.equal(app.el('title-canvas').getAttribute('aria-label'), t('title.artLabelShooter'));
+  });
+
+  test('T5-14. retour puis « Fuite » : plus de shotCore sur le titre, aria-label de la Fuite', async () => {
+    const app = await loadMain('');
+    app.click('version-shooter-button');
+    app.click('title-version-button');
+    app.el('title-canvas').fills.length = 0;
+    app.click('version-escape-button');
+    assert.ok(app.el('title-canvas').fills.length > 0, 'titre redessiné');
+    assert.equal(painted(app.el('title-canvas'), 'shotCore'), false);
+    assert.equal(app.el('title-canvas').getAttribute('aria-label'), t('title.artLabel'));
+  });
+
+  test('T5-15. resize : redessine #version-canvas (VERSION) et la scène shooter (TITLE Chasse)', async () => {
+    const app = await loadMain('');
+    app.el('version-canvas').fills.length = 0;
+    app.win.dispatch('resize', {});
+    app.step();
+    assert.ok(app.el('version-canvas').fills.length > 0, 'version non redessiné');
+    app.click('version-shooter-button');
+    app.el('title-canvas').fills.length = 0;
+    app.win.dispatch('resize', {});
+    app.step();
+    assert.ok(app.el('title-canvas').fills.length > 0, 'titre non redessiné');
+    assert.ok(painted(app.el('title-canvas'), 'shotCore'));
+  });
+
+  test('T5-16. #version-canvas absent (null) : chargement et navigation sans exception', async () => {
+    const app = await loadMain('', freshJar(), { without: ['version-canvas'] });
+    assert.deepEqual(app.visible(), ['version']);
+    app.click('version-shooter-button');
+    app.click('title-version-button');
+    app.win.dispatch('resize', {});
+    app.step();
+    app.click('version-escape-button');
+    assert.deepEqual(app.visible(), ['title']);
   });
 });

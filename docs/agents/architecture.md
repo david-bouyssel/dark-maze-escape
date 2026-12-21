@@ -54,7 +54,7 @@ src/                             # racine servie au navigateur (et seulement ell
     palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`)
     maze-geometry.js             # labyrinthe -> segments de murs (pur)
     canvas-renderer.js           # dessin de la vue de dessus (canvas)
-    title-renderer.js            # illustration de l'écran titre (canvas) : pixel art fixe en fausse 3D (couloir, monstre qui dépasse d'un angle), grille TITLE_ART 160×100, drawTitleArt(canvas, { palette? }) ; n'importe que ./palette.js
+    title-renderer.js            # illustrations des écrans titre et de version (canvas) : pixel art fixe en fausse 3D, grille TITLE_ART 160×100, drawTitleArt(canvas, { palette?, scene? }), scènes TITLE_SCENE (escape : couloir, monstre qui dépasse d'un angle ; shooter : monstre de face, explosion, boule ; version : diptyque Fuite / Chasse ; absente ou inconnue -> escape), déterministes ; n'importe que ./palette.js
     raycaster.js                 # raycasting DDA pur : castRays, projectColumn, fogFactor, FOG_DISTANCE, mixColor
     wall-textures.js             # textures procédurales des murs FPS (pur) : motifs RGBA, choix par tuile, mapping texel
     surface-textures.js          # textures procédurales du sol et du plafond FPS (pur) : motifs RGBA, floor casting, taille du tampon
@@ -306,13 +306,15 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    lien » : `navigator.clipboard.writeText` seulement si `isSecureContext`, sinon ou en cas
    d'échec, sélection du champ et `share.copyManual`. `#share-panel` est masqué en FPS.
 2 bis. Écrans (`game/screens.js`, `currentScreen` dans `main.js`) : écran initial VERSION
-   (`#version-screen`, boutons « Fuite » et « Chasse », focus sur la version courante, Fuite au
+   (`#version-screen`, illustration `#version-canvas` (scène `version` de `drawTitleArt`,
+   redessinée à l'affichage et au `resize`), boutons « Fuite » et « Chasse », focus sur la version courante, Fuite au
    chargement) ; un choix fixe `currentVariant` (manche et replay oubliés si la version change,
    labyrinthe gardé) puis ouvre TITLE ; « Changer de version » (`#title-version-button`) ramène à
    VERSION. `applyVariant()` paramètre les écrans selon la version (Chasse : phrase du titre,
    « Meilleurs scores » masqué, sous-titre, champ « Monstres », règles `#rules-shooter` au lieu du
    score, objectif FPS, légende du replay, bouton tactile « Tirer »). Écran titre TITLE
-   (`#title-screen`, illustration `drawTitleArt` en pixel art fixe (grille `TITLE_ART`), redessinée
+   (`#title-screen`, illustration `drawTitleArt` en pixel art fixe (grille `TITLE_ART`, scène `shooter` en
+   Chasse, `escape` en Fuite, libellé accessible basculé par `applyVariant()`), redessinée
    au `resize` tant que l'écran est visible), ou SETUP si l'URL contient un lien de partage
    (valide ou non, pour que `errors.sharedLink` soit visible), dans la version du lien (`v`, Fuite
    si absent ou lien invalide ; `m` choisit le nombre de monstres). `showScreen(next)` applique
