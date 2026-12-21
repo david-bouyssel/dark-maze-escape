@@ -50,7 +50,7 @@ describe('sécurité touch-input : pointerId invalide', () => {
   });
   test('pointerId 0 ou négatif accepté sans corruption', () => {
     let s = pressTouch(createTouchState(), -1, ACTION.FORWARD);
-    s = pressTouch(s, 0, ACTION.RUN);
+    s = pressTouch(s, 0, ACTION.FIRE);
     assert.equal(s.pointers.length, 2);
   });
 });
@@ -60,14 +60,14 @@ describe('sécurité touch-input : plafond et état', () => {
     let s = createTouchState();
     for (let i = 0; i < MAX_TOUCH_POINTERS * 5; i++) s = pressTouch(s, i, ACTION.FORWARD);
     assert.equal(s.pointers.length, MAX_TOUCH_POINTERS);
-    assert.equal(pressTouch(s, 9999, ACTION.RUN), s);
+    assert.equal(pressTouch(s, 9999, ACTION.FIRE), s);
   });
   test('plein : un pointerId existant peut encore changer d\'action', () => {
     let s = createTouchState();
     for (let i = 0; i < MAX_TOUCH_POINTERS; i++) s = pressTouch(s, i, ACTION.FORWARD);
-    const s2 = pressTouch(s, 3, ACTION.RUN);
+    const s2 = pressTouch(s, 3, ACTION.FIRE);
     assert.equal(s2.pointers.length, MAX_TOUCH_POINTERS);
-    assert.ok(touchActions(s2).includes(ACTION.RUN));
+    assert.ok(touchActions(s2).includes(ACTION.FIRE));
   });
   test('le même pointerId répété ne fait pas grossir l\'état', () => {
     let s = createTouchState();

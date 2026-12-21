@@ -29,8 +29,8 @@ src/                             # racine servie au navigateur (et seulement ell
     grid.js                      # grille de tuiles (toTileGrid) + isWallTile
   game/                          # logique pure du jeu (vue FPS)
     player.js                    # createPlayer(grid), normalizeAngle, PLAYER_RADIUS
-    input.js                     # ACTION (dont TOGGLE_SOUND, KeyX, TOGGLE_RUN bouton tactile), KEY_BINDINGS (KeyboardEvent.code), computeIntent, RunMode (createRunMode, syncCapsLock, toggleRunMode)
-    touch-input.js               # TOUCH_ACTIONS, touchActionFor, TouchState (pressTouch/releaseTouch/touchActions) : doigts -> actions
+    input.js                     # ACTION (dont TOGGLE_SOUND, KeyX, TOGGLE_RUN et TOGGLE_STRAFE boutons tactiles), KEY_BINDINGS (KeyboardEvent.code), computeIntent, RunMode (createRunMode, syncCapsLock, toggleRunMode)
+    touch-input.js               # TOUCH_ACTIONS, touchActionFor, TouchState (pressTouch/releaseTouch/touchActions) : doigts -> actions ; applyTouchStrafe (bascule « Pas de côté »)
     movement.js                  # stepPlayer (rotation, déplacement, collisions), MOVEMENT
     mouse-look.js                # rotation à la souris (pur) : MOUSE_LOOK, mouseTurnDelta, accumulateTurn, applyMouseTurn
     loop.js                      # createGameLoop (requestFrame/cancelFrame injectés)
@@ -361,15 +361,23 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    l'action quels que soient les modificateurs, sans `preventDefault()`.
 8 bis. Pointeurs (tactile, souris) : écouteurs délégués sur `#touch-pad-move` et
    `#touch-pad-actions` (affichés en FPS, visibles par CSS sur écran compact :
-   `(pointer: coarse), (max-width: 600px)`). Le bouton « Toujours courir »
-   (`data-action="toggleRun"`) est bascule, non maintenu. `pointerdown` sur un `[data-action]` :
+   `(pointer: coarse), (max-width: 600px)`). Pavé gauche : ▲ ▼ ↺ ↻ ; pavé droit : « Tirer »
+   (Chasse), « Pas de côté », « Toujours courir », « Carte », « Pause » (plus de « Courir »
+   maintenu ni de ◀ ▶ séparés). Les boutons « Toujours courir » (`data-action="toggleRun"`)
+   et « Pas de côté » (`toggleStrafe`, état `touchStrafe` de `main.js`, remis à faux à
+   chaque `enterFps`) sont des bascules, non maintenues. Bascule « Pas de côté » active :
+   `applyTouchStrafe` change à la lecture `turnLeft`/`turnRight` tactiles en
+   `strafeLeft`/`strafeRight` (jamais le clavier), et `refreshStrafeButtons()` passe les
+   libellés de `#touch-turn-left`/`#touch-turn-right` sur `touch.strafe*` (◀ ▶) et pose la
+   classe `is-strafe` sur le pavé gauche. `pointerdown` sur un `[data-action]` :
    ignoré hors FPS ou partie finie ; `touchActionFor`, `preventDefault()`,
    `setPointerCapture` (dans un `try/catch`) ; `pause` -> `pauseRound('manual')` ou
    `resumeRound()` (bascule, sans état ; en pause, tout autre bouton est ignoré) ;
    `toggleMap` -> `toggleMap()` sans état,
    sinon `touchState = pressTouch(...)` et classe `is-pressed`. `pointerup`,
    `pointercancel`, `lostpointercapture` : `releaseTouch`. L'intention de chaque image est
-   `computeIntent([...pressedActions, ...touchActions(touchState)])`. `clearHeldActions()`
+   `computeIntent([...pressedActions, ...applyTouchStrafe(touchActions(touchState), touchStrafe)])`
+   (`currentIntent()`). `clearHeldActions()`
    (clavier + tactile) remplace le vidage seul de l'ensemble (`startRound`, `endRound`,
    entrée/sortie FPS, `blur`, `visibilitychange`). `body.fps-active` active la mise en
    page compacte.

@@ -261,7 +261,9 @@ Son spatialisé : au casque, monstre à gauche -> bong à gauche ; on tourne de 
 
 Tactile (vrai téléphone) : « Jouer » -> croix à gauche et actions à droite, en
 portrait comme en paysage, sans défilement ni zoom ; ▲ avance, ↺ ↻ tournent, plusieurs
-doigts ensemble (avancer + tourner, avancer + Courir) ; « Carte » bascule la carte ;
+doigts ensemble (avancer + tourner) ; « Pas de côté » change ↺ ↻ en ◀ ▶ (pas de côté,
+bordure en pointillés) et un nouvel appui les rétablit ; « Toujours courir » active ou
+coupe la course ; pas de bouton « Courir » maintenu ; « Carte » bascule la carte ;
 lever le doigt arrête le mouvement ; pas de menu contextuel à l'appui long.
 
 ## Vérification en ligne

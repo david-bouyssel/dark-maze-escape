@@ -11,6 +11,7 @@ import {
   toggleRunMode,
 } from './game/input.js';
 import {
+  applyTouchStrafe,
   createTouchState,
   pressTouch,
   releaseTouch,
@@ -136,6 +137,10 @@ const langFlags = document.getElementById('lang-flags');
 /** Boutons-drapeaux, remplis par buildFlagButtons. */
 const flagButtons = [];
 const toggleRunButton = document.getElementById('toggle-run-button');
+/** Bascule tactile « Pas de côté » et boutons de rotation qu'elle convertit (facultatifs). */
+const toggleStrafeButton = document.getElementById('toggle-strafe-button');
+const touchTurnLeftButton = document.getElementById('touch-turn-left');
+const touchTurnRightButton = document.getElementById('touch-turn-right');
 const touchPads = [
   document.getElementById('touch-pad-move'),
   document.getElementById('touch-pad-actions'),
@@ -255,6 +260,11 @@ const pressedActions = new Set();
 let pendingAnnounceFrame = 0;
 /** Doigts posés sur les boutons tactiles (TouchState gelé, remplacé à chaque changement). */
 let touchState = createTouchState();
+/**
+ * Bascule tactile « Pas de côté » : les boutons ↺ ↻ font un pas de côté. Remise à faux à
+ * chaque entrée en FPS ; conservée pendant la manche, la pause et « Rejouer ».
+ */
+let touchStrafe = false;
 /** Rotation à la souris (rad) cumulée depuis la dernière image ; vidée par clearHeldActions(). */
 let pendingMouseTurn = 0;
 /**
@@ -329,7 +339,7 @@ const gameLoop = createGameLoop({
     // frame's move follows it), stepPlayer, checkVictory, then the monster only if the
     // round goes on (reaching the exit at the moment of contact is a victory).
     // Only DOM and audio effects stay here.
-    const intent = computeIntent([...pressedActions, ...touchActions(touchState)], { alwaysRun: runMode.alwaysRun });
+    const intent = currentIntent();
     const step = stepRound(round, intent, dt, pendingMouseTurn);
     pendingMouseTurn = 0;
     round = step.round;
@@ -832,7 +842,7 @@ function drawShooterFpsFrame() {
  * @param {number} dt s
  */
 function updateShooterFrame(dt) {
-  const intent = computeIntent([...pressedActions, ...touchActions(touchState)], { alwaysRun: runMode.alwaysRun });
+  const intent = currentIntent();
   const fire = fireQueued || isFireHeld();
   const step = stepShooterRound(round, intent, dt, pendingMouseTurn, fire);
   pendingMouseTurn = 0;
@@ -1790,6 +1800,9 @@ function enterFps() {
   renderFireCooldown();
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
   clearHeldActions();
+  // « Pas de côté » never carries over from one FPS entry to the next.
+  touchStrafe = false;
+  refreshStrafeButtons();
   // First call creates the audio context, inside the click gesture (autoplay policy).
   monsterAudio.resume();
   gameLoop.start();
@@ -1927,6 +1940,47 @@ function onMousePointerDown(event) {
   }
 }
 
+/**
+ * Intention de mouvement de l'image : clavier tel quel, doigts convertis par la bascule
+ * « Pas de côté » (à la lecture : basculer pendant un appui change aussitôt l'effet).
+ * @returns {Object} Intent gelé de computeIntent (game/input.js)
+ */
+function currentIntent() {
+  const touch = applyTouchStrafe(touchActions(touchState), touchStrafe);
+  return computeIntent([...pressedActions, ...touch], { alwaysRun: runMode.alwaysRun });
+}
+
+/**
+ * Bouton « Pas de côté » (aria-pressed), libellés des boutons ↺ ↻ (◀ ▶ quand la bascule
+ * est active, clés relues par applyTranslations au changement de langue) et repère CSS
+ * is-strafe du pavé de déplacement. Éléments absents tolérés.
+ */
+function refreshStrafeButtons() {
+  if (toggleStrafeButton !== null) {
+    toggleStrafeButton.setAttribute('aria-pressed', String(touchStrafe));
+  }
+  const left = touchStrafe ? 'touch.strafeLeft' : 'touch.turnLeft';
+  const right = touchStrafe ? 'touch.strafeRight' : 'touch.turnRight';
+  setI18nKey(touchTurnLeftButton, left);
+  setI18nAriaKey(touchTurnLeftButton, `${left}Label`);
+  setI18nKey(touchTurnRightButton, right);
+  setI18nAriaKey(touchTurnRightButton, `${right}Label`);
+  const padClasses = touchPads[0]?.classList;
+  if (padClasses) {
+    if (touchStrafe) {
+      padClasses.add('is-strafe');
+    } else {
+      padClasses.remove('is-strafe');
+    }
+  }
+}
+
+/** Bascule tactile « Pas de côté » : ↺ ↻ font un pas de côté tant qu'elle est active. */
+function toggleTouchStrafe() {
+  touchStrafe = !touchStrafe;
+  refreshStrafeButtons();
+}
+
 /** Relâche toutes les actions maintenues (clavier, tactile et rotation souris en attente). */
 function clearHeldActions() {
   pressedActions.clear();
@@ -1994,6 +2048,10 @@ function onTouchPointerDown(event) {
   }
   if (action === ACTION.TOGGLE_RUN) {
     toggleAlwaysRun();
+    return;
+  }
+  if (action === ACTION.TOGGLE_STRAFE) {
+    toggleTouchStrafe();
     return;
   }
   touchState = pressTouch(touchState, event.pointerId, action);

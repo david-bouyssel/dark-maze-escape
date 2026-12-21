@@ -17,6 +17,7 @@ export const ACTION = Object.freeze({
   TOGGLE_RUN: 'toggleRun',
   FIRE: 'fire', // Hunt only: main.js ignores it in the Escape variant
   STRAFE_MOD: 'strafeMod', // Alt: turn keys become side steps while held
+  TOGGLE_STRAFE: 'toggleStrafe', // touch only (no key): turn buttons become side steps
 });
 
 /** Table gelée KeyboardEvent.code -> action (schéma Doom, flèches seules). */
@@ -60,7 +61,8 @@ export function actionForCode(code) {
 /**
  * Intention de mouvement à partir de l'ensemble des actions enfoncées.
  * Deux actions opposées enfoncées ensemble s'annulent (0). EXIT, TOGGLE_MAP, PAUSE,
- * TOGGLE_SOUND, TOGGLE_RUN, FIRE et les valeurs inconnues sont ignorés. Avec STRAFE_MOD
+ * TOGGLE_SOUND, TOGGLE_RUN, TOGGLE_STRAFE (bascule tactile, convertie en amont par
+ * applyTouchStrafe), FIRE et les valeurs inconnues sont ignorés. Avec STRAFE_MOD
  * (Alt), TURN_LEFT / TURN_RIGHT comptent comme STRAFE_LEFT / STRAFE_RIGHT et ne tournent
  * plus ; STRAFE_MOD seul ne bouge rien.
  * Avec « toujours courir » (options.alwaysRun), la course est inversée : la marche

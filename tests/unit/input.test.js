@@ -20,6 +20,7 @@ const EXPECTED_ACTION = {
   TOGGLE_RUN: 'toggleRun',
   FIRE: 'fire',
   STRAFE_MOD: 'strafeMod',
+  TOGGLE_STRAFE: 'toggleStrafe',
 };
 
 const EXPECTED_BINDINGS = {

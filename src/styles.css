@@ -835,18 +835,26 @@ body.fps-active #maze-canvas {
   display: none;
 }
 
+/* Button size: 44px at least (minimum touch target), 56px at most, so the 3D view keeps
+   most of a phone screen. */
 .touch-pad {
-  grid-template-columns: repeat(2, 56px);
-  grid-auto-rows: 56px;
+  --touch-size: clamp(44px, 14vmin, 56px);
+  grid-template-columns: repeat(2, var(--touch-size));
+  grid-auto-rows: var(--touch-size);
   gap: 8px;
   justify-content: center;
   align-content: center;
 }
 
 .touch-pad-move {
-  grid-template-columns: repeat(3, 56px);
-  grid-template-rows: repeat(3, 56px);
+  grid-template-columns: repeat(3, var(--touch-size));
+  grid-template-rows: repeat(3, var(--touch-size));
   grid-auto-rows: auto;
+}
+
+/* « Pas de côté » active: dashed border on ↺ ↻ (now ◀ ▶), a cue beyond the symbol. */
+.touch-pad-move.is-strafe [data-action^="turn"] {
+  border-style: dashed;
 }
 
 .touch-pad-move [data-action="forward"] {
@@ -865,14 +873,20 @@ body.fps-active #maze-canvas {
   grid-area: 3 / 2;
 }
 
+/* Actions: « Tirer » on its own row across both columns (Hunt only), then « Pas de côté »,
+   « Toujours courir », then « Carte », « Pause »: 3 rows at most, like the move pad. */
 .touch-pad-actions {
-  grid-template-columns: repeat(2, minmax(56px, auto));
+  grid-template-columns: repeat(2, minmax(var(--touch-size), auto));
+}
+
+.touch-pad-actions [data-action="fire"] {
+  grid-column: 1 / -1;
 }
 
 .touch-button {
-  min-width: 56px;
+  min-width: var(--touch-size);
   white-space: nowrap;
-  min-height: 56px;
+  min-height: var(--touch-size);
   padding: 0 8px;
   border: 2px solid var(--color-wall);
   border-radius: var(--radius);
@@ -889,16 +903,17 @@ body.fps-active #maze-canvas {
   touch-action: none;
 }
 
-/* Held button, or « Toujours courir » activé (aria-pressed) : même mise en évidence. */
+/* Held button, or « Toujours courir » / « Pas de côté » activé (aria-pressed) : même mise en évidence. */
 .touch-button.is-pressed,
 .touch-button[aria-pressed="true"] {
   background: var(--color-accent);
   border-color: var(--color-text);
 }
 
-/* « Toujours courir » : libellé sur deux lignes centrées, police et marges réduites pour
-   tenir dans la cellule du pavé d'actions à 360 et 375 px de large. */
-.touch-button[data-action="toggleRun"] {
+/* « Toujours courir » et « Pas de côté » : libellé sur deux lignes centrées, police et
+   marges réduites pour tenir dans la cellule du pavé d'actions à 360 et 375 px de large. */
+.touch-button[data-action="toggleRun"],
+.touch-button[data-action="toggleStrafe"] {
   white-space: normal;
   font-size: 0.8rem;
   line-height: 1.1;
@@ -984,7 +999,7 @@ body.fps-active #maze-stage {
   }
 }
 
-@media ((pointer: coarse), (max-width: 600px)) and (orientation: landscape) {
+@media ((pointer: coarse) or (max-width: 600px)) and (orientation: landscape) {
   /* The page is exactly one viewport tall: the play area takes what the exit button,
      the help and the goal leave, so nothing scrolls whatever the text wrapping. */
   body.fps-active .app {

@@ -8,6 +8,7 @@ import {
   pressTouch,
   releaseTouch,
   touchActions,
+  applyTouchStrafe,
 } from '../../src/game/touch-input.js';
 
 const W = 40;
@@ -17,10 +18,10 @@ const grid = { width: W, height: 3, tiles };
 const START = Object.freeze({ x: 1.5, y: 1.5, angle: 0 });
 const DT = 1 / 60;
 
-function run(player, touchState, frames, pressed = new Set()) {
+function run(player, touchState, frames, pressed = new Set(), options = {}) {
   let p = player;
   for (let i = 0; i < frames; i += 1) {
-    p = stepPlayer(p, computeIntent([...pressed, ...touchActions(touchState)]), DT, grid);
+    p = stepPlayer(p, computeIntent([...pressed, ...touchActions(touchState)], options), DT, grid);
   }
   return p;
 }
@@ -35,11 +36,10 @@ test('tactile : appui forward avance, relâchement arrête', () => {
   assert.equal(still.y, moved.y);
 });
 
-test('tactile : forward + run va plus loin que forward seul', () => {
-  const walk = run(START, pressTouch(createTouchState(), 1, ACTION.FORWARD), 30);
-  let s = pressTouch(createTouchState(), 1, ACTION.FORWARD);
-  s = pressTouch(s, 2, ACTION.RUN);
-  const fast = run(START, s, 30);
+test('tactile : forward + toggleRun (alwaysRun) va plus loin que forward seul', () => {
+  const s = pressTouch(createTouchState(), 1, ACTION.FORWARD);
+  const walk = run(START, s, 30);
+  const fast = run(START, s, 30, new Set(), { alwaysRun: true });
   assert.ok(fast.x > walk.x, `${fast.x} <= ${walk.x}`);
 });
 
@@ -62,4 +62,32 @@ test('clavier + tactile sur la même action : un seul mouvement', () => {
   const both = run(START, s, 20, new Set([ACTION.FORWARD]));
   const touchOnly = run(START, s, 20);
   assert.equal(both.x, touchOnly.x);
+});
+
+function runStrafe(player, touchState, frames, strafe) {
+  let p = player;
+  for (let i = 0; i < frames; i += 1) {
+    p = stepPlayer(p, computeIntent(applyTouchStrafe(touchActions(touchState), strafe)), DT, grid);
+  }
+  return p;
+}
+
+test('tactile : turnRight maintenu avec bascule -> pas de côté, angle inchangé', () => {
+  const open = { width: 10, height: 10, tiles: new Uint8Array(100) };
+  const s = pressTouch(createTouchState(), 1, ACTION.TURN_RIGHT);
+  let p = { x: 5.5, y: 5.5, angle: 0 };
+  for (let i = 0; i < 30; i += 1) {
+    p = stepPlayer(p, computeIntent(applyTouchStrafe(touchActions(s), true)), DT, open);
+  }
+  assert.equal(p.angle, 0);
+  assert.ok(Math.hypot(p.x - 5.5, p.y - 5.5) > 0.3, 'déplacé latéralement');
+  assert.ok(Math.abs(p.x - 5.5) < 1e-9, 'perpendiculaire au regard');
+});
+
+test('tactile : turnRight sans bascule -> angle change, position inchangée', () => {
+  const s = pressTouch(createTouchState(), 1, ACTION.TURN_RIGHT);
+  const p = runStrafe(START, s, 30, false);
+  assert.notEqual(p.angle, START.angle);
+  assert.equal(p.x, START.x);
+  assert.equal(p.y, START.y);
 });

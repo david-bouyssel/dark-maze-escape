@@ -7,9 +7,7 @@ export const TOUCH_ACTIONS = Object.freeze([
   ACTION.BACKWARD,
   ACTION.TURN_LEFT,
   ACTION.TURN_RIGHT,
-  ACTION.STRAFE_LEFT,
-  ACTION.STRAFE_RIGHT,
-  ACTION.RUN,
+  ACTION.TOGGLE_STRAFE, // toggle: turn buttons become side steps (applyTouchStrafe)
   ACTION.TOGGLE_RUN,
   ACTION.TOGGLE_MAP,
   ACTION.PAUSE,
@@ -53,9 +51,9 @@ export function createTouchState() {
 
 /**
  * A finger lands on a button that holds an action.
- * Same pointerId already present: its action is replaced. TOGGLE_MAP, TOGGLE_RUN and PAUSE
- * (toggles, not held), unknown action, non-integer pointerId or full state: same reference
- * returned.
+ * Same pointerId already present: its action is replaced. TOGGLE_MAP, TOGGLE_RUN,
+ * TOGGLE_STRAFE and PAUSE (toggles, not held), unknown action, non-integer pointerId or
+ * full state: same reference returned.
  * @param {TouchState} state
  * @param {number} pointerId
  * @param {string} action
@@ -65,7 +63,8 @@ export function createTouchState() {
 export function pressTouch(state, pointerId, action) {
   assertState(state);
   if (!Number.isInteger(pointerId) || action === ACTION.TOGGLE_MAP
-    || action === ACTION.TOGGLE_RUN || action === ACTION.PAUSE
+    || action === ACTION.TOGGLE_RUN || action === ACTION.TOGGLE_STRAFE
+    || action === ACTION.PAUSE
     || touchActionFor(action) === null) {
     return state;
   }
@@ -104,4 +103,32 @@ export function releaseTouch(state, pointerId) {
 export function touchActions(state) {
   assertState(state);
   return Object.freeze([...new Set(state.pointers.map((entry) => entry.action))]);
+}
+
+/**
+ * Held actions as seen by computeIntent, with the "side step" toggle applied.
+ * strafe true: TURN_LEFT -> STRAFE_LEFT, TURN_RIGHT -> STRAFE_RIGHT; other actions
+ * unchanged. Non-boolean strafe = false. Frozen result, no duplicates, order kept.
+ * @param {Iterable<string>} actions  for example touchActions(state)
+ * @param {boolean} strafe
+ * @returns {ReadonlyArray<string>}
+ * @throws {TypeError} actions not iterable
+ */
+export function applyTouchStrafe(actions, strafe) {
+  if (actions === null || actions === undefined
+    || typeof actions[Symbol.iterator] !== 'function') {
+    throw new TypeError('actions must be iterable');
+  }
+  const on = strafe === true;
+  const result = new Set();
+  for (const action of actions) {
+    if (on && action === ACTION.TURN_LEFT) {
+      result.add(ACTION.STRAFE_LEFT);
+    } else if (on && action === ACTION.TURN_RIGHT) {
+      result.add(ACTION.STRAFE_RIGHT);
+    } else {
+      result.add(action);
+    }
+  }
+  return Object.freeze([...result]);
 }

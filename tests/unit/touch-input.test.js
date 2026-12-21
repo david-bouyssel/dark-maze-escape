@@ -12,18 +12,18 @@ import {
   pressTouch,
   releaseTouch,
   touchActions,
+  applyTouchStrafe,
 } from '../../src/game/touch-input.js';
 
 const EXPECTED = [
   ACTION.FORWARD, ACTION.BACKWARD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT,
-  ACTION.STRAFE_LEFT, ACTION.STRAFE_RIGHT, ACTION.RUN, ACTION.TOGGLE_RUN, ACTION.TOGGLE_MAP,
-  ACTION.PAUSE, ACTION.FIRE,
+  ACTION.TOGGLE_STRAFE, ACTION.TOGGLE_RUN, ACTION.TOGGLE_MAP, ACTION.PAUSE, ACTION.FIRE,
 ];
 
-test('TOUCH_ACTIONS : gelé, 11 actions du plan (dont PAUSE et FIRE), sans EXIT', () => {
+test('TOUCH_ACTIONS : gelé, 9 actions du plan (dont PAUSE et FIRE), sans EXIT', () => {
   assert.ok(Object.isFrozen(TOUCH_ACTIONS));
   const values = Array.isArray(TOUCH_ACTIONS) ? [...TOUCH_ACTIONS] : Object.values(TOUCH_ACTIONS);
-  assert.equal(values.length, 11);
+  assert.equal(values.length, 9);
   assert.ok(values.includes('pause'));
   assert.ok(values.includes('fire'));
   assert.deepEqual([...values].sort(), [...EXPECTED].sort());
@@ -37,7 +37,7 @@ test('MAX_TOUCH_POINTERS : entier positif', () => {
 
 test('touchActionFor : valeurs valides à l’identique, le reste donne null', () => {
   for (const a of EXPECTED) assert.equal(touchActionFor(a), a);
-  for (const bad of ['exit', '', '__proto__', 'toString', 'constructor', null, undefined, 3, {}, [], ['forward']]) {
+  for (const bad of ['exit', 'run', 'strafeLeft', 'strafeRight', '','__proto__', 'toString', 'constructor', null, undefined, 3, {}, [], ['forward']]) {
     assert.equal(touchActionFor(bad), null, String(bad));
   }
 });
@@ -72,11 +72,13 @@ test('pressTouch : entrées invalides renvoient la même référence', () => {
   assert.equal(pressTouch(s, 2, ACTION.TOGGLE_MAP), s);
   assert.equal(pressTouch(s, 2, ACTION.PAUSE), s);
   assert.equal(pressTouch(s, 2, ACTION.TOGGLE_RUN), s);
+  assert.equal(pressTouch(s, 2, ACTION.TOGGLE_STRAFE), s);
+  assert.equal(pressTouch(s, 2, ACTION.RUN), s);
   assert.equal(pressTouch(s, 2, 'exit'), s);
   assert.equal(pressTouch(s, 2, 'nope'), s);
   assert.equal(pressTouch(s, 2, undefined), s);
   for (const id of [1.5, NaN, '1', null, undefined, Infinity]) {
-    assert.equal(pressTouch(s, id, ACTION.RUN), s, String(id));
+    assert.equal(pressTouch(s, id, ACTION.FORWARD), s, String(id));
   }
 });
 
@@ -84,7 +86,7 @@ test('pressTouch : plafond MAX_TOUCH_POINTERS', () => {
   let s = createTouchState();
   for (let i = 0; i < MAX_TOUCH_POINTERS; i += 1) s = pressTouch(s, i, ACTION.FORWARD);
   assert.equal(s.pointers.length, MAX_TOUCH_POINTERS);
-  assert.equal(pressTouch(s, 999, ACTION.RUN), s);
+  assert.equal(pressTouch(s, 999, ACTION.FIRE), s);
 });
 
 test('releaseTouch : retire le bon doigt, absent = même référence', () => {
@@ -116,7 +118,7 @@ test('multi-touch avec computeIntent', () => {
   assert.equal(a.move, 1);
   assert.equal(a.turn, -1);
   const b = computeIntent(touchActions(press([1, ACTION.FORWARD], [2, ACTION.RUN])));
-  assert.equal(b.run, true);
+  assert.equal(b.run, false, 'RUN refusé au tactile');
   assert.equal(b.move, 1);
   const c = computeIntent(touchActions(press([1, ACTION.FORWARD], [2, ACTION.BACKWARD])));
   assert.equal(c.move, 0);
@@ -162,4 +164,49 @@ test('FIRE maintenu par pressTouch, relâché par releaseTouch ; ignoré par com
   assert.deepEqual({ ...computeIntent(touchActions(s2)) }, { move: 1, strafe: 0, turn: 0, run: false });
   const s3 = releaseTouch(s2, 7);
   assert.deepEqual([...touchActions(s3)], [ACTION.FORWARD]);
+});
+
+test('applyTouchStrafe : faux = identique ; vrai convertit ↺ ↻ seulement ; gelé, sans doublon, ordre gardé', () => {
+  const input = [ACTION.FORWARD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT, ACTION.FIRE];
+  const off = applyTouchStrafe(input, false);
+  assert.deepEqual([...off], input);
+  assert.ok(Object.isFrozen(off));
+  const on = applyTouchStrafe(input, true);
+  assert.deepEqual([...on], [ACTION.FORWARD, ACTION.STRAFE_LEFT, ACTION.STRAFE_RIGHT, ACTION.FIRE]);
+  assert.ok(Object.isFrozen(on));
+  assert.deepEqual([...applyTouchStrafe([ACTION.TURN_LEFT, ACTION.STRAFE_LEFT, ACTION.FORWARD, ACTION.FORWARD], true)],
+    [ACTION.STRAFE_LEFT, ACTION.FORWARD]);
+  assert.deepEqual(input, [ACTION.FORWARD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT, ACTION.FIRE], 'entrée non mutée');
+});
+
+test('applyTouchStrafe : strafe non booléen = faux ; itérables acceptés', () => {
+  for (const bad of [1, 'true', null, undefined, {}, []]) {
+    assert.deepEqual([...applyTouchStrafe([ACTION.TURN_LEFT], bad)], [ACTION.TURN_LEFT], String(bad));
+  }
+  const s = pressTouch(createTouchState(), 1, ACTION.TURN_RIGHT);
+  assert.deepEqual([...applyTouchStrafe(touchActions(s), true)], [ACTION.STRAFE_RIGHT]);
+  assert.deepEqual([...applyTouchStrafe(new Set([ACTION.TURN_LEFT]), true)], [ACTION.STRAFE_LEFT]);
+});
+
+test('applyTouchStrafe : entrée non itérable = TypeError ; valeurs hostiles recopiées', () => {
+  for (const bad of [null, undefined, 3, {}, true]) {
+    assert.throws(() => applyTouchStrafe(bad, true), TypeError, String(bad));
+  }
+  const evil = { x: 1 };
+  assert.deepEqual([...applyTouchStrafe(['__proto__', evil, 'constructor'], true)], ['__proto__', evil, 'constructor']);
+});
+
+test('applyTouchStrafe + computeIntent : pas de côté, rotation nulle', () => {
+  assert.deepEqual({ ...computeIntent(applyTouchStrafe([ACTION.TURN_LEFT], true)) },
+    { move: 0, strafe: -1, turn: 0, run: false });
+  assert.equal(computeIntent(applyTouchStrafe([ACTION.TURN_RIGHT], true)).strafe, 1);
+  const both = computeIntent(applyTouchStrafe([ACTION.FORWARD, ACTION.TURN_RIGHT], true));
+  assert.equal(both.move, 1);
+  assert.equal(both.strafe, 1);
+  assert.equal(both.turn, 0);
+  assert.equal(computeIntent(applyTouchStrafe([ACTION.TURN_RIGHT], false)).turn, 1);
+});
+
+test('TOGGLE_STRAFE : ignoré par computeIntent, absent des raccourcis clavier', () => {
+  assert.deepEqual({ ...computeIntent([ACTION.TOGGLE_STRAFE]) }, { move: 0, strafe: 0, turn: 0, run: false });
 });

@@ -176,7 +176,7 @@ const TOUCH_KEYS = [
   'touch.forward', 'touch.forwardLabel', 'touch.backward', 'touch.backwardLabel',
   'touch.turnLeft', 'touch.turnLeftLabel', 'touch.turnRight', 'touch.turnRightLabel',
   'touch.strafeLeft', 'touch.strafeLeftLabel', 'touch.strafeRight', 'touch.strafeRightLabel',
-  'touch.run', 'touch.runLabel', 'touch.map', 'touch.mapLabel',
+  'touch.strafeMode', 'touch.strafeModeLabel', 'touch.map', 'touch.mapLabel',
   'touch.pause', 'touch.pauseLabel',
 ];
 
@@ -189,8 +189,11 @@ test('tactile : clés touch.* présentes et non vides', () => {
 
 test('tactile : textes clés du plan', () => {
   assert.equal(fr['touch.forwardLabel'], 'Avancer');
-  assert.equal(fr['touch.run'], 'Courir');
+  assert.equal(fr['touch.strafeMode'], 'Pas de côté');
   assert.equal(fr['touch.map'], 'Carte');
+  // Tactile allégé (T7) : plus de bouton « Courir » maintenu.
+  assert.equal(fr['touch.run'], undefined);
+  assert.equal(fr['touch.runLabel'], undefined);
 });
 
 test('tactile : index.html, chaque data-i18n et data-i18n-aria-label a sa clé', () => {

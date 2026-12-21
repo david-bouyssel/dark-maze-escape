@@ -210,7 +210,7 @@ describe('sécurité du câblage tactile de main.js (DOM factice)', () => {
     });
 
     test('rafale de 200 doigts : aucune exception, une seule image en attente', () => {
-      const b = makeButton('run');
+      const b = makeButton('forward');
       for (let i = 100; i < 300; i++) {
         assert.doesNotThrow(() => pad().dispatch('pointerdown', pointerEvent(b, i)));
       }
