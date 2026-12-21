@@ -134,7 +134,7 @@ describe('shooter-round.js : entrées hostiles et ressources bornées', () => {
     assert.ok(maxExplosions <= 5, `explosions simultanées : ${maxExplosions}`);
   });
 
-  test('cadence : au plus un tir par SHOT.cooldown, même avec un dt minuscule en rafale', () => {
+  test('cadence : au plus un tir par settings.fireCooldown, même avec un dt minuscule en rafale', () => {
     let round = createShooterRound({ ...base, monsterCount: 1 });
     let shots = 0;
     for (let i = 0; i < 1000; i++) {
@@ -143,7 +143,7 @@ describe('shooter-round.js : entrées hostiles et ressources bornées', () => {
       shots += step.events.filter((e) => e.type === 'shot').length;
       if (round.state.status !== 'playing') break;
     }
-    assert.ok(shots <= Math.floor(1 / SHOT.cooldown) + 1, `tirs en 1 s : ${shots}`);
+    assert.ok(shots <= Math.floor(1 / round.settings.fireCooldown) + 1, `tirs en 1 s : ${shots}`);
   });
 
   test('fire non booléen (truthy forgé) : aucun tir', () => {

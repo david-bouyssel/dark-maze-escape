@@ -24,6 +24,7 @@ import {
   shooterRoundDanger,
   liveMonsters,
   monsterSeedFor,
+  fireCooldownFraction,
 } from '../../src/game/shooter-round.js';
 import { gridFromRows } from './fps-test-grids.js';
 
@@ -201,15 +202,29 @@ describe('stepShooterRound : tir', () => {
     assert.equal(shots[0].x, step.round.player.x);
     assert.equal(shots[0].y, step.round.player.y);
     assert.equal(step.round.projectiles.length, 1);
-    assert.equal(step.round.fireCooldown, SHOT.cooldown);
+    assert.equal(step.round.fireCooldown, step.round.settings.fireCooldown);
+    assert.equal(step.round.fireCooldown, 0.7);
     assert.ok(Object.isFrozen(step.events));
     assert.ok(Object.isFrozen(shots[0]));
   });
 
-  test('cadence : deux tirs à 0,5 s d’écart, pas avant', () => {
-    const { frames } = run(corridorRound(), 24, DT, { fire: true });
+  test('cadence (normal, 0,7 s arrondi à l’image) : tirs aux images 0, 12 et 24', () => {
+    const { frames } = run(corridorRound(), 26, DT, { fire: true });
     const shotFrames = frames.map((f, i) => (ofType(f.events, 'shot').length > 0 ? i : -1)).filter((i) => i >= 0);
-    assert.deepEqual(shotFrames, [0, 8, 16]);
+    assert.deepEqual(shotFrames, [0, 12, 24]);
+  });
+
+  test('après un tir, fireCooldown = réglage de chaque difficulté', () => {
+    for (const id of DIFFICULTY_IDS) {
+      const step = stepShooterRound(corridorRound(1, 7, id), STILL, DT, 0, true);
+      assert.equal(step.round.fireCooldown, difficultySettings(id).fireCooldown, id);
+    }
+  });
+
+  test('facile tire plus souvent que cauchemar sur 3 s', () => {
+    const count = (id) => run(corridorRound(1, 7, id), 48, DT, { fire: true }).frames
+      .filter((f) => ofType(f.events, 'shot').length > 0).length;
+    assert.ok(count('easy') > count('nightmare'));
   });
 
   test('fire = false : aucun tir', () => {
@@ -219,10 +234,10 @@ describe('stepShooterRound : tir', () => {
   });
 
   test('tir après relâchement : le cooldown continue de décroître sans tir', () => {
-    const fire = (i) => i === 0 || i === 4 || i === 9;
-    const { frames } = run(corridorRound(), 12, DT, { fire });
+    const fire = (i) => i === 0 || i === 4 || i === 12;
+    const { frames } = run(corridorRound(), 16, DT, { fire });
     const shotFrames = frames.map((f, i) => (ofType(f.events, 'shot').length > 0 ? i : -1)).filter((i) => i >= 0);
-    assert.deepEqual(shotFrames, [0, 9], 'image 4 refusée (cooldown), image 9 acceptée');
+    assert.deepEqual(shotFrames, [0, 12], 'image 4 refusée (cooldown), image 12 acceptée');
   });
 
   test('maxProjectiles : pas de 9e boule, pas de SHOT', () => {
@@ -585,4 +600,42 @@ test('la Fuite ne passe jamais par shooter-round.js (round.js ne l’importe pas
   const code = readFileSync(new URL('../../src/game/round.js', import.meta.url), 'utf8');
   assert.doesNotMatch(code, /shooter-round|projectile/);
   assert.equal(MONSTER.graceDuration, 3, 'grâce de la Fuite inchangée');
+});
+
+describe('fireCooldownFraction', () => {
+  const DT = 1 / 16;
+
+  test('0 sur une manche neuve, 1 après un tir, ~0,5 à mi-délai, 0 une fois écoulé', () => {
+    const r0 = corridorRound();
+    assert.equal(fireCooldownFraction(r0), 0);
+    const shot = stepShooterRound(r0, STILL, DT, 0, true).round;
+    assert.equal(fireCooldownFraction(shot), 1);
+    const half = forge(shot, { fireCooldown: shot.settings.fireCooldown / 2 });
+    assert.ok(Math.abs(fireCooldownFraction(half) - 0.5) < 1e-9);
+    assert.equal(fireCooldownFraction(forge(shot, { fireCooldown: 0 })), 0);
+  });
+
+  test('0 sur une manche finie, borné à [0, 1]', () => {
+    const r0 = corridorRound();
+    const over = forge(r0, { fireCooldown: 0.5, state: Object.freeze({ status: GAME_STATUS.LOST }) });
+    assert.equal(fireCooldownFraction(over), 0);
+    assert.equal(fireCooldownFraction(forge(r0, { fireCooldown: 99 })), 1);
+  });
+
+  test('TypeError : manche mal formée ou settings.fireCooldown absent, nul ou NaN', () => {
+    const r0 = corridorRound();
+    assert.throws(() => fireCooldownFraction(null), TypeError);
+    for (const bad of [undefined, 0, NaN]) {
+      const settings = Object.freeze({ ...r0.settings, fireCooldown: bad });
+      assert.throws(() => fireCooldownFraction(forge(r0, { settings })), TypeError);
+    }
+  });
+
+  test('maxProjectiles toujours respecté', () => {
+    const r0 = corridorRound();
+    const balls = Object.freeze(Array.from({ length: SHOT.maxProjectiles },
+      (_, i) => Object.freeze({ x: 3 + i, y: 1.5, dx: 1, dy: 0, age: 0 })));
+    const step = stepShooterRound(forge(r0, { projectiles: balls }), STILL, 0.001, 0, true);
+    assert.ok(step.round.projectiles.length <= SHOT.maxProjectiles);
+  });
 });

@@ -10,7 +10,6 @@ import { isWallTile } from '../maze/grid.js';
 /** Réglages des boules. Unités : tuiles et secondes. */
 export const SHOT = Object.freeze({
   speed: 10, // tiles / s (run 4.5)
-  cooldown: 0.5, // s between two shots
   spawnOffset: 0.25, // tiles in front of the player
   hitRadius: 0.45, // ball-monster distance that triggers the explosion
   maxLifetime: 3, // s, safety net (range 30 tiles)

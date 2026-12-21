@@ -162,6 +162,6 @@ export const de = Object.freeze({
   'rules.shooterControlsMouse': 'Maus: Klicke in die Ansicht, um sie zu erfassen, und bewege sie dann zum Drehen. Linksklick zum Schießen. Esc gibt sie frei.',
   'rules.shooterControlsTouch': 'Touch: Tasten ▲ ▼ ↺ ↻ ◀ ▶ zum Bewegen, „Schießen“ für eine Kugel, dann „Rennen“, „Karte“ und „Pause“.',
   'rules.shooterGoal': 'Erreiche den Ausgang und lass die Monster explodieren, die dir den Weg versperren. Berührt dich ein Monster, verlierst du. Du wählst 1 bis 5 Monster auf dem Bildschirm zur Labyrinth-Auswahl.',
-  'rules.shooterFire': 'Schieß Kugeln mit Strg, dem Linksklick (Maus erfasst) oder „Schießen“: eine pro halbe Sekunde, ohne Limit. Eine Kugel fliegt geradeaus und erlischt an einer Wand; ein getroffenes Monster explodiert.',
+  'rules.shooterFire': 'Schieß Kugeln mit Strg, dem Linksklick (Maus erfasst) oder „Schießen“: ein roter Balken oben im Bild leert sich zwischen zwei Schüssen, je nach Schwierigkeit schneller oder langsamer. Eine Kugel fliegt geradeaus und erlischt an einer Wand; ein getroffenes Monster explodiert.',
   'rules.shooterRespawn': '2 Sekunden später kehrt das Monster weit von dir entfernt zurück. Der Zähler zeigt, wie viele Monster du getötet hast; es wird kein Punktestand gespeichert.',
 });

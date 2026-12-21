@@ -161,6 +161,6 @@ export const fr = Object.freeze({
   'rules.shooterControlsMouse': 'Souris : clique dans la vue pour la capturer, puis bouge-la pour tourner. Clic gauche pour tirer. Échap la libère.',
   'rules.shooterControlsTouch': 'Tactile : boutons ▲ ▼ ↺ ↻ ◀ ▶ pour te déplacer, « Tirer » pour lancer une boule, puis « Courir », « Carte » et « Pause ».',
   'rules.shooterGoal': 'Atteins la sortie et fais exploser les monstres qui te barrent la route. Un contact avec un monstre te fait perdre. Tu choisis de 1 à 5 monstres sur l’écran de choix du labyrinthe.',
-  'rules.shooterFire': 'Tire des boules avec Ctrl, le clic gauche (souris capturée) ou « Tirer » : une toutes les demi-secondes, sans limite. Une boule file droit et s’éteint contre un mur ; un monstre touché explose.',
+  'rules.shooterFire': 'Tire des boules avec Ctrl, le clic gauche (souris capturée) ou « Tirer » : une barre rouge en haut de la vue se vide entre deux tirs, plus ou moins vite selon la difficulté. Une boule file droit et s’éteint contre un mur ; un monstre touché explose.',
   'rules.shooterRespawn': '2 secondes après, le monstre renaît loin de toi. Le compteur garde le nombre de monstres tués, sans score enregistré.',
 });

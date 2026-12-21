@@ -49,7 +49,7 @@ describe('constantes', () => {
   test('chaque niveau : exactement les 4 clés monster et un fogDistance fini > 0', () => {
     for (const id of DIFFICULTY_IDS) {
       const s = DIFFICULTY_SETTINGS[id];
-      assert.deepEqual(Object.keys(s).sort(), ['fogDistance', 'monster', 'monsterRunning'], id);
+      assert.deepEqual(Object.keys(s).sort(), ['fireCooldown', 'fogDistance', 'monster', 'monsterRunning'], id);
       assert.deepEqual(Object.keys(s.monster).sort(), MONSTER_KEYS, id);
       for (const k of MONSTER_KEYS) {
         assert.ok(Number.isFinite(s.monster[k]) && s.monster[k] > 0, `${id}.${k}`);
@@ -101,6 +101,14 @@ describe('constantes', () => {
       { chaseSpeed: 4.1, chaseDistance: 12, graceDuration: 1.5, sightDistance: 16 });
     assert.equal(DIFFICULTY_SETTINGS.easy.fogDistance, 8);
     assert.equal(DIFFICULTY_SETTINGS.nightmare.fogDistance, 4.5);
+  });
+
+  test('fireCooldown : 0.3 / 0.7 / 1.3, ordre strict, dans ]0, 2]', () => {
+    assert.equal(DIFFICULTY_SETTINGS.easy.fireCooldown, 0.3);
+    assert.equal(DIFFICULTY_SETTINGS.normal.fireCooldown, 0.7);
+    assert.equal(DIFFICULTY_SETTINGS.nightmare.fireCooldown, 1.3);
+    const [e, n, h] = ORDERED.map((id) => DIFFICULTY_SETTINGS[id].fireCooldown);
+    assert.ok(0 < e && e < n && n < h && h <= 2);
   });
 
   test('marche < chaseSpeed < course pour chaque niveau (2.5 < v < 4.5)', () => {

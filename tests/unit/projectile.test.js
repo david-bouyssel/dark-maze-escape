@@ -19,7 +19,7 @@ const list = (...b) => Object.freeze(b);
 describe('SHOT', () => {
   test('valeurs du plan, gelé', () => {
     assert.deepEqual({ ...SHOT }, {
-      speed: 10, cooldown: 0.5, spawnOffset: 0.25, hitRadius: 0.45, maxLifetime: 3,
+      speed: 10, spawnOffset: 0.25, hitRadius: 0.45, maxLifetime: 3,
       maxSubstep: 0.2, maxProjectiles: 8, worldSize: 0.22,
     });
     assert.ok(Object.isFrozen(SHOT));

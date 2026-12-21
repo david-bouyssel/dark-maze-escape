@@ -162,6 +162,6 @@ export const pt = Object.freeze({
   'rules.shooterControlsMouse': 'Mouse: clique na visão para capturá-lo e mova-o para girar. Clique esquerdo para atirar. Esc o libera.',
   'rules.shooterControlsTouch': 'Toque: botões ▲ ▼ ↺ ↻ ◀ ▶ para se mover, «Disparar» para lançar uma bola, depois «Correr», «Mapa» e «Pausa».',
   'rules.shooterGoal': 'Alcance a saída e faça explodir os monstros que bloqueiam o caminho. Se um monstro tocar em você, você perde. Escolha de 1 a 5 monstros na tela de escolha do labirinto.',
-  'rules.shooterFire': 'Dispare bolas com Ctrl, o clique esquerdo (rato capturado) ou «Disparar»: uma a cada meio segundo, sem limite. Uma bola segue a direito e apaga-se contra uma parede; um monstro atingido explode.',
+  'rules.shooterFire': 'Dispare bolas com Ctrl, o clique esquerdo (rato capturado) ou «Disparar»: uma barra vermelha no topo da vista esvazia-se entre dois disparos, mais ou menos depressa conforme a dificuldade. Uma bola segue a direito e apaga-se contra uma parede; um monstro atingido explode.',
   'rules.shooterRespawn': '2 segundos depois, o monstro renasce longe de si. O contador guarda o número de monstros abatidos, sem pontuação guardada.',
 });

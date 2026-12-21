@@ -7,7 +7,7 @@
 // 2. time += dt, applyMouseTurn, stepPlayer, running, advanceStats, checkVictory.
 //    Victoire : on s'arrête là (la sortie passe avant tout).
 // 3. fireCooldown = max(0, fireCooldown - dt). Si fire === true, fireCooldown === 0 et moins
-//    de SHOT.maxProjectiles boules : une boule est créée, fireCooldown = SHOT.cooldown,
+//    de SHOT.maxProjectiles boules : une boule est créée, fireCooldown = settings.fireCooldown,
 //    événement SHOT { x, y } (position du joueur).
 // 4. Chaque monstre vivant fait stepMonster (monsterRunning si le joueur court) ; ses
 //    événements sont concaténés dans l'ordre des emplacements.
@@ -126,6 +126,9 @@ function assertShooterRound(round) {
     || typeof round.player !== 'object'
     || round.settings === null
     || typeof round.settings !== 'object'
+    || typeof round.settings.fireCooldown !== 'number'
+    || !Number.isFinite(round.settings.fireCooldown)
+    || round.settings.fireCooldown <= 0
     || typeof round.time !== 'number'
     || !Number.isFinite(round.time)
     || !Array.isArray(round.slots)
@@ -231,7 +234,7 @@ export function stepShooterRound(round, intent, dt, turn = 0, fire = false) {
   let projectiles = round.projectiles;
   if (fire === true && fireCooldown === 0 && projectiles.length < SHOT.maxProjectiles) {
     projectiles = Object.freeze([...projectiles, createProjectile(player)]);
-    fireCooldown = SHOT.cooldown;
+    fireCooldown = round.settings.fireCooldown;
     events.push(Object.freeze({ type: SHOOTER_EVENT.SHOT, x: player.x, y: player.y }));
   }
 
@@ -396,6 +399,19 @@ function respawnTile(round, player, slots, rngState) {
     rngState: monsterRng,
     respawnRngState: nextRng,
   };
+}
+
+/**
+ * Part restante du délai de tir, pour la barre : 0 si la manche est finie, sinon
+ * clamp(round.fireCooldown / round.settings.fireCooldown, 0, 1).
+ * @param {ShooterRound} round
+ * @returns {number} 0..1 (1 juste après un tir, 0 = tir possible)
+ * @throws {TypeError} manche mal formée
+ */
+export function fireCooldownFraction(round) {
+  assertShooterRound(round);
+  if (isGameOver(round.state)) return 0;
+  return Math.min(1, Math.max(0, round.fireCooldown / round.settings.fireCooldown));
 }
 
 /**

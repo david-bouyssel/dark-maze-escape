@@ -41,10 +41,10 @@ src/                             # racine servie au navigateur (et seulement ell
     pause.js                     # PAUSE_REASON, createPauseState, pauseGame, resumeGame, isPaused, canPause
     monster.js                   # monstre (pur) : createMonster (placement.avoid), createMonsterAt, stepMonster, isCatching, monsterSprite, MONSTER
     danger.js                    # indicateur de danger (pur) : dangerLevel(pathDistance), DANGER (niveau 0..1 selon la distance de chemin)
-    difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance), isDifficulty, difficultySettings
+    difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance + fireCooldown : délai entre deux tirs de la Chasse, 0,3 / 0,7 / 1,3 s ; Fuite l'ignore), isDifficulty, difficultySettings
     game-variant.js              # versions (pur, n'importe rien) : GAME_VARIANT (escape, shooter), GAME_VARIANT_IDS, isGameVariant, MONSTER_COUNT (1..5, défaut 1), isMonsterCount
     projectile.js                # boules de la Chasse (pur, n'importe que ../maze/grid.js) : SHOT, createProjectile, stepProjectiles (sous-pas, mur, touche)
-    shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isShooterRoundOver, shooterRoundDanger, liveMonsters
+    shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isShooterRoundOver, shooterRoundDanger, liveMonsters, fireCooldownFraction (part 0..1 du délai de tir restant, pour la barre)
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
     replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording (monsterSlots), recordReplaySample, recordReplayExplosion, finishReplay, replaySampleAt, replayExplosionsAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
     score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v1, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
@@ -175,7 +175,7 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   `canPause` exige une manche hors pause et non finie. Vit dans `main.js` (`pauseState`),
   hors de `GameState` ; remis à zéro par `startRound()` et `exitFps()`.
 - **Difficulté** (`difficulty.js`) : trois niveaux (`easy`, `normal`, `nightmare`), chacun
-  `{ monster, monsterRunning, fogDistance }` gelé en profondeur. `monsterRunning` =
+  `{ monster, monsterRunning, fogDistance, fireCooldown }` gelé en profondeur. `monsterRunning` =
   `monster` + `hearingDistance` (facile 0, normal 18, cauchemar 24 tuiles de chemin) +
   `loseTime` (facile 1,5 ; normal 2,5 ; cauchemar 3,5 s) + `calmDuration` (facile 6 ; normal 4 ;
   cauchemar 3 s), appliqué par `stepRound` quand le joueur court. `loseTime` et
@@ -511,6 +511,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     `mousedown`, `pointerdown`) est consommé par l'image. Effets : échantillon de replay
     (`slots.map(s => s.monster)`, `null` = emplacement vide), `recordReplayExplosion` par
     `EXPLOSION`, annonce `shooter.killAnnouncement`, compteur `#kill-counter` (textContent),
+    barre rouge de temporisation du tir `#fire-cooldown` (`renderFireCooldown`, `scaleX` =
+    `fireCooldownFraction(round)`, masquée à 0 ; rendue à chaque image et aux changements d'écran),
     sons (bong, alerte, cri : `selectLoudestEvent` pour le panoramique ; `playShot` au centre ;
     `playExplosion(explosionGain(d), pan)` ; `playRespawn`), légendes de tous les événements.
     Rendu : monstres vivants, boules (`elevation` 0,39, `emissive`) et explosions

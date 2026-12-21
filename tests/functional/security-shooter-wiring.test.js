@@ -21,12 +21,12 @@ const ELEMENT_IDS = [ 'victory-hint',
   // version-tir
   'version-screen', 'version-escape-button', 'version-shooter-button', 'title-version-button', 'title-tagline',
   'game-subtitle', 'field-monsters', 'maze-monsters', 'touch-fire-button',
-  'kill-counter', 'end-stat-kills', 'replay-legend', 'rules-shooter', 'rules-escape',
+  'kill-counter', 'fire-cooldown', 'end-stat-kills', 'replay-legend', 'rules-shooter', 'rules-escape',
 ];
 const HIDDEN_AT_LOAD = new Set([ 'victory-hint', 'sound-captions', 'end-replay-button', 'replay-controls',
   'fps-exit-button', 'sound-toggle-button', 'fps-goal', 'end-screen',
   'touch-pad-move', 'touch-pad-actions', 'pause-screen',
-  'field-monsters', 'touch-fire-button', 'kill-counter', 'end-stat-kills',
+  'field-monsters', 'touch-fire-button', 'kill-counter', 'fire-cooldown', 'end-stat-kills',
   'rules-shooter',
 ]);
 const htmlWrites = [];

@@ -34,6 +34,7 @@ import {
   SHOOTER,
   SHOOTER_EVENT,
   createShooterRound,
+  fireCooldownFraction,
   isShooterRoundOver,
   liveMonsters,
   shooterRoundDanger,
@@ -202,6 +203,7 @@ const monstersField = document.getElementById('field-monsters');
 const monstersSelect = document.getElementById('maze-monsters');
 const touchFireButton = document.getElementById('touch-fire-button');
 const killCounter = document.getElementById('kill-counter');
+const fireCooldownBar = document.getElementById('fire-cooldown');
 const endStatKills = document.getElementById('end-stat-kills');
 const replayLegend = document.getElementById('replay-legend');
 const rulesShooter = document.getElementById('rules-shooter');
@@ -861,6 +863,7 @@ function updateShooterFrame(dt) {
     announce(t('shooter.killAnnouncement', { count: round.kills }));
     renderKillCounter();
   }
+  renderFireCooldown();
   if (step.ended) {
     endRound();
   }
@@ -925,6 +928,23 @@ function renderKillCounter() {
   const visible = viewMode === VIEW_FPS && currentScreen !== SCREEN.REPLAY && isShooterRound(round);
   killCounter.hidden = !visible;
   killCounter.textContent = visible ? t('shooter.kills', { count: round.kills }) : '';
+}
+
+/**
+ * Barre rouge de temporisation du tir (Chasse) : visible en FPS, en partie, manche en cours,
+ * tant que le délai n'est pas écoulé. Seuls hidden et style.transform changent.
+ */
+function renderFireCooldown() {
+  if (fireCooldownBar === null) {
+    return;
+  }
+  const fraction = viewMode === VIEW_FPS && currentScreen === SCREEN.PLAY && isShooterRound(round)
+    ? fireCooldownFraction(round)
+    : 0;
+  fireCooldownBar.hidden = fraction <= 0;
+  if (fraction > 0) {
+    fireCooldownBar.style.transform = `scaleX(${fraction})`;
+  }
 }
 
 /**
@@ -1370,6 +1390,7 @@ function startRound() {
   clearRoundStatus();
   clearCaptions();
   renderKillCounter();
+  renderFireCooldown();
   return true;
 }
 
@@ -1609,6 +1630,7 @@ function openReplay() {
   clearCaptions();
   soundCaptions.hidden = true;
   renderKillCounter();
+  renderFireCooldown();
   replayControls.hidden = false;
   canvas.setAttribute('aria-label', t('replay.canvasLabel'));
   replayPlayback = Object.freeze({ ...createReplayPlayback(), time: 0, speedIndex: 0, playing: true });
@@ -1631,6 +1653,7 @@ function closeReplay() {
   fpsGoal.hidden = false;
   setTouchPadsHidden(false);
   renderKillCounter();
+  renderFireCooldown();
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
   // Last FPS image (end-of-round image) under the end screen.
   render();
@@ -1764,6 +1787,7 @@ function enterFps() {
   document.body.classList.add('fps-active');
   fpsGoal.hidden = false;
   renderKillCounter();
+  renderFireCooldown();
   canvas.setAttribute('aria-label', t('canvas.labelFps'));
   clearHeldActions();
   // First call creates the audio context, inside the click gesture (autoplay policy).
@@ -1802,6 +1826,7 @@ function exitFps() {
   clearRoundStatus();
   clearCaptions();
   renderKillCounter();
+  renderFireCooldown();
   canvas.setAttribute('aria-label', t('canvas.label'));
   // Redraws the top view and focuses « Jouer ».
   applyScreen(SCREEN.SETUP, { focus: true });
@@ -2310,6 +2335,7 @@ function selectLocale(code) {
   updateReplayControls();
   // Hunt texts built by code (version texts follow their data-i18n key).
   renderKillCounter();
+  renderFireCooldown();
   if (!endScreen.hidden) {
     renderEndKills();
   }

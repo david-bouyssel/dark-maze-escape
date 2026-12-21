@@ -1,5 +1,7 @@
 # Version « Chasse » (tir) à côté de la version « Fuite »
 
+> Cadence de tir remplacée par docs/design/tir-temporisation.md
+
 Plan de conception, workflow "new func". Les décisions de cadrage de l'utilisateur (8 réponses)
 sont reprises telles quelles ; ce document les traduit en architecture, sans les rediscuter.
 
