@@ -155,8 +155,11 @@ export const en = Object.freeze({
   'captions.explosion': '[explosion]',
   'captions.respawn': '[a monster respawns]',
   'replay.legendShooter': 'Light dot: you. Red dots: the monsters. Orange circles: explosions.',
-  'rules.shooterTitle': 'Hunt version',
-  'rules.shooterGoal': 'Same goal: reach the exit. Touching a monster makes you lose. Pick 1 to 5 monsters on the maze screen.',
+  'rules.shooterTitle': 'Fire',
+  'rules.shooterControlsKeyboard': 'Keyboard: forward and backward ↑ ↓, turn ← →, strafe Alt + ← →, run Shift, fire Ctrl. Caps Lock: always run (Caps Lock + Shift: walk). Tab: map. P: pause. X: sound. Esc: quit.',
+  'rules.shooterControlsMouse': 'Mouse: click in the view to capture it, then move it to turn. Left click to fire. Esc releases it.',
+  'rules.shooterControlsTouch': 'Touch: ▲ ▼ ↺ ↻ ◀ ▶ buttons to move, “Shoot” to fire a ball, then “Run”, “Map” and “Pause”.',
+  'rules.shooterGoal': 'Reach the exit and blow up the monsters blocking your way. Touching a monster makes you lose. Pick 1 to 5 monsters on the maze screen.',
   'rules.shooterFire': 'Fire balls with Ctrl, left click (mouse captured) or “Shoot”: one every half second, no limit. A ball flies straight and dies against a wall; a monster hit explodes.',
   'rules.shooterRespawn': '2 seconds later, the monster respawns far from you. The counter shows how many you killed; no score is saved.',
 });

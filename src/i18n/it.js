@@ -155,8 +155,11 @@ export const it = Object.freeze({
   'captions.explosion': '[esplosione]',
   'captions.respawn': '[un mostro rinasce]',
   'replay.legendShooter': 'Punto chiaro: tu. Punti rossi: i mostri. Cerchi arancioni: esplosioni.',
-  'rules.shooterTitle': 'Versione Caccia',
-  'rules.shooterGoal': 'Stesso obiettivo: raggiungere l’uscita. Se un mostro ti tocca, perdi. Scegli da 1 a 5 mostri nella schermata di scelta del labirinto.',
+  'rules.shooterTitle': 'Sparo',
+  'rules.shooterControlsKeyboard': 'Tastiera: avanti e indietro ↑ ↓, gira ← →, passo laterale Alt + ← →, corri Maiusc, spara Ctrl. Bloc Maiusc: corri sempre (Bloc Maiusc + Maiusc: cammina). Tab: mappa. P: pausa. X: audio. Esc: esci.',
+  'rules.shooterControlsMouse': 'Mouse: clicca nella vista per catturarlo, poi muovilo per girare. Clic sinistro per sparare. Esc lo rilascia.',
+  'rules.shooterControlsTouch': 'Tattile: pulsanti ▲ ▼ ↺ ↻ ◀ ▶ per muoverti, «Spara» per lanciare una sfera, poi «Corri», «Mappa» e «Pausa».',
+  'rules.shooterGoal': 'Raggiungi l’uscita e fai esplodere i mostri che ti sbarrano la strada. Se un mostro ti tocca, perdi. Scegli da 1 a 5 mostri nella schermata di scelta del labirinto.',
   'rules.shooterFire': 'Spara sfere con Ctrl, il clic sinistro (mouse catturato) o «Spara»: una ogni mezzo secondo, senza limiti. Una sfera va dritta e si spegne contro un muro; un mostro colpito esplode.',
   'rules.shooterRespawn': '2 secondi dopo, il mostro rinasce lontano da te. Il contatore tiene il numero di mostri uccisi, senza punteggio salvato.',
 });

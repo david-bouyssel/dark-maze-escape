@@ -155,8 +155,11 @@ export const pt = Object.freeze({
   'captions.explosion': '[explosão]',
   'captions.respawn': '[um monstro renasce]',
   'replay.legendShooter': 'Ponto claro: você. Pontos vermelhos: os monstros. Círculos laranja: explosões.',
-  'rules.shooterTitle': 'Versão Caça',
-  'rules.shooterGoal': 'O mesmo objetivo: chegar à saída. Se um monstro lhe tocar, perde. Escolha de 1 a 5 monstros no ecrã de escolha do labirinto.',
+  'rules.shooterTitle': 'Tiro',
+  'rules.shooterControlsKeyboard': 'Teclado: avançar e recuar ↑ ↓, girar ← →, passo lateral Alt + ← →, correr Shift, atirar Ctrl. Caps Lock: correr sempre (Caps Lock + Shift: andar). Tab: mapa. P: pausa. X: som. Esc: sair.',
+  'rules.shooterControlsMouse': 'Mouse: clique na visão para capturá-lo e mova-o para girar. Clique esquerdo para atirar. Esc o libera.',
+  'rules.shooterControlsTouch': 'Toque: botões ▲ ▼ ↺ ↻ ◀ ▶ para se mover, «Disparar» para lançar uma bola, depois «Correr», «Mapa» e «Pausa».',
+  'rules.shooterGoal': 'Alcance a saída e faça explodir os monstros que bloqueiam o caminho. Se um monstro tocar em você, você perde. Escolha de 1 a 5 monstros na tela de escolha do labirinto.',
   'rules.shooterFire': 'Dispare bolas com Ctrl, o clique esquerdo (rato capturado) ou «Disparar»: uma a cada meio segundo, sem limite. Uma bola segue a direito e apaga-se contra uma parede; um monstro atingido explode.',
   'rules.shooterRespawn': '2 segundos depois, o monstro renasce longe de si. O contador guarda o número de monstros abatidos, sem pontuação guardada.',
 });

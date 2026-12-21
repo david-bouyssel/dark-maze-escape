@@ -203,7 +203,7 @@ const killCounter = document.getElementById('kill-counter');
 const endStatKills = document.getElementById('end-stat-kills');
 const replayLegend = document.getElementById('replay-legend');
 const rulesShooter = document.getElementById('rules-shooter');
-const rulesScore = document.getElementById('rules-score');
+const rulesEscape = document.getElementById('rules-escape');
 
 const VIEW_TOP = 'top';
 const VIEW_FPS = 'fps';
@@ -505,7 +505,7 @@ function applyVariant() {
   setI18nKey(replayLegend, shooter ? 'replay.legendShooter' : 'replay.legend');
   setHidden(monstersField, !shooter);
   setHidden(rulesShooter, !shooter);
-  setHidden(rulesScore, shooter);
+  setHidden(rulesEscape, shooter);
   setHidden(touchFireButton, !shooter);
 }
 

@@ -268,13 +268,13 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     app.click('version-shooter-button');
     app.click('title-rules-button');
     assert.equal(app.el('rules-shooter').hidden, false);
-    assert.equal(app.el('rules-score').hidden, true);
+    assert.equal(app.el('rules-escape').hidden, true);
     app.click('rules-back-button');
     app.click('title-version-button');
     app.click('version-escape-button');
     app.click('title-rules-button');
     assert.equal(app.el('rules-shooter').hidden, true);
-    assert.equal(app.el('rules-score').hidden, false);
+    assert.equal(app.el('rules-escape').hidden, false);
   });
 
   test('lien ?seed=42&w=8&h=8&v=shooter&m=3 -> SETUP Chasse, 3 sélectionné, lien de partage Chasse', async () => {

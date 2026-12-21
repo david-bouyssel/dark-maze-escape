@@ -155,8 +155,11 @@ export const es = Object.freeze({
   'captions.explosion': '[explosión]',
   'captions.respawn': '[un monstruo renace]',
   'replay.legendShooter': 'Punto claro: tú. Puntos rojos: los monstruos. Círculos naranjas: explosiones.',
-  'rules.shooterTitle': 'Versión Caza',
-  'rules.shooterGoal': 'Mismo objetivo: llegar a la salida. Si un monstruo te toca, pierdes. Eliges de 1 a 5 monstruos en la pantalla de elección de laberinto.',
+  'rules.shooterTitle': 'Disparo',
+  'rules.shooterControlsKeyboard': 'Teclado: avanzar y retroceder ↑ ↓, girar ← →, paso lateral Alt + ← →, correr Mayús, disparar Ctrl. Bloq Mayús: correr siempre (Bloq Mayús + Mayús: caminar). Tab: mapa. P: pausa. X: sonido. Esc: salir.',
+  'rules.shooterControlsMouse': 'Ratón: haz clic en la vista para capturarlo y muévelo para girar. Clic izquierdo para disparar. Esc lo libera.',
+  'rules.shooterControlsTouch': 'Táctil: botones ▲ ▼ ↺ ↻ ◀ ▶ para moverte, «Disparar» para lanzar una bola, y después «Correr», «Mapa» y «Pausa».',
+  'rules.shooterGoal': 'Alcanza la salida y haz explotar a los monstruos que te cierran el paso. Si un monstruo te toca, pierdes. Eliges de 1 a 5 monstruos en la pantalla de elección de laberinto.',
   'rules.shooterFire': 'Dispara bolas con Ctrl, el clic izquierdo (ratón capturado) o «Disparar»: una cada medio segundo, sin límite. Una bola avanza recta y se apaga contra un muro; un monstruo alcanzado explota.',
   'rules.shooterRespawn': '2 segundos después, el monstruo renace lejos de ti. El contador guarda el número de monstruos abatidos, sin puntuación guardada.',
 });
