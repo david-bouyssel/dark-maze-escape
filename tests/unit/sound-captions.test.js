@@ -297,10 +297,22 @@ describe('index.html et source : légendes sans texte en dur', () => {
     assert.match(after, /^<\/div>/, 'contenu vide, rempli par JS');
   });
 
-  test('#sound-captions est dans #maze-stage', () => {
-    const stage = html.indexOf('id="maze-stage"');
+  test('#sound-captions est hors de #maze-stage, juste avant #play-area (bande au-dessus du jeu)', () => {
     const captions = html.indexOf('id="sound-captions"');
-    assert.ok(stage >= 0 && captions > stage);
+    const playArea = html.indexOf('id="play-area"');
+    const stage = html.indexOf('id="maze-stage"');
+    assert.ok(captions >= 0 && captions < playArea, 'précède #play-area');
+    assert.ok(captions > html.indexOf('id="fps-goal"'), 'suit #fps-goal');
+    assert.ok(playArea < stage, '#maze-stage est dans #play-area, donc la bande est hors de lui');
+  });
+
+  test('styles.css : #sound-captions n\'est plus en position absolue (bande statique, hauteur réservée)', () => {
+    const css = readFileSync(path.join(srcDir, 'styles.css'), 'utf8');
+    const rule = /\.sound-captions \{([^}]*)\}/.exec(css);
+    assert.ok(rule, 'règle .sound-captions absente');
+    assert.doesNotMatch(rule[1], /position:\s*absolute/);
+    assert.match(rule[1], /height:\s*3\.2rem/);
+    assert.doesNotMatch(css, /\.stage:has\(\.kill-counter[^}]*\.sound-captions/);
   });
 
   test('aucun libellé de légende en dur dans index.html ni dans les chaînes JS hors fr.js', () => {

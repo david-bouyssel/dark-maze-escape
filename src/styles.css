@@ -589,17 +589,21 @@ body {
   box-shadow: var(--shadow);
 }
 
-/* Sound captions: short lines under the top edge of the FPS canvas, never clickable. */
+/* Sound captions: a band above the FPS canvas (not over it), never clickable. Its height is
+   reserved in FPS, so the canvas keeps the same size whether a caption shows or not. */
 .sound-captions {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  height: 3.2rem;
+  overflow: hidden;
   pointer-events: none;
+}
+
+/* FPS, no caption (hidden): the band keeps its height, only invisible. */
+body.fps-active .sound-captions[hidden] {
+  display: flex !important;
+  visibility: hidden;
 }
 
 .caption {
@@ -638,11 +642,6 @@ body {
   font-size: 0.95rem;
   font-weight: 700;
   pointer-events: none;
-}
-
-/* Kill counter shown: the sound captions start under it. */
-.stage:has(.kill-counter:not([hidden])) .sound-captions {
-  top: 48px;
 }
 
 /* Victory animation: small skip hint at the bottom of the FPS canvas, never clickable. */
@@ -978,6 +977,16 @@ body.fps-active #maze-stage {
   body.fps-active .help {
     font-size: 0.75rem;
     line-height: 1.3;
+  }
+
+  /* Landscape: a shorter caption band, so the canvas keeps its height. */
+  .sound-captions {
+    height: 2.6rem;
+  }
+
+  .caption {
+    padding: 2px 8px;
+    font-size: 0.8rem;
   }
 
   body.fps-active .play-area {
