@@ -941,6 +941,23 @@ body.fps-active .app-footer {
   line-height: 1;
 }
 
+/* FPS view on touch: no text selection, long-press menu or tap highlight anywhere in the game
+   page (canvas, captions, help, gaps between buttons, pause and end overlays). The share field
+   lives outside the FPS view, so it stays selectable. */
+body.fps-active,
+body.fps-active * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No double-tap zoom on the game area; panning stays allowed so the end screen can scroll. */
+body.fps-active .app,
+body.fps-active .play-area {
+  touch-action: manipulation;
+}
+
 body.fps-active #maze-stage {
   flex: 1 1 0;
   height: auto;
