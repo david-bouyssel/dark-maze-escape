@@ -86,7 +86,7 @@ export const it = Object.freeze({
   'rules.monsterTitle': 'Il mostro',
   'rules.monsterHunt': 'Si aggira nel labirinto, poi ti dà la caccia lungo il percorso più breve. È più veloce della tua camminata, ma più lento della tua corsa. Per seminarlo, corri fuori dalla sua vista per qualche secondo concatenando le curve: poi ti ignora per un breve momento.',
   'rules.monsterSound': 'Un «bong bong» grave risuona a ogni cambio di direzione, più forte quando è vicino, a sinistra o a destra. Un allarme avvisa che ti sta dando la caccia, e un urlo che ti ha visto.',
-  'rules.monsterNoise': 'Normale e Incubo: correre lo attira da più lontano, camminare no. Con «corri sempre», tieni premuto Maiusc per camminare (su touch, disattiva «Corri sempre»). Una volta che ti ha trovato, il rumore non lo trattiene più.',
+  'rules.monsterNoise': 'Normale e Incubo: correre lo attira da più lontano, camminare no. Con «corri sempre», tieni premuto Maiusc per camminare (su touch, disattiva «Corri sempre»). Una volta che ti ha trovato, il rumore della tua corsa non prolunga più l’inseguimento.',
   'rules.difficultyTitle': 'Difficoltà',
   'rules.difficultyEasy': 'Facile: mostro più lento, che ti sente e ti vede da meno lontano, e la corsa non lo attira.',
   'rules.difficultyNormal': 'Normale: impostazioni di riferimento.',

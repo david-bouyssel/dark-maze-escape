@@ -86,7 +86,7 @@ export const en = Object.freeze({
   'rules.monsterTitle': 'The monster',
   'rules.monsterHunt': 'It wanders the maze, then hunts you down by the shortest path. It is faster than your walk, but slower than your run. To shake it off, run out of its sight for a few seconds while taking turns: it then ignores you for a short while.',
   'rules.monsterSound': 'A deep “bong bong” rings out each time it changes direction, louder when it is close, on the left or on the right. An alert tells you it is hunting you, and a scream that it has seen you.',
-  'rules.monsterNoise': 'Normal and Nightmare: running attracts it from farther away, walking does not. In “always run”, hold Shift to walk (on touch, turn “Always run” off). Once it has found you, noise no longer holds it back.',
+  'rules.monsterNoise': 'Normal and Nightmare: running attracts it from farther away, walking does not. In “always run”, hold Shift to walk (on touch, turn “Always run” off). Once it has found you, the noise of your running no longer prolongs the chase.',
   'rules.difficultyTitle': 'Difficulties',
   'rules.difficultyEasy': 'Easy: slower monster that hears and sees you from less far, and running does not attract it.',
   'rules.difficultyNormal': 'Normal: reference settings.',

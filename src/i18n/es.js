@@ -86,7 +86,7 @@ export const es = Object.freeze({
   'rules.monsterTitle': 'El monstruo',
   'rules.monsterHunt': 'Merodea por el laberinto y luego te persigue por el camino más corto. Es más rápido que tu paso, pero más lento que tu carrera. Para despistarlo, corre fuera de su vista unos segundos encadenando giros: después te ignora un breve instante.',
   'rules.monsterSound': 'Un «bong bong» grave suena cada vez que cambia de dirección, más fuerte cuanto más cerca está, a la izquierda o a la derecha. Una alerta avisa de que te persigue, y un grito de que te ha visto.',
-  'rules.monsterNoise': 'Normal y Pesadilla: correr lo atrae desde más lejos, caminar no. Con «correr siempre», mantén Mayús para caminar (en táctil, desactiva «Correr siempre»). Una vez que te ha encontrado, el ruido ya no lo detiene.',
+  'rules.monsterNoise': 'Normal y Pesadilla: correr lo atrae desde más lejos, caminar no. Con «correr siempre», mantén Mayús para caminar (en táctil, desactiva «Correr siempre»). Una vez que te ha encontrado, el ruido de tu carrera ya no prolonga la persecución.',
   'rules.difficultyTitle': 'Dificultades',
   'rules.difficultyEasy': 'Fácil: monstruo más lento, que te oye y te ve desde menos lejos, y correr no lo atrae.',
   'rules.difficultyNormal': 'Normal: ajustes de referencia.',

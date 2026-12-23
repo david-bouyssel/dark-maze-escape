@@ -86,7 +86,7 @@ export const de = Object.freeze({
   'rules.monsterTitle': 'Das Monster',
   'rules.monsterHunt': 'Es streift durch das Labyrinth und jagt dich dann auf dem kürzesten Weg. Es ist schneller als dein Gehen, aber langsamer als dein Rennen. Um es abzuschütteln, renne ein paar Sekunden außer Sichtweite und biege dabei mehrmals ab: Danach ignoriert es dich kurze Zeit.',
   'rules.monsterSound': 'Ein tiefes „Bong bong“ ertönt bei jedem Richtungswechsel, lauter, wenn es nah ist, links oder rechts. Ein Alarm zeigt an, dass es dich jagt, und ein Schrei, dass es dich gesehen hat.',
-  'rules.monsterNoise': 'Normal und Albtraum: Rennen lockt es aus größerer Entfernung an, Gehen nicht. Bei „immer rennen“ halte Umschalt gedrückt, um zu gehen (per Touch „Immer rennen“ ausschalten). Hat es dich einmal gefunden, hält Lärm es nicht mehr zurück.',
+  'rules.monsterNoise': 'Normal und Albtraum: Rennen lockt es aus größerer Entfernung an, Gehen nicht. Bei „immer rennen“ halte Umschalt gedrückt, um zu gehen (per Touch „Immer rennen“ ausschalten). Hat es dich einmal gefunden, verlängert der Lärm deines Rennens die Jagd nicht mehr.',
   'rules.difficultyTitle': 'Schwierigkeitsgrade',
   'rules.difficultyEasy': 'Leicht: langsameres Monster, das dich aus geringerer Entfernung hört und sieht, und Rennen lockt es nicht an.',
   'rules.difficultyNormal': 'Normal: Referenzeinstellungen.',

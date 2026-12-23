@@ -85,7 +85,7 @@ export const fr = Object.freeze({
   'rules.monsterTitle': 'Le monstre',
   'rules.monsterHunt': 'Il erre dans le labyrinthe, puis te traque par le plus court chemin. Il est plus rapide que ta marche, mais moins que ta course. Pour le semer, cours hors de sa vue quelques secondes en enchaînant les virages : il t’ignore ensuite un court instant.',
   'rules.monsterSound': 'Un « bong bong » grave retentit à chaque changement de direction, plus fort quand il est proche, à gauche ou à droite. Une alerte annonce qu’il te traque, et un cri qu’il t’a vu.',
-  'rules.monsterNoise': 'Normal et Cauchemar : courir l’attire de plus loin, marcher ne l’attire pas. En « toujours courir », tiens Maj pour marcher (au tactile, coupe « Toujours courir »). Une fois qu’il t’a trouvé, le bruit ne le retient plus.',
+  'rules.monsterNoise': 'Normal et Cauchemar : courir l’attire de plus loin, marcher ne l’attire pas. En « toujours courir », tiens Maj pour marcher (au tactile, coupe « Toujours courir »). Une fois qu’il t’a trouvé, le bruit de ta course ne prolonge plus la traque.',
   'rules.difficultyTitle': 'Difficultés',
   'rules.difficultyEasy': 'Facile : monstre plus lent, qui t’entend et te voit de moins loin, et la course ne l’attire pas.',
   'rules.difficultyNormal': 'Normal : réglages de référence.',

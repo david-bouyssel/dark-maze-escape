@@ -86,7 +86,7 @@ export const pt = Object.freeze({
   'rules.monsterTitle': 'O monstro',
   'rules.monsterHunt': 'Vagueia pelo labirinto e depois persegue-o pelo caminho mais curto. É mais rápido do que o seu andar, mas mais lento do que a sua corrida. Para o despistar, corra fora da sua vista durante alguns segundos, encadeando curvas: depois ele ignora-o por um breve instante.',
   'rules.monsterSound': 'Um «bong bong» grave soa a cada mudança de direção, mais forte quando está perto, à esquerda ou à direita. Um alerta avisa que o está a perseguir, e um grito que o viu.',
-  'rules.monsterNoise': 'Normal e Pesadelo: correr atrai-o de mais longe, andar não. Com «correr sempre», mantenha Shift para andar (no tátil, desligue «Correr sempre»). Depois de o encontrar, o ruído já não o detém.',
+  'rules.monsterNoise': 'Normal e Pesadelo: correr atrai-o de mais longe, andar não. Com «correr sempre», mantenha Shift para andar (no tátil, desligue «Correr sempre»). Depois de o encontrar, o ruído da sua corrida já não prolonga a perseguição.',
   'rules.difficultyTitle': 'Dificuldades',
   'rules.difficultyEasy': 'Fácil: monstro mais lento, que o ouve e o vê de menos longe, e correr não o atrai.',
   'rules.difficultyNormal': 'Normal: definições de referência.',
