@@ -25,6 +25,7 @@ export const en = Object.freeze({
   'title.artLabelShooter': 'A monster at the end of the corridor, hit by an exploding energy ball',
   'title.tagline': 'Find the exit. Don’t get caught.',
   'setup.back': 'Back to the title screen',
+  'setup.hiddenMap': 'The map is revealed as you explore.',
   'fps.enter': 'Play',
   'fps.exit': 'Back to maze selection',
   'sound.mute': 'Mute sound (X)',

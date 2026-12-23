@@ -24,6 +24,7 @@ export const fr = Object.freeze({
   'title.artLabelShooter': 'Un monstre au bout du couloir, touché par une boule d’énergie qui explose',
   'title.tagline': 'Trouve la sortie. Ne te fais pas attraper.',
   'setup.back': 'Retour à l’écran titre',
+  'setup.hiddenMap': 'Le plan se dévoile au fil de ton exploration.',
   'fps.enter': 'Jouer',
   'fps.exit': 'Retour au choix de labyrinthe',
   'sound.mute': 'Couper le son (X)',

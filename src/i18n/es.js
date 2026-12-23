@@ -25,6 +25,7 @@ export const es = Object.freeze({
   'title.artLabelShooter': 'Un monstruo al final del pasillo, alcanzado por una bola de energía que explota',
   'title.tagline': 'Encuentra la salida. No te dejes atrapar.',
   'setup.back': 'Volver a la pantalla de título',
+  'setup.hiddenMap': 'El plano se revela a medida que exploras.',
   'fps.enter': 'Jugar',
   'fps.exit': 'Volver a la elección de laberinto',
   'sound.mute': 'Silenciar el sonido (X)',

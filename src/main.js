@@ -23,7 +23,7 @@ import { createGameLoop } from './game/loop.js';
 import { columnWidthFor, createRenderQuality, stepRenderQuality } from './game/render-quality.js';
 import { findExit } from './game/exit.js';
 import { GAME_STATUS } from './game/game-state.js';
-import { createRound, isRoundOver, roundDanger, stepRound } from './game/round.js';
+import { createRound, isRoundOver, roundDanger, startingPlayer, stepRound } from './game/round.js';
 import {
   GAME_VARIANT,
   GAME_VARIANT_IDS,
@@ -146,6 +146,8 @@ const touchPads = [
   document.getElementById('touch-pad-actions'),
 ];
 const fpsGoal = document.getElementById('fps-goal');
+/** Aide « plan masqué » de l'écran de choix (facultative). */
+const hiddenMapHint = document.getElementById('hidden-map-hint');
 const endScreen = document.getElementById('end-screen');
 const endTitle = document.getElementById('end-title');
 const endMessage = document.getElementById('end-message');
@@ -248,6 +250,11 @@ let viewMode = VIEW_TOP;
 let currentScreen = SCREEN.VERSION;
 /** Masque des tuiles explorées du labyrinthe courant (mutable) ; null avant génération. */
 let explored = null;
+/**
+ * Plan complet du labyrinthe courant visible en vue de dessus : seulement une fois une manche
+ * terminée sur ce labyrinthe. Avant, la vue de dessus ne montre que les zones explorées.
+ */
+let mazeRevealed = false;
 /** Mode d'affichage de la carte en FPS. */
 let mapMode = AUTOMAP_MODE.MINI;
 /** État de pause de la manche (PauseState gelé) ; remis à zéro par startRound() et exitFps(). */
@@ -990,7 +997,7 @@ function render() {
       drawReplayFrame();
     }
   } else if (viewMode === VIEW_TOP && currentMaze) {
-    drawMaze(canvas, currentMaze, { exit: currentExit });
+    drawTopView();
   } else if (viewMode === VIEW_FPS && round !== null && !gameLoop.isRunning() && !victoryLoop.isRunning()) {
     // Round over or paused: keep the last frame (and the map) visible under the overlay.
     // Victory: the golden last image of the animation stays under the end screen.
@@ -1000,6 +1007,28 @@ function render() {
       drawFpsFrame();
     }
   }
+}
+
+/**
+ * Vue de dessus de l'écran de choix : labyrinthe entier s'il est révélé, sinon zones explorées
+ * et joueur (au départ, ou là où la manche en cours a été quittée). Jamais le monstre.
+ */
+function drawTopView() {
+  if (mazeRevealed) {
+    drawMaze(canvas, currentMaze, { exit: currentExit });
+    return;
+  }
+  const player = round === null ? startingPlayer(currentGrid) : round.player;
+  drawMaze(canvas, currentMaze, {
+    exit: currentExit,
+    explored,
+    replay: { player: { ...tileToCellPoint(player), angle: player.angle } },
+  });
+}
+
+/** Aide « plan masqué » : en vue de dessus, tant que le labyrinthe n'est pas révélé. */
+function renderHiddenMapHint() {
+  setHidden(hiddenMapHint, mazeRevealed || viewMode !== VIEW_TOP);
 }
 
 /** Dessine l'illustration de l'écran titre (pixel art fixe, scène de la version courante). */
@@ -1330,6 +1359,8 @@ function generateFromForm({ forceRandomSeed }) {
   round = null;
   clearReplay();
   explored = createExploredMask(currentGrid);
+  mazeRevealed = false;
+  renderHiddenMapHint();
   hideEndScreen();
   clearRoundStatus();
   clearError();
@@ -1428,6 +1459,7 @@ function startRound() {
 function endRound() {
   gameLoop.stop();
   const won = round.state.status === GAME_STATUS.WON;
+  mazeRevealed = true;
   // Final position (inside the exit on a victory, at the monster on a defeat); won or lost,
   // the round can be replayed.
   recordReplay(true);
@@ -1822,6 +1854,7 @@ function enterFps() {
   fpsExitButton.hidden = false;
   soundToggleButton.hidden = false;
   setTouchPadsHidden(false);
+  renderHiddenMapHint();
   document.body.classList.add('fps-active');
   fpsGoal.hidden = false;
   renderKillCounter();
@@ -1860,6 +1893,7 @@ function exitFps() {
   fpsExitButton.hidden = true;
   soundToggleButton.hidden = true;
   setTouchPadsHidden(true);
+  renderHiddenMapHint();
   document.body.classList.remove('fps-active');
   fpsGoal.hidden = true;
   hideEndScreen();

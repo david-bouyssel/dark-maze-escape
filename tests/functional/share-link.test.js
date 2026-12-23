@@ -194,6 +194,24 @@ function redraw(app) {
   return [...app.drawLog];
 }
 
+/**
+ * Redessine la vue de dessus (plan masqué avant la partie), puis entre en vue FPS le temps
+ * d'une image : ses murs et sa mini-carte dépendent du labyrinthe.
+ */
+function redrawBothViews(app) {
+  const top = redraw(app);
+  app.drawLog.length = 0;
+  app.el('fps-enter-button').dispatch('click', {});
+  for (const [id, cb] of [...app.frames]) {
+    app.frames.delete(id);
+    cb(0);
+  }
+  const fps = [...app.drawLog];
+  assert.ok(fps.length > 0, 'aucune image FPS enregistrée');
+  app.el('fps-exit-button').dispatch('click', {});
+  return { top, fps };
+}
+
 /** Saisit le formulaire puis le soumet. */
 function submitForm(app, { width, height, seed, difficulty }) {
   if (difficulty !== undefined) {
@@ -238,7 +256,7 @@ describe('main.js : partage par URL (DOM factice)', () => {
     assert.equal(shared.el('maze-info').textContent, t('info.current', { seed: 42, width: 10, height: 8 }));
     assert.equal(linkOf(shared).search, '?seed=42&w=10&h=8&d=easy');
     assert.equal(shared.frames.size, 0, 'pas d\'entrée automatique en FPS');
-    const sharedDrawing = redraw(shared);
+    const sharedDrawing = redrawBothViews(shared);
 
     const viaForm = await loadMain({ randoms: [999] });
     // Sans lien, l’application démarre sur l’écran titre : « Nouvelle partie » mène au choix.
@@ -247,13 +265,13 @@ describe('main.js : partage par URL (DOM factice)', () => {
     assert.equal(viaForm.el('maze-error').textContent, '');
     assert.equal(viaForm.el('maze-info').textContent, shared.el('maze-info').textContent);
     assert.equal(viaForm.el('share-link').value, shared.el('share-link').value);
-    const formDrawing = redraw(viaForm);
-    assert.ok(formDrawing.length > 0, 'aucun dessin enregistré');
+    const formDrawing = redrawBothViews(viaForm);
+    assert.ok(formDrawing.top.length > 0, 'aucun dessin enregistré');
     assert.deepEqual(formDrawing, sharedDrawing, 'dessins différents pour la même partie');
 
     // Contrôle : une autre graine donne un autre dessin.
     submitForm(viaForm, { width: '10', height: '8', seed: '43' });
-    assert.notDeepEqual(redraw(viaForm), sharedDrawing);
+    assert.notDeepEqual(redrawBothViews(viaForm).fps, sharedDrawing.fps);
   });
 
   test('lien valide partiel : graine seule -> taille par défaut ; tailles seules -> graine aléatoire', async () => {

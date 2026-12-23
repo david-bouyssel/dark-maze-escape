@@ -57,6 +57,16 @@ function assertRound(round) {
 }
 
 /**
+ * Joueur au départ d'une manche, pour l'afficher sur le plan avant qu'elle commence.
+ * @param {object} grid TileGrid
+ * @returns {{ x: number, y: number, angle: number }} gelé
+ * @throws {TypeError|RangeError} comme createPlayer
+ */
+export function startingPlayer(grid) {
+  return createPlayer(grid);
+}
+
+/**
  * Manche neuve : joueur au départ, monstre déterministe par graine, partie en cours,
  * horloge et bilan à zéro.
  * @param {{ grid: object, seed: number, exit: object, difficulty: string }} options

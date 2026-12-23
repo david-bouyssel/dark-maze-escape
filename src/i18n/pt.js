@@ -25,6 +25,7 @@ export const pt = Object.freeze({
   'title.artLabelShooter': 'Um monstro no fim do corredor, atingido por uma bola de energia que explode',
   'title.tagline': 'Encontre a saída. Não se deixe apanhar.',
   'setup.back': 'Voltar ao ecrã de título',
+  'setup.hiddenMap': 'O mapa se revela à medida que você explora.',
   'fps.enter': 'Jogar',
   'fps.exit': 'Voltar à escolha do labirinto',
   'sound.mute': 'Silenciar o som (X)',

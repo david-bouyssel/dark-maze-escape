@@ -25,6 +25,7 @@ export const it = Object.freeze({
   'title.artLabelShooter': 'Un mostro in fondo al corridoio, colpito da una sfera di energia che esplode',
   'title.tagline': 'Trova l’uscita. Non farti prendere.',
   'setup.back': 'Torna alla schermata del titolo',
+  'setup.hiddenMap': 'La mappa si rivela man mano che esplori.',
   'fps.enter': 'Gioca',
   'fps.exit': 'Torna alla scelta del labirinto',
   'sound.mute': 'Disattiva l’audio (X)',

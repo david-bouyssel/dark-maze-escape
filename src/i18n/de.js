@@ -25,6 +25,7 @@ export const de = Object.freeze({
   'title.artLabelShooter': 'Ein Monster am Ende des Gangs, getroffen von einer explodierenden Energiekugel',
   'title.tagline': 'Finde den Ausgang. Lass dich nicht fangen.',
   'setup.back': 'Zurück zum Titelbildschirm',
+  'setup.hiddenMap': 'Der Plan enthüllt sich, während du erkundest.',
   'fps.enter': 'Spielen',
   'fps.exit': 'Zurück zur Labyrinth-Auswahl',
   'sound.mute': 'Ton ausschalten (X)',
