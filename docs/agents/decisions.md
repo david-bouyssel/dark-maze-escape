@@ -45,7 +45,11 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   carrée, pour que chaque seconde compte sans écraser les joueurs lents. Cookie passé en v2,
   anciens scores abandonnés (choix assumé : ils n'étaient plus comparables).
 - **Écran de version en deux cartes** : même poids pour les deux versions, dessin fixe, effet au
-  survol en CSS seulement. Les dessins des deux écrans titre restent inchangés.
+  survol en CSS seulement. Écrans titre : même monstre et même finition, compositions
+  différentes des cartes. Les cartes montrent la scène de côté, l'écran titre met le joueur
+  dedans. Fuite : le monstre se penche d'un angle et nous regarde, la lueur de la sortie
+  (hors champ) dore le fond. Chasse : notre tir vient de toucher son épaule, il recule et la
+  boule suivante part.
 - **Rendu adaptatif** : largeur de colonne 2 à 4 px selon le temps d'image, mesure du
   temps injectée (pas de `performance` dans `src/render/`).
 

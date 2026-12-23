@@ -158,20 +158,6 @@ describe('title-renderer.js (plan T1, titre-amiga)', () => {
     assert.equal(covered, GRID_W * GRID_H);
   });
 
-  test('dessin : œil en (135,42) couleur titleEye ; aucun titleSkin pour x < 118', () => {
-    withDpr(1);
-    const { canvas, calls } = fakeCanvas({ clientWidth: 480 });
-    drawTitleArt(canvas);
-    const color = paintGrid(calls);
-    assert.equal(pixel(color, 135, 42), PALETTE.titleEye.toLowerCase());
-    const skin = PALETTE.titleSkin.toLowerCase();
-    for (let y = 0; y < GRID_H; y++) {
-      for (let x = 0; x < 118; x++) {
-        assert.notEqual(pixel(color, x, y), skin, `titleSkin en (${x},${y})`);
-      }
-    }
-  });
-
   test('dessin : deux appels successifs produisent le même dessin', () => {
     withDpr(1);
     const first = fakeCanvas({ clientWidth: 480 });
@@ -203,7 +189,8 @@ describe('title-renderer.js (plan T1, titre-amiga)', () => {
 });
 
 // Plan docs/design/dessins-ecrans-titre.md (T5) : scènes escape / shooter, et les deux scènes des
-// cartes de l'écran de version.
+// cartes de l'écran de version. Plan docs/design/titre-illustrations.md (T1) : nouveaux dessins des
+// écrans titre, vérifiés par zones larges (les coordonnées exactes peuvent être ajustées à l'œil).
 describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
   const hex = (key) => PALETTE[key].toLowerCase();
   const gridOf = (options) => {
@@ -218,6 +205,39 @@ describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
     }
     return false;
   };
+  /** Pixels [x, y] de la grille peints avec la couleur `key`. */
+  const pixelsOf = (color, key) => color.flatMap((c, i) => (c === hex(key) ? [[i % GRID_W, Math.floor(i / GRID_W)]] : []));
+  const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const centerOf = (points) => ({ x: mean(points.map((p) => p[0])), y: mean(points.map((p) => p[1])) });
+  /** Amas de pixels voisins (diagonales comprises). */
+  const clustersOf = (points) => {
+    const left = new Set(points.map(([x, y]) => y * GRID_W + x));
+    const clusters = [];
+    while (left.size > 0) {
+      const [first] = left;
+      left.delete(first);
+      const cluster = [];
+      const stack = [[first % GRID_W, Math.floor(first / GRID_W)]];
+      while (stack.length > 0) {
+        const [x, y] = stack.pop();
+        cluster.push([x, y]);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const inGrid = nx >= 0 && nx < GRID_W;
+            if (inGrid && left.delete((y + dy) * GRID_W + nx)) stack.push([nx, y + dy]);
+          }
+        }
+      }
+      clusters.push(cluster);
+    }
+    return clusters;
+  };
+  /** Tous les pixels de `key` respectent `test` ; le message donne le premier fautif. */
+  const assertAll = (color, key, test, message) => {
+    const wrong = pixelsOf(color, key).find(([x, y]) => !test(x, y));
+    assert.equal(wrong, undefined, `${key} : ${message} (trouvé en ${wrong})`);
+  };
   const SHOT_EXPLOSION = ['shotCore', 'shotGlow', 'explosionCore', 'explosionMid', 'explosionEdge'];
 
   test('1. TITLE_SCENE gelé avec les quatre valeurs', () => {
@@ -227,10 +247,11 @@ describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
     });
   });
 
-  test('2. dessins des deux écrans titre inchangés au pixel près', () => {
+  // Empreintes calculées sur le code d'avant la refonte (commit 3eb2ca3), jamais sur le code modifié.
+  test('2. cartes de l’écran de version inchangées au pixel près', () => {
     const digest = (scene) => createHash('sha256').update(gridOf({ scene }).color.join('|')).digest('hex');
-    assert.equal(digest('escape'), '99da03a582dfb155d0ee2eac5ffabaddd84c16adac38fc887b04713e86f919c5');
-    assert.equal(digest('shooter'), '82edd8901b0830ca08695ef6cdcbd869daaa1478b59dde83a4ebdfa9659bed50');
+    assert.equal(digest('version-escape'), '62de47c96256e606c82544bb0b85e94193600ff588910346955ac9000103043e');
+    assert.equal(digest('version-shooter'), '74c43ec2999c09b50b6d3a9d69524f376e4e499804104c2ec90fb12fa1be444e');
   });
 
   test('3. non-régression Fuite : scène absente, inconnue ou invalide = escape', () => {
@@ -238,7 +259,6 @@ describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
     for (const options of [{ scene: 'escape' }, { scene: 'inconnue' }, { scene: 42 }, { scene: '__proto__' }, { scene: null }]) {
       assert.deepEqual(gridOf(options).color, ref, JSON.stringify(options));
     }
-    assert.equal(pixel(ref, 135, 42), hex('titleEye'));
   });
 
   for (const scene of Object.values(TITLE_SCENE)) {
@@ -255,14 +275,60 @@ describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
     });
   }
 
-  test('5. scène shooter : ancrages, teintes de tir et d’explosion, monstre centré', () => {
+  test('5. scène escape : deux yeux entiers, à gauche de l’arête de l’angle', () => {
+    const { color } = gridOf({ scene: 'escape' });
+    assert.equal(clustersOf(pixelsOf(color, 'titleEye')).length, 2, 'deux yeux');
+    assertAll(color, 'titleEye', (x) => x > 80 && x < 120, 'œil hors du visage');
+  });
+
+  test('5 bis. scène escape : seule la main dépasse de l’arête, griffes au bout', () => {
+    const { color } = gridOf({ scene: 'escape' });
+    assertAll(color, 'titleSkin', (x) => x >= 66, 'peau trop loin de l’angle');
+    for (const key of ['titleSkin', 'titleSkinDark', 'titleTooth']) {
+      assertAll(color, key, (x, y) => x <= 122 || (y >= 54 && y <= 84), 'monstre devant le mur hors de la main');
+      assertAll(color, key, (x, y) => y <= 88, 'pied visible');
+    }
+    const past = (key) => pixelsOf(color, key).filter(([x]) => x > 122);
+    assert.ok(past('titleSkin').length > 0, 'doigts devant le mur');
+    assert.ok(past('titleTooth').length > 0, 'griffes devant le mur');
+    assert.ok(centerOf(past('titleTooth')).x > centerOf(past('titleSkin')).x, 'griffes au bout des doigts');
+  });
+
+  test('5 ter. scène escape : lueur de la sortie sur le mur gauche et au sol, sans la porte', () => {
+    const { color } = gridOf({ scene: 'escape' });
+    assert.ok(has(color, 'exitGlow', (x, y) => x < 42 && y > 30 && y < 65), 'embrasure éclairée à gauche');
+    assert.ok(has(color, 'exitGlow', (x, y) => x < 82 && y > 66), 'nappe au sol');
+    assert.equal(has(color, 'exitCore'), false, 'cœur blanc de la porte');
+  });
+
+  test('5 quater. scène shooter : monstre entier, deux yeux', () => {
     const { color } = gridOf({ scene: 'shooter' });
-    assert.equal(pixel(color, 73, 40), hex('titleEye'));
-    assert.equal(pixel(color, 87, 40), hex('titleEye'));
-    assert.equal(pixel(color, 64, 34), hex('explosionCore'));
-    assert.equal(pixel(color, 104, 70), hex('shotCore'));
-    for (const key of ['explosionMid', 'explosionEdge', 'shotGlow']) assert.ok(has(color, key), key);
-    assert.ok(has(color, 'titleSkin', (x) => x < 118), 'titleSkin à x < 118');
+    assert.equal(clustersOf(pixelsOf(color, 'titleEye')).length, 2, 'deux yeux');
+    assertAll(color, 'titleEye', (x, y) => x > 92 && x < 122 && y < 45, 'œil hors du visage');
+    assert.ok(has(color, 'titleSkin', (x, y) => y < 30), 'haut du corps');
+    assert.ok(has(color, 'titleSkin', (x, y) => y > 70), 'jambes');
+    assert.ok(has(color, 'titleTooth', (x, y) => y > 74), 'griffes des pieds');
+  });
+
+  test('5 quinquies. scène shooter : explosion sur le monstre, à gauche de ses yeux', () => {
+    const { color } = gridOf({ scene: 'shooter' });
+    for (const key of ['explosionCore', 'explosionMid', 'explosionEdge']) assert.ok(has(color, key), key);
+    const impact = centerOf(pixelsOf(color, 'explosionCore'));
+    const eyes = centerOf(pixelsOf(color, 'titleEye'));
+    assert.ok(impact.x < eyes.x, 'à gauche des yeux');
+    assert.ok(impact.y > eyes.y && impact.y < 70, 'à hauteur du torse');
+    const near = pixelsOf(color, 'titleSkin').filter(([x, y]) => Math.hypot(x - impact.x, y - impact.y) < 20);
+    assert.ok(near.length > 0, 'explosion au contact du monstre');
+  });
+
+  test('5 sexies. scène shooter : boule en bas à gauche, distincte de l’explosion ; aucune teinte de porte', () => {
+    const { color } = gridOf({ scene: 'shooter' });
+    assert.equal(clustersOf(pixelsOf(color, 'shotCore')).length, 1, 'une seule boule');
+    assertAll(color, 'shotCore', (x, y) => x < 60 && y > 60, 'boule hors du bas gauche');
+    assertAll(color, 'explosionCore', (x) => x > 60, 'explosion sur la boule');
+    const ball = centerOf(pixelsOf(color, 'shotCore'));
+    assert.ok(has(color, 'shotGlow', (x, y) => x < ball.x - 9 && y > ball.y), 'traînée vers le bas à gauche');
+    for (const key of ['exitGlow', 'exitCore']) assert.equal(has(color, key), false, key);
   });
 
   test('6. scène escape : aucune teinte de tir ni d’explosion', () => {

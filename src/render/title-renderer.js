@@ -1,8 +1,10 @@
-// Illustrations des écrans titre et de version : pixel art fixe en fausse 3D. Quatre scènes :
-// Fuite (couloir en perspective, monstre qui dépasse à moitié d'un angle), Chasse (monstre de
-// face touché par une boule qui explose), et les deux cartes de l'écran de version : fuyard à
-// contre-jour devant la sortie, monstre entier qui prend une boule en plein torse. Dessin dans une grille 160×100, peint par fillRect entiers ; aucune image, aucune animation, aucun
-// texte utilisateur, aucun aléa (chaque scène est une fonction pure de la palette).
+// Illustrations des écrans titre et de version : pixel art fixe en fausse 3D. Quatre scènes.
+// Les deux cartes de l'écran de version montrent l'action de côté : fuyard à contre-jour devant
+// la sortie, monstre entier qui prend une boule en plein torse. Les deux écrans titre mettent le
+// joueur dedans : en Fuite, le monstre se penche d'un angle et nous regarde ; en Chasse, notre
+// tir vient de toucher le monstre à l'épaule, il recule et la boule suivante part. Dessin dans
+// une grille 160×100, peint par fillRect entiers ; aucune image, aucune animation, aucun texte
+// utilisateur, aucun aléa (chaque scène est une fonction pure de la palette).
 import { PALETTE } from './palette.js';
 
 /** Grille de l'illustration (taille logique, en pixels de pixel art). */
@@ -38,20 +40,6 @@ const FLOOR_BANDS = Object.freeze([
   ['floorAlt', 'titleBackground', 12],
 ]);
 const CEILING_BANDS = Object.freeze(FLOOR_BANDS.map(([, b, n]) => ['ceilingLine', b, n]));
-// Abscisse de l'angle où la tête dépasse, et colonnes du passage latéral (scène Fuite).
-const HEAD_X = 148;
-const PASSAGE_X = Object.freeze({ from: 128, to: 148 });
-// Éclats d'une explosion à l'échelle 1 : [dx, dy, largeur, hauteur], entre r = 10 et r = 14.
-const BURST_SPARKS = Object.freeze([
-  Object.freeze([0, -12, 1, 2]),
-  Object.freeze([8, -8, 2, 1]),
-  Object.freeze([12, -1, 2, 1]),
-  Object.freeze([9, 8, 1, 1]),
-  Object.freeze([-1, 12, 1, 2]),
-  Object.freeze([-9, 7, 2, 1]),
-  Object.freeze([-12, -2, 1, 1]),
-  Object.freeze([-8, -9, 1, 2]),
-]);
 
 /**
  * Dessine l'illustration dans le canvas : taille CSS lue (repli : parent, puis 480), un pixel
@@ -103,7 +91,7 @@ function buildGrid(p, scene) {
 
 /**
  * Grille vide (fond) et outils de peinture bornés à [minX, maxX] (toute la largeur par défaut).
- * @returns {{ cells: string[], put: Function, rect: Function, each: Function }}
+ * @returns {{ cells: string[], tools: Function, put: Function, each: Function }}
  */
 function createGrid(p) {
   const { width: W, height: H } = TITLE_ART;
@@ -112,116 +100,249 @@ function createGrid(p) {
     const put = (x, y, color) => {
       if (x >= minX && x <= maxX && y >= 0 && y < H) cells[y * W + x] = color;
     };
-    const rect = (x, y, w, h, color) => {
-      for (let j = y; j < y + h; j += 1) {
-        for (let i = x; i < x + w; i += 1) put(i, j, color);
-      }
-    };
     const each = (fn) => {
       for (let y = 0; y < H; y += 1) {
         for (let x = Math.max(0, minX); x <= Math.min(W - 1, maxX); x += 1) fn(x, y);
       }
     };
-    return { put, rect, each };
+    return { put, each };
   };
   return { cells, tools, ...tools(0, W - 1) };
 }
 
-/** Scène Fuite : couloir, passage latéral, monstre qui dépasse de l'angle droit. */
+/**
+ * Scène Fuite : le monstre se penche d'un angle, à droite, et nous regarde. La sortie est hors
+ * champ, derrière une embrasure du mur gauche : on n'en voit que la lueur dorée.
+ */
 function buildEscapeGrid(p) {
-  const { height: H } = TITLE_ART;
-  const { cells, put, rect, each } = createGrid(p);
+  const { cells, put, each, tools } = createGrid(p);
+  const cx = 62;
+  const corner = 120; // arête du mur proche : elle cache le monstre à partir de cette colonne
 
-  // 1. Couloir, vu en perspective.
-  each((x, y) => put(x, y, corridorColor(p, x, y)));
-
-  // 2. Passage latéral à droite (écrase le couloir).
-  for (let y = 0; y < H; y += 1) {
-    for (let x = PASSAGE_X.from; x < PASSAGE_X.to; x += 1) {
-      if (y < 20) put(x, y, dither(p.ceilingLine, p.titleBackground, 4, x, y));
-      else if (y < 80) put(x, y, dither(p.titleBackground, p.textureGroove, 6, x, y));
-      else if (y < 92) put(x, y, dither(p.floorAlt, p.titleBackground, 4, x, y));
+  // 1. Couloir. Le mur du fond (|dx| < 20) est de face, comme celui du passage latéral à droite
+  // (dx de 30 à 58), où le sol et le plafond se prolongent. À gauche, une embrasure éclairée.
+  each((x, y) => {
+    const dx = x + 0.5 - cx;
+    const dy = Math.abs(y + 0.5 - 50) * DEPTH_Y_SCALE;
+    const passage = dx > 30 && x < corner;
+    let color = corridorColor(p, x, y, cx, passage ? 0 : 1);
+    let light = 0; // éclairage doré, de 0 (rien) à 1
+    if (Math.abs(dx) < 20 && dy < 20) {
+      color = dy < 18.4 ? dither(p.wall, p.textureGroove, 10, x, y) : p.titleBackground;
+      if (dy < 18.4) light = 0.62 - Math.hypot(dx + 20, (y - 58) * 0.9) / 46;
+    } else if (passage && dy < 30) {
+      color = dither(p.titleBackground, p.textureGroove, 5, x, y);
+    } else if (x >= corner && dx >= dy) {
+      color = dither(p.titleWall, p.wall, 15 - (x - corner) * 0.3, x, y); // mur proche
+      if (stoneSeam(x, y, cx)) color = p.textureGroove;
+    } else if (dx <= -20 && -dx >= dy) {
+      light = 0.3 - Math.max(0, -dx - 42) / 20; // mur gauche, autour de l'embrasure
+    } else if (dx >= 20 && dx <= 30 && dx >= dy) {
+      light = 0.35;
+    } else if (y > 50) {
+      // Nappe au sol : part de l'embrasure, s'élargit vers nous, s'éteint au pied du monstre.
+      const across = dx / dy + 1; // 0 au pied du mur gauche, 2 au pied du mur droit
+      light = Math.min(0.85, (46 + across * 26 - dy) / 20) - across * 0.36 - Math.max(0, x - 88) / 24;
+    } else {
+      light = 0.3 - Math.hypot(dx + 26, dy - 26) / 90;
     }
+    if (bayer(x, y) < light * 16 - 2) put(x, y, p.exitGlow);
+    else if (bayer(x, y) < light * 26) put(x, y, p.exitFrame);
+    else put(x, y, color);
+    // Bords gauche et bas assombris.
+    if (bayer(x, y) < Math.max((16 - x) * 0.7, dx >= dy ? 0 : (y - 86) * 0.8)) put(x, y, p.titleBackground);
+  });
+
+  // 2. Embrasure dans le mur gauche, en perspective : cadre de pierre, tranche éclairée du mur,
+  // et derrière elle la lueur de la sortie, qui reste hors champ.
+  each((x, y) => {
+    const d = cx - x - 0.5;
+    const h = ((y + 0.5 - 50) * DEPTH_Y_SCALE) / d; // -1 au plafond, 1 au sol
+    if (d < 21 || d > 46 || h < -0.72 || h > 1) return;
+    if (d > 43 || h < -0.58) put(x, y, d > 45 || h < -0.68 ? p.titleBackground : p.titleWall);
+    else if (d > 42 || h < -0.54) put(x, y, p.titleBackground);
+    else if (d < 26) put(x, y, d > 25 ? p.exitFrame : p.exitGlow);
+    else put(x, y, bayer(x, y) < (d - 24) * 0.55 - h * 3 ? p.exitFrame : p.exitGlow);
+  });
+
+  // 3. Épaule, flanc et bras : le reste du corps est derrière l'angle.
+  const { put: putBehind, each: eachBehind } = tools(0, corner - 1);
+  const rim = { dx: -2, dy: 0, color: p.exitGlow, from: (x) => x < 107 };
+  const torso = [[108, 56, 119, 69, 16, 14]];
+  const arm = [[103, 62, 97, 72, 8, 6.5], [97, 72, 108, 71, 6.5, 5.5], [108, 71, 118, 69, 5.5, 9]];
+  const parts = [torso, arm];
+  const head = tilted(103, 42, 12);
+  const skull = (x, y) => head.ellipse(x, y, 0, 0, 23, 20);
+  eachBehind((x, y) => {
+    const halo = skull(x, y) <= 1.4 || parts.some((part) => inLimbs(part, x, y, 3));
+    if (halo && bayer(x, y) < 5) putBehind(x, y, p.titleGlow);
+  });
+  for (const part of parts) {
+    paintFlesh(eachBehind, putBehind, p, part, { dark: part === arm ? () => 4 : () => 10, rim });
   }
-  for (let y = 20; y < 80; y += 1) {
-    put(PASSAGE_X.from, y, p.titleWall);
-    put(PASSAGE_X.to - 1, y, p.titleWall);
+
+  // 4. Corne recourbée, puis tête inclinée.
+  const horn = [[90, 29, 79, 27, 5.5, 4.2], [79, 27, 73, 15, 4.2, 0.6]];
+  eachBehind((x, y) => {
+    if (inLimbs(horn, x, y, 0)) putBehind(x, y, inLimbs(horn, x, y + 2, 0) ? p.titleTooth : p.titleWall);
+    else if (inLimbs(horn, x, y, 1)) putBehind(x, y, p.titleBackground);
+  });
+  eachBehind((x, y) => {
+    const e = skull(x, y);
+    if (e > 1) return;
+    if (e > 0.89) putBehind(x, y, p.titleBackground);
+    else if (e > 0.78 && x < 94 && bayer(x, y) < 12) putBehind(x, y, p.exitGlow);
+    else putBehind(x, y, dither(p.titleSkin, p.titleSkinDark, y > 51 ? 9 : 3, x, y));
+  });
+
+  // 5. Regard et gueule.
+  for (const side of [-1, 1]) {
+    const [ex, ey] = head.at(side * 9, -3);
+    eachBehind((x, y) => {
+      if (((x + 0.5 - ex) / 7) ** 2 + ((y + 0.5 - ey) / 5) ** 2 <= 1) putBehind(x, y, p.titleBackground);
+    });
+    paintEye(eachBehind, putBehind, p, ex, ey, 6, 4);
+    paintLimbs(eachBehind, putBehind, [[ex, ey - 2, ex, ey + 2, 1.2, 1.2]], p.titleBackground);
+    const brow = [[...head.at(side * 16, -10), ...head.at(side * 3, -5), 1.6, 1.8]];
+    paintLimbs(eachBehind, putBehind, brow, p.titleBackground);
+  }
+  eachBehind((x, y) => {
+    if (head.ellipse(x, y, 0, 10, 14, 6) <= 1) putBehind(x, y, p.titleBackground);
+  });
+  for (const u of [-9, -3, 3, 9]) {
+    const [x, y] = head.at(u, Math.abs(u) > 6 ? 6.5 : 5).map(Math.floor);
+    fang(putBehind, x, y, 5, 1, p.titleTooth);
+  }
+  for (const u of [-6, 0, 6]) {
+    const [x, y] = head.at(u, 14.5).map(Math.floor);
+    fang(putBehind, x, y, 4, -1, p.titleTooth);
   }
 
-  // 3. Tête, visible seulement à gauche de l'angle : halo puis peau et contour.
-  paintHead(each, put, p, { cx: HEAD_X, cy: 48, rx: 30, ry: 23, clipMaxX: HEAD_X });
-
-  // 4. Corne.
-  rect(133, 24, 6, 4, p.titleTooth);
-  rect(131, 21, 5, 3, p.titleTooth);
-  rect(129, 18, 4, 3, p.titleTooth);
-  rect(128, 15, 2, 3, p.titleTooth);
-
-  // 5. Œil, pupille et sourcils.
-  paintEye(each, put, p, 133, 42, 6, 4);
-  rect(132, 39, 2, 7, p.titleBackground);
-  rect(125, 35, 8, 2, p.titleBackground);
-  rect(132, 37, 9, 2, p.titleBackground);
-
-  // 6. Gueule et dents.
-  rect(127, 55, 21, 10, p.titleBackground);
-  for (const t of [128, 134, 140]) {
-    rect(t, 55, 4, 2, p.titleTooth);
-    rect(t + 1, 57, 2, 2, p.titleTooth);
-  }
-  for (const t of [131, 137, 143]) {
-    rect(t, 63, 4, 2, p.titleTooth);
-    rect(t + 1, 61, 2, 2, p.titleTooth);
+  // 6. Arête du mur proche.
+  for (let y = 14; y < 86; y += 1) {
+    put(corner, y, p.titleWall);
+    put(corner - 1, y, p.titleBackground);
   }
 
-  // 7. Doigts agrippés à l'arête, devant le mur.
-  for (const y of [71, 77, 83]) {
-    rect(143, y, 11, 3, p.titleSkin);
-    rect(143, y + 3, 11, 1, p.titleBackground);
-    rect(141, y + 1, 2, 2, p.titleTooth);
+  // 7. Doigts qui tiennent l'arête, devant le mur.
+  for (const [y, reach] of [[63, 128], [69, 130], [75, 127]]) {
+    const finger = [[114, y, reach, y, 2.8, 2.3]];
+    const claw = [[reach + 1.5, y, reach + 7, y + 1, 1.7, 0.4]];
+    each((x, i) => {
+      if (x >= corner - 2 && inLimbs(finger, x, i, 1)) put(x, i, p.titleBackground);
+    });
+    paintLimbs(each, put, claw, p.titleBackground, 1);
+    each((x, i) => {
+      if (inLimbs(finger, x, i, 0)) put(x, i, dither(p.titleSkin, p.titleSkinDark, i > y ? 8 : 0, x, i));
+    });
+    paintLimbs(each, put, claw, p.titleTooth);
   }
 
   return cells;
 }
 
-/** Scène Chasse : monstre de face au fond du couloir, explosion sur sa tête, boule en vol. */
+/**
+ * Scène Chasse : notre tir vient de toucher l'épaule du monstre, qui recule, bras projetés ; au
+ * premier plan, la boule suivante file vers lui.
+ */
 function buildShooterGrid(p) {
-  const { cells, put, rect, each } = createGrid(p);
+  const { cells, put, each } = createGrid(p);
+  const burst = { x: 87, y: 46 };
+  const ball = { x: 44, y: 77 };
 
-  // 1. Couloir plein largeur.
-  each((x, y) => put(x, y, corridorColor(p, x, y)));
+  // 1. Couloir, rougi par l'explosion et bleui par la boule ; ombre du monstre au sol.
+  each((x, y) => {
+    const base = stoneSeam(x, y, 98) ? p.textureGroove : corridorColor(p, x, y, 98);
+    const warm = 1 - Math.hypot(x - burst.x, y - burst.y) / 66;
+    const cold = 1 - Math.hypot(x - ball.x, y - ball.y) / 26;
+    if (((x - 116) / 26) ** 2 + ((y - 82) / 5) ** 2 <= 1 && bayer(x, y) < 12) put(x, y, p.titleBackground);
+    else if (cold > 0 && bayer(x, y) < cold * 6) put(x, y, p.shotGlow);
+    else if (warm > 0 && base !== p.titleBackground && bayer(x, y) < warm * 12) put(x, y, p.explosionEdge);
+    else put(x, y, base);
+  });
 
-  // 2. Monstre de face : tête, cornes, sourcils, yeux, gueule.
-  paintHead(each, put, p, { cx: 80, cy: 44, rx: 18, ry: 14, clipMaxX: Infinity });
-  for (const [x, y, w, h] of [[66, 31, 5, 3], [64, 28, 4, 3], [63, 25, 2, 3]]) {
-    rect(x, y, w, h, p.titleTooth);
-    rect(160 - x - w, y, w, h, p.titleTooth);
-  }
-  rect(68, 35, 3, 1, p.titleBackground);
-  rect(71, 36, 4, 1, p.titleBackground);
-  rect(89, 35, 3, 1, p.titleBackground);
-  rect(85, 36, 4, 1, p.titleBackground);
-  for (const cx of [73, 87]) {
-    paintEye(each, put, p, cx, 40, 3, 2);
-    rect(cx - 1, 39, 1, 3, p.titleBackground);
-  }
-  rect(71, 50, 19, 6, p.titleBackground);
-  for (const t of [72, 78, 84]) {
-    rect(t, 50, 3, 1, p.titleTooth);
-    rect(t + 1, 51, 1, 1, p.titleTooth);
-  }
-  for (const t of [75, 81, 87]) {
-    rect(t, 55, 3, 1, p.titleTooth);
-    rect(t + 1, 54, 1, 1, p.titleTooth);
-  }
+  // 2. Corps en déséquilibre, de l'arrière vers l'avant.
+  const legs = [
+    [[92, 62, 84, 71, 6, 5], [84, 71, 82, 80, 5, 4], [82, 81, 77, 82, 3, 2.4]],
+    [[99, 62, 110, 70, 6, 5], [110, 70, 116, 80, 5, 4], [116, 81, 122, 82, 3, 2.4]],
+  ];
+  const arms = [
+    [[92, 43, 76, 36, 5.5, 4.5], [76, 36, 66, 24, 4.5, 4]],
+    [[112, 44, 126, 50, 5.5, 4.5], [126, 50, 136, 40, 4.5, 4]],
+  ];
+  const parts = [...legs, ...arms, [[102, 44, 94, 60, 13, 9]]];
+  const shade = {
+    hot: { ...burst, radius: 22 },
+    rim: { dx: -2, dy: 0, color: p.shotGlow, from: (x, y) => y > 52 },
+    dark: (x, y) => (x > 104 || y > 66 ? 9 : 5),
+  };
+  each((x, y) => {
+    if (parts.some((part) => inLimbs(part, x, y, 3)) && bayer(x, y) < 5) put(x, y, p.titleGlow);
+  });
+  for (const part of parts) paintFlesh(each, put, p, part, shade);
+  const claws = [
+    [65, 22, 58, 18, 1.6, 0.4], [66, 21, 64, 12, 1.6, 0.4], [69, 22, 71, 14, 1.6, 0.4],
+    [76, 81.5, 73, 83.5, 1.2, 0.4], [79, 83, 77, 85, 1.2, 0.4], [83, 83, 82, 85.5, 1.2, 0.4],
+    [116, 83, 117, 85.5, 1.2, 0.4], [120, 83, 122, 85, 1.2, 0.4], [123, 81.5, 126, 83.5, 1.2, 0.4],
+    [135, 37, 133, 29, 1.6, 0.4], [138, 37, 141, 29, 1.6, 0.4], [139, 40, 147, 36, 1.6, 0.4],
+  ];
+  paintLimbs(each, put, claws, p.titleBackground, 1);
+  paintLimbs(each, put, claws, p.titleTooth);
 
-  // 3. Explosion de la boule précédente, sur le haut gauche de la tête.
-  paintBurst(each, put, p, 64, 34, 1);
+  // 3. Tête rejetée en arrière.
+  const horns = [
+    [96, 24, 91, 22, 2.8, 2.4], [91, 22, 89, 14, 2.4, 0.4],
+    [118, 24, 123, 22, 2.8, 2.4], [123, 22, 126, 14, 2.4, 0.4],
+  ];
+  paintHead(each, put, p, { cx: 107, cy: 31, rx: 13, ry: 11 });
+  paintLimbs(each, put, horns, p.titleBackground, 1);
+  paintLimbs(each, put, horns, p.titleTooth);
+  for (const side of [-1, 1]) {
+    paintEye(each, put, p, 107 + side * 5, 28, 3, 2);
+    paintLimbs(each, put, [[107 + side * 5, 28, 107 + side * 5, 28, 0.8, 0.8]], p.titleBackground);
+    paintLimbs(each, put, [[107 + side * 9, 24, 107 + side * 2, 26, 0.9, 1]], p.titleBackground);
+  }
+  each((x, y) => {
+    if (((x + 0.5 - 107) / 7) ** 2 + ((y + 0.5 - 36) / 4) ** 2 <= 1) put(x, y, p.titleBackground);
+  });
+  for (const x of [103, 107, 110]) fang(put, x, 33, 2, 1, p.titleTooth);
+  for (const x of [105, 109]) fang(put, x, 38, 2, -1, p.titleTooth);
 
-  // 4. Boule suivante, en vol vers le monstre, traînée en bas à droite.
-  paintShot(each, put, p, 104, 70, 6);
+  // 4. Explosion sur l'épaule, puis boule suivante, traînée dans l'axe du torse.
+  const rays = [[-2, -13], [6, -8], [9, 1], [8, 10], [-1, 14], [-11, 10], [-17, 1], [-12, -9]];
+  paintBlast(each, put, p, burst.x, burst.y, rays);
+  paintShot(each, put, p, ball.x, ball.y, 9, { x: -26, y: 12 });
 
   return cells;
+}
+
+/**
+ * Vrai sur un joint des pierres d'un mur latéral proche : assises qui fuient vers (cx, 50),
+ * joints verticaux décalés d'une assise à l'autre. Au fond, les pierres seraient illisibles.
+ */
+function stoneSeam(x, y, cx) {
+  const d = Math.abs(x + 0.5 - cx);
+  if (d < 48 || d < Math.abs(y + 0.5 - 50) * DEPTH_Y_SCALE) return false;
+  const course = ((y + 0.5 - 50) / d + 0.75) * 4;
+  const row = Math.floor(course);
+  return course - row < 4 / d || Math.abs(d - (row % 2 ? 74 : 88)) < 0.6;
+}
+
+/**
+ * Repère incliné de degrees vers la gauche, d'origine (cx, cy) : at(u, v) donne le point de la
+ * grille ; ellipse(x, y, u, v, ru, rv) vaut au plus 1 dans l'ellipse centrée en (u, v).
+ */
+function tilted(cx, cy, degrees) {
+  const cos = Math.cos((degrees * Math.PI) / 180);
+  const sin = Math.sin((degrees * Math.PI) / 180);
+  return {
+    at: (u, v) => [cx + u * cos + v * sin, cy - u * sin + v * cos],
+    ellipse: (x, y, u, v, ru, rv) => {
+      const px = x + 0.5 - cx;
+      const py = y + 0.5 - cy;
+      return ((px * cos - py * sin - u) / ru) ** 2 + ((px * sin + py * cos - v) / rv) ** 2;
+    },
+  };
 }
 
 /**
@@ -364,16 +485,12 @@ function buildVersionShooterGrid(p) {
   each((x, y) => {
     if (parts.some((part) => inLimbs(part, x, y, 3)) && bayer(x, y) < 5) put(x, y, p.titleGlow);
   });
-  for (const part of parts) {
-    each((x, y) => {
-      if (!inLimbs(part, x, y, 0)) return;
-      const near = Math.hypot(x - burst.x, y - burst.y);
-      if (!inLimbs(part, x, y, -1.2)) put(x, y, p.titleBackground);
-      else if (!inLimbs(part, x + 2, y + 1, -1.2) && x > 80 && bayer(x, y) < 12) put(x, y, p.shotGlow);
-      else if (near < 26 && bayer(x, y) < 26 - near) put(x, y, p.explosionEdge);
-      else put(x, y, dither(p.titleSkin, p.titleSkinDark, y > 74 ? 10 : 5, x, y));
-    });
-  }
+  const shade = {
+    hot: { ...burst, radius: 26 },
+    rim: { dx: 2, dy: 1, color: p.shotGlow, from: (x) => x > 80 },
+    dark: (x, y) => (y > 74 ? 10 : 5),
+  };
+  for (const part of parts) paintFlesh(each, put, p, part, shade);
 
   // 3. Griffes des mains levées.
   const claws = [[31, 27, 25, 19, 1.9, 0.4], [35, 25, 33, 15, 1.9, 0.4], [39, 26, 42, 17, 1.9, 0.4]];
@@ -388,7 +505,7 @@ function buildVersionShooterGrid(p) {
     paintLimbs(each, put, set, p.titleBackground, 1);
     paintLimbs(each, put, set, p.titleTooth);
   }
-  paintHead(each, put, p, { cx: 80, cy: 36, rx: 19, ry: 16, clipMaxX: Infinity });
+  paintHead(each, put, p, { cx: 80, cy: 36, rx: 19, ry: 16 });
   for (const side of [-1, 1]) {
     paintEye(each, put, p, 80 + side * 8, 33, 5, 3);
     paintLimbs(each, put, [[80 + side * 7, 33, 80 + side * 7, 33, 1.3, 1.3]], p.titleBackground);
@@ -401,12 +518,8 @@ function buildVersionShooterGrid(p) {
   for (const x of [75, 80, 85]) fang(put, x, 48, 3, -1, p.titleTooth);
 
   // 5. Explosion sur le torse (gerbes inégales, puis cœur) et boule suivante en vol.
-  const rays = [[0, -14], [9, -13], [16, -4], [13, 8], [4, 15], [-7, 12], [-16, 5], [-13, -8]]
-    .map(([dx, dy]) => [burst.x + 0.5, burst.y + 0.5, burst.x + 0.5 + dx, burst.y + 0.5 + dy, 5, 0.6]);
-  paintLimbs(each, put, rays, p.explosionEdge, 1.4);
-  paintLimbs(each, put, rays, p.explosionMid);
-  paintLimbs(each, put, rays.map(([x0, y0, x1, y1]) => (
-    [x0, y0, x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, 4, 0.5])), p.explosionCore);
+  const rays = [[0, -14], [9, -13], [16, -4], [13, 8], [4, 15], [-7, 12], [-16, 5], [-13, -8]];
+  paintBlast(each, put, p, burst.x, burst.y, rays);
   paintShot(each, put, p, ball.x, ball.y, 8);
 
   return cells;
@@ -439,6 +552,24 @@ function paintLimbs(each, put, limbs, color, grow = 0) {
   });
 }
 
+/**
+ * Chair d'un membre du monstre : contour sombre, liseré de lumière, rougeur, peau tramée.
+ * @param {{ dark: Function, hot?: { x, y, radius }, rim?: { dx, dy, color, from? } }} shade
+ *   dark(x, y) : densité d'ombre ; hot : explosion proche ; rim : liseré du côté (dx, dy),
+ *   limité aux pixels où from(x, y) est vrai.
+ */
+function paintFlesh(each, put, p, part, { dark, hot, rim }) {
+  each((x, y) => {
+    if (!inLimbs(part, x, y, 0)) return;
+    const near = hot ? Math.hypot(x - hot.x, y - hot.y) : Infinity;
+    if (!inLimbs(part, x, y, -1.2)) put(x, y, p.titleBackground);
+    else if (rim && !inLimbs(part, x + rim.dx, y + rim.dy, -1.2)
+      && (!rim.from || rim.from(x, y)) && bayer(x, y) < 12) put(x, y, rim.color);
+    else if (bayer(x, y) < hot?.radius - near) put(x, y, p.explosionEdge);
+    else put(x, y, dither(p.titleSkin, p.titleSkinDark, dark(x, y), x, y));
+  });
+}
+
 /** Croc triangulaire de hauteur size, base en (x, y) ; direction 1 : vers le bas, -1 : vers le haut. */
 function fang(put, x, y, size, direction, color) {
   for (let j = 0; j < size; j += 1) {
@@ -449,11 +580,10 @@ function fang(put, x, y, size, direction, color) {
 
 /**
  * Tête du monstre (ellipse) : halo rouge tramé autour, contour sombre, peau tramée plus
- * sombre en bas. Rien n'est peint à partir de clipMaxX.
+ * sombre en bas.
  */
-function paintHead(each, put, p, { cx, cy, rx, ry, clipMaxX }) {
+function paintHead(each, put, p, { cx, cy, rx, ry }) {
   each((x, y) => {
-    if (x >= clipMaxX) return;
     const e = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
     if (e > 1 && e <= 1.5) {
       if (bayer(x, y) < 5) put(x, y, p.titleGlow);
@@ -472,33 +602,27 @@ function paintEye(each, put, p, cx, cy, rx, ry) {
 }
 
 /**
- * Explosion centrée sur le pixel (cx, cy) : cœur jaune, anneau orange, bord rouge tramé
- * (pixel inchangé hors trame), éclats fixes. scale : 1 = rayons 3, 6, 9.
+ * Explosion centrée sur le pixel (cx, cy) : une gerbe effilée par vecteur de rays, en trois
+ * teintes (bord rouge, orange, cœur jaune).
  */
-function paintBurst(each, put, p, cx, cy, scale) {
-  each((x, y) => {
-    const d = Math.hypot(x - cx, y - cy);
-    if (d <= 3 * scale) put(x, y, p.explosionCore);
-    else if (d <= 6 * scale) put(x, y, p.explosionMid);
-    else if (d <= 9 * scale && bayer(x, y) < 8) put(x, y, p.explosionEdge);
-  });
-  for (const [dx, dy, w, h] of BURST_SPARKS) {
-    const sx = cx + Math.round(dx * scale);
-    const sy = cy + Math.round(dy * scale);
-    for (let j = 0; j < h; j += 1) {
-      for (let i = 0; i < w; i += 1) put(sx + i, sy + j, p.explosionMid);
-    }
-  }
+function paintBlast(each, put, p, cx, cy, rays) {
+  const x0 = cx + 0.5;
+  const y0 = cy + 0.5;
+  const spikes = (reach, r0, r1) => rays.map(([dx, dy]) => [x0, y0, x0 + dx * reach, y0 + dy * reach, r0, r1]);
+  paintLimbs(each, put, spikes(1, 5, 0.6), p.explosionEdge, 1.4);
+  paintLimbs(each, put, spikes(1, 5, 0.6), p.explosionMid);
+  paintLimbs(each, put, spikes(0.6, 4, 0.5), p.explosionCore);
 }
 
 /**
- * Boule centrée sur le pixel (cx, cy), de rayon radius : traînée cyan tramée vers le bas à
- * droite (de plus en plus clairsemée), puis halo tramé, halo plein et cœur.
+ * Boule centrée sur le pixel (cx, cy), de rayon radius : traînée cyan tramée (de plus
+ * en plus clairsemée) selon le vecteur trail, puis halo tramé, halo plein et cœur. trail est
+ * donné pour un rayon de 6 ; par défaut, vers le bas à droite.
  */
-function paintShot(each, put, p, cx, cy, radius) {
+function paintShot(each, put, p, cx, cy, radius, trail = { x: 20, y: 26 }) {
   const k = radius / 6;
-  const from = { x: cx + 2 * k, y: cy + 2 * k };
-  const to = { x: cx + 20 * k, y: cy + 26 * k };
+  const from = { x: cx + 2 * k * Math.sign(trail.x), y: cy + 2 * k * Math.sign(trail.y) };
+  const to = { x: cx + trail.x * k, y: cy + trail.y * k };
   const steps = Math.max(4, Math.round(16 * k));
   each((x, y) => {
     for (let s = 0; s <= steps; s += 1) {
@@ -522,14 +646,14 @@ function paintShot(each, put, p, cx, cy, radius) {
 
 /**
  * Couleur du couloir (murs, sol, plafond, fond et joints) au pixel (x, y). Point de fuite en
- * (cx, 50) ; xScale > 1 comprime le couloir en largeur (joints des murs élargis d'autant).
+ * (cx, 50) ; xScale 0 supprime les murs : sol et plafond prolongés dans un passage latéral.
  */
 function corridorColor(p, x, y, cx = 80, xScale = 1) {
   const dx = Math.abs(x + 0.5 - cx) * xScale;
   const dy = Math.abs(y + 0.5 - 50) * DEPTH_Y_SCALE;
   const d = Math.max(dx, dy);
   const wall = dx >= dy;
-  const jointed = JOINTS.some((h) => (wall ? h - xScale : h - 1.6) < d && d <= h);
+  const jointed = JOINTS.some((h) => (wall ? h - 1 : h - 1.6) < d && d <= h);
   if (jointed) return p.titleBackground;
   const band = d > 68 ? 0 : d > 48 ? 1 : d > 24 ? 2 : d > 14 ? 3 : -1;
   if (band < 0) return p.titleBackground;
