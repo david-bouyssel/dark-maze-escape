@@ -113,16 +113,17 @@ export function formatDuration(seconds) {
 /**
  * Distance en tuiles avec une décimale.
  * @param {number} tiles fini et >= 0
- * @returns {string} ex. "12,3" (virgule française)
+ * @param {string} [separator=','] séparateur décimal de la langue affichée
+ * @returns {string} ex. "12,3"
  * @throws {TypeError} non-nombre
  * @throws {RangeError} négatif ou non fini
  */
-export function formatDistance(tiles) {
+export function formatDistance(tiles, separator = ',') {
   if (typeof tiles !== 'number') {
     throw new TypeError('tiles must be a number');
   }
   if (!Number.isFinite(tiles) || tiles < 0) {
     throw new RangeError('tiles must be finite and >= 0');
   }
-  return tiles.toFixed(1).replace('.', ',');
+  return tiles.toFixed(1).replace('.', separator);
 }

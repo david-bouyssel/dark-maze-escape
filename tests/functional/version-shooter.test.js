@@ -4,8 +4,6 @@
 // liens partagés, Espace, clic gauche verrouillé, HUD, victoire en Chasse sans score.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { generateMaze } from '../../src/maze/maze.js';
 import { toTileGrid } from '../../src/maze/grid.js';
 import { findExit } from '../../src/game/exit.js';
@@ -16,8 +14,8 @@ import { createShooterRound, stepShooterRound } from '../../src/game/shooter-rou
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
 import { PALETTE } from '../../src/render/palette.js';
+import { FRAME_MS, freshJar, loadMain, restoreGlobals, saveGlobals } from './main-dom.js';
 
-const FRAME_MS = 16;
 const SIZE = 3;
 
 /** Première graine 3 x 3 où un parcours piloté (sans tir) gagne la Chasse à 1 monstre. */
@@ -55,150 +53,9 @@ function findWinningRun() {
 }
 const RUN = findWinningRun();
 
-const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
-const TAGS = [...html.matchAll(/<[^>]*\sid="([^"]+)"[^>]*>/g)]
-  .map((m) => ({ id: m[1], hidden: /\shidden[\s>]/.test(m[0]) }));
-const HIDDEN_AT_LOAD = new Set(TAGS.filter((tag) => tag.hidden).map((tag) => tag.id));
-
-const GLOBALS = ['window', 'document', 'requestAnimationFrame', 'cancelAnimationFrame', 'Element',
-  'location', 'navigator', 'crypto'];
-const saved = {};
-let instance = 0;
-
-function fake2d(calls) {
-  const gradient = { addColorStop() {} };
-  return new Proxy({}, {
-    get(target, prop) {
-      if (prop in target) return target[prop];
-      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => gradient;
-      if (prop === 'getImageData' || prop === 'createImageData') {
-        return (...a) => ({ width: a[2] ?? a[0], height: a[3] ?? a[1], data: new Uint8ClampedArray(4) });
-      }
-      if (prop === 'fillRect' && calls) return (...a) => { calls.push({ args: a, fillStyle: String(target.fillStyle).toLowerCase() }); };
-      return () => {};
-    },
-    set(target, prop, value) { target[prop] = value; return true; },
-  });
-}
-
-function makeHost() {
-  const listeners = new Map();
-  return {
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, []);
-      listeners.get(type).push(fn);
-    },
-    removeEventListener(type, fn) {
-      const list = listeners.get(type) ?? [];
-      const i = list.indexOf(fn);
-      if (i >= 0) list.splice(i, 1);
-    },
-    dispatch(type, ev = {}) { for (const fn of [...(listeners.get(type) ?? [])]) fn(ev); },
-  };
-}
-
-function makeClassList() {
-  const set = new Set();
-  return {
-    add: (c) => set.add(c), remove: (c) => set.delete(c), has: (c) => set.has(c),
-    contains: (c) => set.has(c), toggle: (c, on) => (on ?? !set.has(c) ? set.add(c) : set.delete(c)),
-  };
-}
-
-/** Instance neuve de main.js avec la requête donnée et un faux cookie `jar`. */
-async function loadMain(search = '', jar = { value: '', writes: [] }, { without = [] } = {}) {
-  const doc = {
-    ...makeHost(), title: '', hidden: false, activeElement: null, pointerLockElement: null,
-    querySelectorAll: () => [], body: { classList: makeClassList() },
-    documentElement: { lang: 'fr' },
-    exitPointerLock() { doc.pointerLockElement = null; doc.dispatch('pointerlockchange', {}); },
-    get cookie() { return jar.value; },
-    set cookie(v) { jar.writes.push(v); },
-  };
-  function makeNode(id = '', tag = '') {
-    const attrs = new Map();
-    const node = {
-      ...makeHost(), id, tagName: tag, hidden: HIDDEN_AT_LOAD.has(id), value: '', textContent: '',
-      className: '', style: {}, dataset: {}, children: [],
-      replaceChildren(...nodes) { this.children = nodes; },
-      append(...nodes) { this.children.push(...nodes); },
-      appendChild(n) { this.children.push(n); return n; },
-      width: 300, height: 150, clientWidth: 640, clientHeight: 360,
-      parentElement: { clientWidth: 640, clientHeight: 360 },
-      classList: makeClassList(),
-      setAttribute(n, v) { attrs.set(n, String(v)); },
-      getAttribute(n) { return attrs.has(n) ? attrs.get(n) : null; },
-      removeAttribute(n) { attrs.delete(n); },
-      focus() { doc.activeElement = node; }, blur() {}, select() {},
-      requestPointerLock() { doc.pointerLockElement = node; doc.dispatch('pointerlockchange', {}); },
-      fills: [],
-      getContext() { return fake2d(this.fills); },
-    };
-    return node;
-  }
-  const elements = new Map(TAGS.filter(({ id }) => !without.includes(id)).map(({ id }) => [id, makeNode(id)]));
-  elements.get('maze-difficulty').value = DEFAULT_DIFFICULTY;
-  if (elements.has('maze-monsters')) elements.get('maze-monsters').value = '1';
-  doc.getElementById = (id) => elements.get(id) ?? null;
-  doc.createElement = (tag) => makeNode('', tag);
-  doc.createElementNS = (ns, tag) => makeNode('', tag);
-  const win = makeHost();
-  win.isSecureContext = false;
-  let nextFrame = 1;
-  let now = 0;
-  const frames = new Map();
-  globalThis.window = win;
-  globalThis.document = doc;
-  globalThis.Element = class FakeElement {};
-  globalThis.requestAnimationFrame = (cb) => { const id = nextFrame++; frames.set(id, cb); return id; };
-  globalThis.cancelAnimationFrame = (id) => { frames.delete(id); };
-  Object.defineProperty(globalThis, 'location', {
-    configurable: true, writable: true,
-    value: { href: `https://example.test/dark-maze-escape/${search}`, search, hash: '', protocol: 'https:',
-      origin: 'https://example.test', pathname: '/dark-maze-escape/' },
-  });
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, get: () => ({ userAgent: 'test' }) });
-  Object.defineProperty(globalThis, 'crypto', {
-    configurable: true, writable: true,
-    value: { getRandomValues(buffer) { buffer.fill(4242); return buffer; } },
-  });
-  await import(`../../src/main.js?version-shooter=${++instance}`);
-
-  const el = (id) => elements.get(id);
-  /** Événement clavier ; rend l'événement (defaultPrevented). */
-  const key = (code, type = 'keydown', extra = {}) => {
-    const ev = {
-      code, key: code, repeat: false, ctrlKey: false, altKey: false, metaKey: false, ...extra,
-      defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },
-    };
-    win.dispatch(type, ev);
-    return ev;
-  };
-  const step = () => {
-    now += FRAME_MS;
-    const pending = [...frames.values()];
-    frames.clear();
-    for (const cb of pending) cb(now);
-  };
-  return {
-    el, doc, win, key, step, jar,
-    click: (id) => el(id).dispatch('click', {}),
-    visible: () => ['version-screen', 'title-screen', 'game-screen', 'scores-screen', 'rules-screen']
-      .filter((id) => !el(id).hidden).map((id) => id.replace('-screen', '')),
-    inFps: () => el('maze-form').hidden && !el('fps-exit-button').hidden,
-    captions: () => (el('sound-captions').children ?? []).map((c) => c.textContent).join('|'),
-  };
-}
-
-const freshJar = () => ({ value: '', writes: [] });
-
 describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () => {
-  before(() => { for (const n of GLOBALS) saved[n] = Object.getOwnPropertyDescriptor(globalThis, n); });
-  after(() => {
-    for (const n of GLOBALS) {
-      if (saved[n]) Object.defineProperty(globalThis, n, saved[n]); else delete globalThis[n];
-    }
-  });
+  before(saveGlobals);
+  after(restoreGlobals);
 
   test('chargement sans lien : écran de version seul, focus sur « Fuite », pied de page visible', async () => {
     const app = await loadMain('');

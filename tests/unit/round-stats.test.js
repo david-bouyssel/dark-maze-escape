@@ -157,6 +157,10 @@ describe('formatDistance', () => {
     assert.equal(formatDistance(3), '3,0');
   });
 
+  test('séparateur décimal fourni par l’appelant', () => {
+    assert.equal(formatDistance(12.34, '.'), '12.3');
+  });
+
   test('aucun point décimal dans la sortie', () => {
     assert.ok(!formatDistance(12.34).includes('.'));
   });

@@ -368,10 +368,12 @@ describe('câblage de main.js (cas 17)', () => {
       assert.ok(at > pos, `ordre du plan non respecté à ${token}`);
       pos = at;
     }
-    assert.match(body, /pause\.message['"]/);
-    assert.match(body, /pause\.messageAuto['"]/);
-    assert.match(body, /textContent/);
-    assert.doesNotMatch(body, /innerHTML/);
+    assert.match(body, /renderPauseMessage\(\)/);
+    const message = functionBody('renderPauseMessage');
+    assert.match(message, /pause\.message['"]/);
+    assert.match(message, /pause\.messageAuto['"]/);
+    assert.match(message, /textContent/);
+    assert.doesNotMatch(body + message, /innerHTML/);
   });
 
   test('resumeRound : garde isPaused, écran masqué, resume, gameLoop.start, focus', () => {

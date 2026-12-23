@@ -485,12 +485,11 @@ body {
 }
 
 .button-primary {
-  background: var(--color-wall);
-  color: var(--color-text);
+  background: var(--color-accent);
 }
 
 .button-secondary {
-  background: var(--color-accent);
+  background: var(--color-wall);
 }
 
 /* Son coupé : bouton enfoncé (ombre intérieure, fond assombri). */

@@ -1080,9 +1080,14 @@ function hideEndScreen() {
   endScreen.hidden = true;
 }
 
-/** Nombre au format français (séparateur de milliers, virgule décimale). */
+/** Nombre au format de la langue courante (séparateurs de milliers et décimal). */
 function formatNumber(value) {
-  return value.toLocaleString('fr-FR');
+  return value.toLocaleString(getLocale());
+}
+
+/** @returns {string} séparateur décimal de la langue courante */
+function decimalSeparator() {
+  return formatNumber(0.5).charAt(1);
 }
 
 function renderScoreTotal(value) {
@@ -1152,6 +1157,31 @@ function renderEndTop() {
 function showEndScore() {
   scoreLoop.stop();
   endScore.hidden = lastScore === null;
+  renderEndScoreTexts();
+  if (lastScore === null) {
+    return;
+  }
+  const { result } = lastScore;
+  if (lastScore.counted) {
+    renderScoreTotal(result.total);
+    return;
+  }
+  lastScore.counted = true;
+  announce(t('end.scoreAnnouncement', { value: formatNumber(result.total) }));
+  if (prefersReducedMotion()) {
+    renderScoreTotal(result.total);
+    return;
+  }
+  countUpTime = 0;
+  renderScoreTotal(0);
+  scoreLoop.start();
+}
+
+/**
+ * Textes du bloc de score (détail, rang, top 5), sans le total animé ni l'annonce : appelée à
+ * l'affichage de l'écran de fin et au changement de langue.
+ */
+function renderEndScoreTexts() {
   renderEndTop();
   if (lastScore === null) {
     return;
@@ -1168,19 +1198,6 @@ function showEndScore() {
   endScoreRank.textContent = rank === null
     ? ''
     : t(rank === 1 ? 'end.scoreRankFirst' : 'end.scoreRank', { rank, difficulty });
-  if (lastScore.counted) {
-    renderScoreTotal(result.total);
-    return;
-  }
-  lastScore.counted = true;
-  announce(t('end.scoreAnnouncement', { value: formatNumber(result.total) }));
-  if (prefersReducedMotion()) {
-    renderScoreTotal(result.total);
-    return;
-  }
-  countUpTime = 0;
-  renderScoreTotal(0);
-  scoreLoop.start();
 }
 
 function createCell(tag, text) {
@@ -1497,6 +1514,15 @@ function isVictoryPlaying() {
  * « Rejouer ». Point d'accroche unique de l'écran de fin (score, revoir la partie).
  */
 function showEndScreen() {
+  renderEndTexts();
+  endReplayButton.hidden = lastReplay === null;
+  endScreen.hidden = false;
+  showEndScore();
+  replayButton.focus();
+}
+
+/** Titre, message et bilan de l'écran de fin (affichage et changement de langue). */
+function renderEndTexts() {
   const won = round.state.status === GAME_STATUS.WON;
   const shooter = isShooterRound(round);
   endTitle.textContent = t(won ? 'end.wonTitle' : 'end.lostTitle');
@@ -1511,12 +1537,8 @@ function showEndScreen() {
     value: exploredRatio(explored, currentGrid),
   });
   endStatDistance.textContent = t('end.statDistance', {
-    value: formatDistance(round.stats.distance),
+    value: formatDistance(round.stats.distance, decimalSeparator()),
   });
-  endReplayButton.hidden = lastReplay === null;
-  endScreen.hidden = false;
-  showEndScore();
-  replayButton.focus();
 }
 
 /** Ligne « Monstres tués » du bilan : Chasse seulement, texte par textContent. */
@@ -1632,7 +1654,7 @@ function openReplay() {
   if (currentScreen !== SCREEN.REPLAY) {
     return;
   }
-  replayTitle.textContent = t(round.state.status === GAME_STATUS.WON ? 'replay.title' : 'replay.titleLost');
+  setI18nKey(replayTitle, round.state.status === GAME_STATUS.WON ? 'replay.title' : 'replay.titleLost');
   hideEndScreen();
   fpsExitButton.hidden = true;
   fpsGoal.hidden = true;
@@ -1724,10 +1746,16 @@ function pauseRound(reason) {
   clearHeldActions();
   clearCaptions();
   drawFpsFrame();
-  const messageKey = reason === PAUSE_REASON.MANUAL ? 'pause.message' : 'pause.messageAuto';
-  pauseMessage.textContent = t(messageKey);
+  renderPauseMessage();
   pauseScreen.hidden = false;
   resumeButton.focus();
+}
+
+/** Message de l'écran de pause selon la raison de la pause (affichage et changement de langue). */
+function renderPauseMessage() {
+  pauseMessage.textContent = t(
+    pauseState.reason === PAUSE_REASON.MANUAL ? 'pause.message' : 'pause.messageAuto',
+  );
 }
 
 /**
@@ -1891,9 +1919,19 @@ function boundKeyDownAction(event) {
 
 /** Bascule mini-carte / carte plein écran et met à jour le libellé ARIA du canvas. */
 function toggleMap() {
-  const full = mapMode === AUTOMAP_MODE.MINI;
-  mapMode = full ? AUTOMAP_MODE.FULL : AUTOMAP_MODE.MINI;
-  canvas.setAttribute('aria-label', t(full ? 'canvas.labelFpsMap' : 'canvas.labelFps'));
+  mapMode = mapMode === AUTOMAP_MODE.MINI ? AUTOMAP_MODE.FULL : AUTOMAP_MODE.MINI;
+  canvas.setAttribute('aria-label', t(canvasLabelKey()));
+}
+
+/** @returns {string} clé du libellé accessible du canvas selon l'écran et la carte affichés */
+function canvasLabelKey() {
+  if (currentScreen === SCREEN.REPLAY) {
+    return 'replay.canvasLabel';
+  }
+  if (viewMode !== VIEW_FPS) {
+    return 'canvas.label';
+  }
+  return mapMode === AUTOMAP_MODE.FULL ? 'canvas.labelFpsMap' : 'canvas.labelFps';
 }
 
 /**
@@ -2386,7 +2424,7 @@ function selectLocale(code) {
       height: currentMaze.height,
     });
   }
-  canvas.setAttribute('aria-label', t('canvas.label'));
+  canvas.setAttribute('aria-label', t(canvasLabelKey()));
   if (!scoresScreen.hidden) {
     renderScoreTables();
   }
@@ -2394,8 +2432,23 @@ function selectLocale(code) {
   // Hunt texts built by code (version texts follow their data-i18n key).
   renderKillCounter();
   renderFireCooldown();
+  if (isPaused(pauseState)) {
+    renderPauseMessage();
+  }
+  if (isVictoryPlaying()) {
+    showVictoryCaption();
+  } else {
+    // Same captions, other language: forces the redraw.
+    renderedCaptionKey = '';
+    renderSoundCaptions();
+  }
   if (!endScreen.hidden) {
-    renderEndKills();
+    renderEndTexts();
+    renderEndScoreTexts();
+    // While the count-up runs, its next frame writes the total in the new language.
+    if (lastScore !== null && !scoreLoop.isRunning()) {
+      renderScoreTotal(lastScore.result.total);
+    }
   }
 }
 
