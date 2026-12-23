@@ -195,8 +195,8 @@ function redraw(app) {
 }
 
 /**
- * Redessine la vue de dessus (plan masqué avant la partie), puis entre en vue FPS le temps
- * d'une image : ses murs et sa mini-carte dépendent du labyrinthe.
+ * Redessine la vue de dessus (labyrinthe entier), puis entre en vue FPS le temps d'une
+ * image : ses murs et sa mini-carte dépendent du labyrinthe.
  */
 function redrawBothViews(app) {
   const top = redraw(app);
@@ -271,7 +271,9 @@ describe('main.js : partage par URL (DOM factice)', () => {
 
     // Contrôle : une autre graine donne un autre dessin.
     submitForm(viaForm, { width: '10', height: '8', seed: '43' });
-    assert.notDeepEqual(redrawBothViews(viaForm).fps, sharedDrawing.fps);
+    const otherDrawing = redrawBothViews(viaForm);
+    assert.notDeepEqual(otherDrawing.top, sharedDrawing.top);
+    assert.notDeepEqual(otherDrawing.fps, sharedDrawing.fps);
   });
 
   test('lien valide partiel : graine seule -> taille par défaut ; tailles seules -> graine aléatoire', async () => {

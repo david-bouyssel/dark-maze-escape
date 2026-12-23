@@ -105,7 +105,6 @@
         <button id="sound-toggle-button" type="button" class="button button-secondary" aria-pressed="false" data-i18n="sound.mute" hidden></button>
       </div>
       <p id="fps-goal" class="help" data-i18n="fps.goal" hidden></p>
-      <p id="hidden-map-hint" class="help" data-i18n="setup.hiddenMap"></p>
       <div id="sound-captions" class="sound-captions" aria-hidden="true" hidden></div>
 
       <div id="play-area" class="play-area">
@@ -281,6 +280,16 @@
           </div>
         </div>
       </section>
+      <div id="quit-screen" class="quit-screen" hidden>
+        <div class="quit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-message">
+          <h2 id="quit-title" class="end-title" data-i18n="quit.title"></h2>
+          <p id="quit-message" class="end-message" data-i18n="quit.message"></p>
+          <div class="buttons end-buttons">
+            <button id="quit-cancel-button" type="button" class="button button-primary" data-i18n="quit.cancel"></button>
+            <button id="quit-confirm-button" type="button" class="button button-secondary" data-i18n="quit.confirm"></button>
+          </div>
+        </div>
+      </div>
       <footer class="app-footer"><p id="app-footer-text"></p><p id="lang-flags" role="group" data-i18n-aria-label="lang.groupLabel"></p><p><a href="https://github.com/david-bouyssel/dark-maze-escape" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo"></a></p></footer>
     </main>
   </body>

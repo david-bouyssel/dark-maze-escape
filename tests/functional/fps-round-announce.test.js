@@ -137,9 +137,16 @@ const announced = () => status.writes.filter((w) => w === TEXT).length;
 const inFps = () => el('maze-form').hidden === true;
 const endShown = () => el('end-screen').hidden === false;
 
+/** Quitte la vue FPS ; une manche en cours demande une confirmation (popin). */
+function leaveFps() {
+  el('fps-exit-button').dispatch('click', {});
+  if (el('quit-screen').hidden === false) el('quit-confirm-button').dispatch('click', {});
+  assert.equal(inFps(), false, 'vue de dessus attendue');
+}
+
 /** Manche neuve : sortie si besoin, « Générer » puis « Jouer ». */
 function startFpsRound() {
-  if (inFps()) el('fps-exit-button').dispatch('click', {});
+  if (inFps()) leaveFps();
   el('maze-form').dispatch('submit', { preventDefault() {} });
   el('fps-enter-button').dispatch('click', {});
   assert.ok(inFps(), 'vue FPS attendue');
@@ -218,7 +225,7 @@ describe('annonce de l\'état de manche : main.js sous DOM factice', () => {
   });
 
   test('sortie FPS pendant la traque : zone vidée, aucune annonce ensuite', () => {
-    el('fps-exit-button').dispatch('click', {});
+    leaveFps();
     assert.equal(status.writes.at(-1), '');
     assert.equal(status.text, '');
     const before = status.writes.length;

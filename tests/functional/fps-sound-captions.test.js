@@ -128,9 +128,16 @@ function captionTexts() {
 const captionsVisible = () => captionTexts().length > 0;
 const alertShown = () => captionTexts().some((text) => text.startsWith(ALERT_LABEL));
 
+/** Quitte la vue FPS ; une manche en cours demande une confirmation (popin). */
+function leaveFps() {
+  el('fps-exit-button').dispatch('click', {});
+  if (el('quit-screen').hidden === false) el('quit-confirm-button').dispatch('click', {});
+  assert.equal(inFps(), false, 'vue de dessus attendue');
+}
+
 /** Manche neuve : sortie si besoin, « Générer » puis « Jouer ». */
 function startFpsRound() {
-  if (inFps()) el('fps-exit-button').dispatch('click', {});
+  if (inFps()) leaveFps();
   el('maze-form').dispatch('submit', { preventDefault() {} });
   el('fps-enter-button').dispatch('click', {});
   assert.ok(inFps(), 'vue FPS attendue');
@@ -233,7 +240,7 @@ describe('légendes des sons : main.js sous DOM factice (sans contexte audio)', 
   test('sortie FPS : zone effacée, aucune légende en vue de dessus', () => {
     el('resume-button').dispatch('click', {});
     assert.equal(paused(), false, 'reprise');
-    el('fps-exit-button').dispatch('click', {});
+    leaveFps();
     assert.equal(el('sound-captions').hidden, true);
     assert.deepEqual(captionTexts(), []);
     ticks(20);

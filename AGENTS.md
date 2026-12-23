@@ -6,11 +6,11 @@ fichiers liés dans `docs/agents/`.
 ## Résumé du projet
 FPS « sombre » qui s'exécute dans le navigateur (version sombre). Deux versions au choix sur un écran de version ouvert au chargement (non mémorisé) : **Fuite** (le jeu décrit ci-dessous) et **Chasse** (mêmes écrans, 1 à 5 monstres, tir de boules avec Ctrl, clic gauche souris capturée ou bouton tactile « Tirer », un monstre touché explose puis réapparaît loin 2 s plus tard, compteur de tués, sons tir/explosion/réapparition synthétisés et sous-titrés, sortie verrouillée (porte rouge) tant que le nombre de monstres tués n'atteint pas le nombre choisi, pas de score ; manche pure `src/game/shooter-round.js`, lien `v=shooter&m=<n>`). Parcours en écrans (`src/game/screens.js`) : écran titre
 (illustration pixel art générée en code : couloir en fausse 3D, monstre qui se penche d'un angle en Fuite, monstre entier touché par une boule qui explose en Chasse, « Nouvelle partie » ; l'écran de version présente deux cartes illustrées, Fuite et Chasse), écran de choix du labyrinthe (« Jouer »,
-« Retour à l'écran titre » ; le plan n'y montre que les zones explorées jusqu'à la fin d'une manche), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
+« Retour à l'écran titre » ; le plan y est entier, sans sortie ni départ), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
 Génération et affichage (vue de dessus, canvas 2D, palette sombre)
 d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le monstre), reproductible par graine. Balade en vue à la première
 personne (raycasting sur canvas 2D, commandes au clavier façon Doom (flèches seules : ↑ ↓ avancer/reculer, ← → tourner, Alt + ← → pas de côté, Ctrl tirer en Chasse, Maj courir), rotation à la souris après un clic dans la vue (Échap libère la souris), et boutons tactiles à l'écran pour mobile)
-dans le labyrinthe généré, avec retour à la vue de dessus. Murs de la vue FPS texturés
+dans le labyrinthe généré ; le retour à la vue de dessus termine la manche, après confirmation. Murs de la vue FPS texturés
 procéduralement (motifs générés en code, sans fichier image), sol carrelé et plafond
 à panneaux sombres texturés (floor casting). Automap en vue FPS (mini-carte en bas à gauche, carte
 plein écran avec la touche Tab, zones explorées seulement). Sortie déterministe par

@@ -50,6 +50,7 @@ describe('langue changée en cours de partie', () => {
     app.key('Tab');
     assert.equal(label(app), fr['canvas.labelFps']);
     app.click('fps-exit-button');
+    app.click('quit-confirm-button');
     flag(app, 'en');
     assert.equal(label(app), en['canvas.label']);
   });

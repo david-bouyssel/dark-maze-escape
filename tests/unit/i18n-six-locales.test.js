@@ -1,6 +1,7 @@
 // Six langues (fr, en, es, it, de, pt) : parité, détection, cycle, noms, touches.
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fr } from '../../src/i18n/fr.js';
 import { en } from '../../src/i18n/en.js';
 import { es } from '../../src/i18n/es.js';
@@ -32,6 +33,27 @@ describe('parité des 6 locales avec fr', () => {
       assert.ok(loc['lang.groupLabel'].length > 0);
     });
   }
+  test('popin « Quitter la partie ? » : 4 clés traduites dans chaque langue, textes propres à chacune', () => {
+    const keys = ['quit.title', 'quit.message', 'quit.cancel', 'quit.confirm'];
+    for (const key of keys) {
+      for (const [code, loc] of Object.entries(ALL)) {
+        assert.ok(typeof loc[key] === 'string' && loc[key].trim() !== '', `${code} ${key}`);
+      }
+      if (key !== 'quit.confirm') {
+        assert.equal(new Set(Object.values(ALL).map((loc) => loc[key])).size, 6, key);
+      }
+    }
+    assert.equal(fr['quit.title'], 'Quitter la partie ?');
+    assert.equal(fr['quit.cancel'], 'Continuer la partie');
+    assert.equal(fr['quit.confirm'], 'Quitter');
+  });
+  test('aide « plan masqué » retirée : ni clé, ni élément, ni usage dans le code', () => {
+    for (const [code, loc] of Object.entries(ALL)) assert.equal('setup.hiddenMap' in loc, false, code);
+    for (const file of ['index.html', 'main.js']) {
+      const source = readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8');
+      assert.doesNotMatch(source, /hiddenMap|hidden-map/, file);
+    }
+  });
   test('lang.name distincts', () => {
     const names = Object.values(ALL).map((l) => l['lang.name']);
     assert.equal(new Set(names).size, 6);

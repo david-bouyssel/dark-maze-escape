@@ -332,7 +332,7 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.equal(app.el('maze-seed').value, seed);
   });
 
-  test('« Jouer » -> FPS ; Échap -> choix ; « Retour au choix » -> choix', async () => {
+  test('« Jouer » -> FPS ; Échap puis « Quitter » -> choix ; « Retour au choix » puis « Quitter » -> choix', async () => {
     const app = await loadTitle();
     app.click('title-new-game-button');
     app.click('fps-enter-button');
@@ -340,6 +340,10 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.deepEqual(app.visible(), ['game']);
     assert.equal(app.el('setup-back-button').hidden, true, 'retour titre masqué en jeu');
     app.key('Escape');
+    assert.ok(app.inFps(), 'confirmation demandée avant de quitter');
+    assert.equal(app.el('quit-screen').hidden, false);
+    app.click('quit-confirm-button');
+    assert.equal(app.el('quit-screen').hidden, true);
     assert.equal(app.inFps(), false);
     assert.deepEqual(app.visible(), ['game']);
     assert.equal(app.el('maze-form').hidden, false);
@@ -348,6 +352,8 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     app.click('fps-enter-button');
     assert.ok(app.inFps());
     app.click('fps-exit-button');
+    assert.ok(app.inFps(), 'confirmation demandée avant de quitter');
+    app.click('quit-confirm-button');
     assert.equal(app.inFps(), false);
     assert.deepEqual(app.visible(), ['game']);
   });
@@ -367,10 +373,17 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     assert.equal(app.el('maze-info').textContent, info);
   });
 
-  test('Échap sur le choix du labyrinthe : pas de retour au titre (double Échap en jeu)', async () => {
+  test('double Échap en jeu : le second annule la popin ; Échap sur le choix du labyrinthe : pas de retour au titre', async () => {
     const app = await loadTitle();
     app.click('title-new-game-button');
     app.click('fps-enter-button');
+    app.key('Escape');
+    app.key('Escape');
+    assert.deepEqual(app.visible(), ['game']);
+    assert.ok(app.inFps(), 'le second Échap annule la popin');
+    assert.equal(app.el('quit-screen').hidden, true);
+    app.key('Escape');
+    app.click('quit-confirm-button');
     app.key('Escape');
     app.key('Escape');
     assert.deepEqual(app.visible(), ['game']);

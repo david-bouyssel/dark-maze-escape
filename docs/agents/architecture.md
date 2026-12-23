@@ -53,7 +53,7 @@ src/                             # racine servie au navigateur (et seulement ell
   render/
     palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`) ; LOCKED_EXIT_PALETTE : sortie verrouillée (Chasse), rouge sombre
     maze-geometry.js             # labyrinthe -> segments de murs (pur)
-    canvas-renderer.js           # dessin de la vue de dessus (canvas) ; option `explored` : contour et zones explorées seulement
+    canvas-renderer.js           # dessin de la vue de dessus (canvas) : labyrinthe entier ; options `exit` et `replay` pour le replay seulement
     title-renderer.js            # illustrations des écrans titre et de version (canvas) : pixel art fixe en fausse 3D, grille TITLE_ART 160×100, drawTitleArt(canvas, { palette?, scene? }), scènes TITLE_SCENE (escape : monstre penché d'un angle à droite, griffes sur l'arête, lueur dorée d'une embrasure à gauche ; shooter : monstre entier en recul, explosion sur l'épaule, boule suivante en bas à gauche ; version-escape et version-shooter : cartes de l'écran de version, motifs utiles dans les lignes 14 à 86 pour un rognage en bandeau ; absente ou inconnue -> escape), déterministes ; n'importe que ./palette.js
     raycaster.js                 # raycasting DDA pur : castRays, projectColumn, fogFactor, FOG_DISTANCE, mixColor
     wall-textures.js             # textures procédurales des murs FPS (pur) : motifs RGBA, choix par tuile, mapping texel
@@ -161,8 +161,8 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   sur le dégradé ciel / `ground` en cas d'échec.
 - **Masque d'exploration** (`createExploredMask(grid)`) : `Uint8Array` de
   `width * height` de la grille de tuiles (`0` non vue, `1` vue). Structure
-  **mutable** : appartient à `main.js`, `revealVisibleTiles` la modifie sur place. Liée au
-  labyrinthe courant (remise à zéro à chaque génération, conservée en quittant le FPS).
+  **mutable** : appartient à `main.js`, `revealVisibleTiles` la modifie sur place. Liée à la
+  manche : créée neuve par `startRound()`, elle ne sert qu'à l'automap et au bilan.
   Seconde structure mutable, même règle : l'**enregistrement du replay**
   (`createReplayRecording()`, `{ interval, count, data: Float32Array }`, 5 valeurs par
   échantillon, tampon unique alloué par manche, compaction au-delà de `REPLAY.maxSamples`),
@@ -189,7 +189,8 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   `createMonster` et `stepMonster`) ; « Normal » vaut exactement `MONSTER` et
   `FOG_DISTANCE`. Le niveau est lu dans `#maze-difficulty` par `main.js` (liste blanche
   `isDifficulty`, sinon `normal`) au début de chaque manche et figé dans `round.settings` ;
-  un changement de niveau en vue de dessus abandonne la manche en cours. La graine, le
+  un changement de niveau en vue de dessus ne met à jour que le lien de partage (aucune
+  manche n'existe hors FPS). La graine, le
   labyrinthe, la sortie et la case d'apparition du monstre n'en dépendent pas. Non stocké.
 - **Sprites** : `projectSprites(sprites, player, w, h, options)` reprend la caméra de `castRays`
   et renvoie `{ kind, depth, screenX, size, left, right, top, bottom, worldSize }` du plus
@@ -250,8 +251,8 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
   `intent.run` et déplacement réel pendant ce pas) : manche finie -> même
   référence, `events` vide, `ended` faux, horloges non avancées. `roundDanger(round)` : 0
   pendant la grâce et en fin de manche, sinon `dangerLevel(monster.pathDistance)`. Dans
-  `main.js`, `round` vaut `null` après une génération (ou un changement de difficulté en
-  vue de dessus) et avant la première entrée en FPS. Le masque d'exploration reste dans
+  `main.js`, `round` vaut toujours `null` en vue de dessus : `startRound()` le crée à l'entrée en
+  FPS, `exitFps()` l'oublie. Le masque d'exploration reste dans
   `main.js` (il dépend de `render/automap.js`).
 - **Bong** : `bongGain(pathDistance)` vaut `BONG.maxGain` (0.75) jusqu'à 2 tuiles de
   chemin, décroît linéairement en `(1 - u)` jusqu'au silence à 36 tuiles (et `Infinity`).
@@ -316,8 +317,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    (`#version-escape-canvas`, `#version-shooter-canvas`, scènes `version-escape` et
    `version-shooter` de `drawTitleArt`, redessinées à l'affichage et au `resize`), le nom et une
    phrase ; côte à côte, ou empilées avec dessin en bandeau sur mobile ; focus sur la version
-   courante, Fuite au chargement) ; un choix fixe `currentVariant` (manche et replay oubliés si la version change,
-   labyrinthe gardé) puis ouvre TITLE ; « Changer de version » (`#title-version-button`) ramène à
+   courante, Fuite au chargement) ; un choix fixe `currentVariant` (aucune manche n'existe
+   sur cet écran, labyrinthe gardé) puis ouvre TITLE ; « Changer de version » (`#title-version-button`) ramène à
    VERSION. `applyVariant()` paramètre les écrans selon la version (Chasse : phrase du titre,
    « Meilleurs scores » masqué, sous-titre, champ « Monstres », règles `#rules-shooter` au lieu du
    score, objectif FPS, légende du replay, bouton tactile « Tirer »). Écran titre TITLE
@@ -330,7 +331,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    (`#title-screen`, `#scores-screen`, `#rules-screen` ; `#game-screen` visible pour SETUP,
    PLAY, REPLAY) et place le focus (TITLE -> « Nouvelle partie », SETUP -> « Jouer »).
    « Nouvelle partie » -> SETUP (aucune régénération), « Retour à l'écran titre »
-   (`#setup-back-button`) -> TITLE (manche conservée). `viewMode === 'fps'` si et seulement
+   (`#setup-back-button`) -> TITLE (aucune manche à conserver). `viewMode === 'fps'` si et seulement
    si `currentScreen === PLAY` : `enterFps()` / `exitFps()` posent PLAY / SETUP eux-mêmes,
    leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. « Règles du jeu » (`#title-rules-button`) -> RULES : boîte modale
    (`#rules-screen`, voile, panneau `.rules-dialog` qui défile seul) par-dessus l'écran titre, rendu
@@ -347,13 +348,11 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    `currentExit = findExit(currentGrid)` (dans le même `try` que `generateMaze` : échec ->
    `errors.generic`, labyrinthe précédent conservé), remet `round` à `null` (départ
    réinitialisé) et masque l'écran de fin. La vue de
-   dessus (`drawTopView()`) reste masquée : `drawMaze` reçoit le masque `explored` et le joueur
-   (`startingPlayer(grid)` avant la manche, `round.player` pendant), jamais le monstre.
-   `endRound()` pose `mazeRevealed` : plan entier avec la sortie, jusqu'à la génération
-   suivante. L'aide `#hidden-map-hint` n'est visible que tant que le plan est masqué.
-7. « Jouer » (`#fps-enter-button`) : `startRound()` si `round` est `null` ou si la partie est finie
-   (une partie finie n'est jamais reprise telle quelle ; échec de `createRound` ->
-   `errors.round`, on reste en vue de dessus), `viewMode = 'fps'`, formulaire et
+   dessus (`drawTopView()`) dessine le labyrinthe entier par `drawMaze(canvas, maze)` sans
+   option : jamais la sortie, le départ, le joueur ni le monstre, même après une manche. Le
+   plan n'est jamais dessiné pendant une manche.
+7. « Jouer » (`#fps-enter-button`) : toujours une manche neuve par `startRound()` (échec de
+   `createRound` -> `errors.round`, on reste en vue de dessus), `viewMode = 'fps'`, formulaire et
    bouton d'entrée masqués (`hidden`), bouton de sortie, aide et objectif (`#fps-goal`)
    affichés, `aria-label` du canvas -> `canvas.labelFps`, ensemble des actions vidé,
    `monsterAudio.resume()` (le premier appel crée le contexte audio, dans le geste du
@@ -364,10 +363,10 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    actions vidées, écran de fin masqué.
 8. En FPS, sur `window` (hors FPS : ignorés) ; `actionForCode(event.code)` (position
    physique, schéma Doom : flèches seules ; Alt = `STRAFE_MOD` qui change ← → en pas de côté, Ctrl = `FIRE`). `keydown` : ignoré avec Meta ; avec Ctrl/Alt, seules flèches, Maj, Alt et Ctrl passent (`reconcileModifiers` resynchronise Alt/Ctrl d'après l'événement) ; Alt+←/→ empêché en vue FPS ; touche non
-   liée -> rien ; touche liée -> `preventDefault()`, puis `EXIT` (Échap) -> sortie,
+   liée -> rien ; touche liée -> `preventDefault()`, puis `EXIT` (Échap, sans répétition) -> `requestExit()` (étape 11),
    `PAUSE` (`KeyP`, sans répétition) -> `pauseRound('manual')`, sinon ajout de l'action
    dans un `Set` (valeurs d'`ACTION`). En pause : seules les touches de
-   `PAUSED_KEY_HANDLERS` sont traitées (`P` reprend, Échap sort) ; les autres sont
+   `PAUSED_KEY_HANDLERS` sont traitées (`P` reprend, Échap demande à quitter) ; les autres sont
    ignorées sans `preventDefault()` ni ajout au `Set`. `keyup` : retrait de
    l'action quels que soient les modificateurs, sans `preventDefault()`.
 8 bis. Pointeurs (tactile, souris) : écouteurs délégués sur `#touch-pad-move` et
@@ -400,7 +399,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    (`movementX` non fini -> 0, borné à `MOUSE_LOOK.maxEventDelta` px, cumul borné à
    `maxFrameTurn`) ; `movementY` ignoré. `update(dt)` passe `pendingMouseTurn` à
    `stepRound`, qui applique `applyMouseTurn` avant `stepPlayer`, puis vide le cumul ; `clearHeldActions()` le vide
-   aussi. `pointerlockchange` : verrou perdu en FPS, partie en cours, hors pause ->
+   aussi. `pointerlockchange` : verrou perdu en FPS, partie en cours, hors pause et popin fermée ->
    `pauseRound('manual')` (Échap consommé par le navigateur). `pointerlockerror` : sans
    effet. Échap livré alors que le verrou est actif : `preventDefault()`, verrou libéré, on
    reste en FPS. `releasePointerLock()` (garde `typeof`, `try/catch`) est appelée après le
@@ -464,8 +463,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     échantillon forcé à 0 ; chaque `update(dt)`, après `stepRound`, appelle
     `recordReplaySample(recording, round.stats.elapsed, round.player, round.monster)` ;
     `endRound()` ajoute un échantillon forcé (position finale) puis
-    `lastReplay = finishReplay(recording)` (`null` sans enregistrement). Génération, changement de niveau
-    et `startRound()` oublient le replay. `showEndScreen()` affiche
+    `lastReplay = finishReplay(recording)` (`null` sans enregistrement). Génération, sortie de
+    la vue FPS (`exitFps()`) et `startRound()` oublient le replay. `showEndScreen()` affiche
     `#end-replay-button` (`end.replayGame`) si `lastReplay` non nul.
     Clic : `#replay-title` réécrit (`replay.title` si gagnée, `replay.titleLost` si perdue),
     `showScreen(SCREEN.REPLAY)` (`viewMode` reste `fps`), écran de fin, aides FPS,
@@ -480,22 +479,36 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     retour à `PLAY`, image finale redessinée sous l'écran de fin, focus sur « Revoir la
     partie ». `blur` et page cachée mettent la lecture en pause (pas d'écran de pause) ;
     `resize` redessine l'image courante. Aucun son pendant le replay.
-11. Sortie (bouton ou Échap) : `gameLoop.stop()`, `monsterAudio.suspend()`, actions vidées, écran de fin et
-    objectif masqués, vue de dessus restaurée (`drawMaze`, `aria-label` d'origine), focus
-    sur le bouton d'entrée. La position du joueur est conservée tant que le labyrinthe ne
-    change pas et que la partie n'est pas finie. L'état de pause est remis à zéro et
-    l'écran de pause masqué : une réentrée reprend la manche hors pause. Le verrou du
+11. Sortie (bouton ou Échap) : `requestExit()`. Manche finie (écran de fin, animation de
+    victoire) ou popin absente de la page : `exitFps()` direct. Manche en cours ou en pause :
+    popin de confirmation (étape 11 bis). `exitFps()` : popin fermée, boucles arrêtées, manche
+    et replay oubliés (`round = null`, `clearReplay()`), `monsterAudio.suspend()`, actions
+    vidées, écran de fin et objectif masqués, vue de dessus restaurée (`drawTopView()`,
+    `aria-label` d'origine), focus sur « Jouer ». L'état de pause est remis à zéro et l'écran
+    de pause masqué. Ni score ni écran de fin pour une manche abandonnée. Le verrou du
     pointeur est libéré après le retour à la vue de dessus.
+11 bis. Popin « Quitter la partie ? » (`#quit-screen`, `role="alertdialog"`, hors de
+    `#game-screen`), état `quitPromptOpen` de `main.js` (ni un écran `SCREEN`, ni une pause).
+    `openQuitPrompt()` : état posé d'abord, puis verrou du pointeur libéré, `gameLoop.stop()`,
+    `monsterAudio.suspend()`, actions vidées, image FPS redessinée, `gameScreen.inert`, focus
+    sur « Continuer la partie ». `pauseState`, carte, légendes et compteur ne changent pas.
+    `cancelQuit()` (bouton ou Échap) : `inert` retiré avant le focus ; la manche en cours repart
+    (premier `dt` nul), la manche en pause reste en pause. `confirmQuit()` : `exitFps()`.
+    Clavier (`onQuitPromptKeyDown`) : Tab et Maj+Tab alternent les deux boutons, Entrée et
+    Espace sont natives, leurs répétitions et celle d'Échap sont ignorées, aucune touche de jeu
+    n'agit. Un clic sur le voile ne fait rien. Entrée maintenue est aussi empêchée sur les
+    écrans SETUP et PLAY : le focus vient de changer de bouton.
 12. `blur` de la fenêtre ou `visibilitychange` (page cachée) : actions vidées (pas de
     touche « collée »), animation de victoire sautée (`finishVictory()`, sans pause), puis
     `pauseRound('blur')` ou `pauseRound('hidden')` (sans effet
     hors FPS ou partie finie : le sluuurp et la fanfare ne sont jamais coupés par `blur`). Page cachée :
-    `monsterAudio.suspend()` aussi hors FPS. Page de nouveau visible en FPS, partie en
-    cours et hors pause : `monsterAudio.resume()` (contexte déjà débloqué par le geste
+    `monsterAudio.suspend()` aussi hors FPS. Popin « Quitter » ouverte : elle reste, sans mise en
+    pause, et le son ne reprend pas au retour. Page de nouveau visible en FPS, partie en
+    cours, hors pause et popin fermée : `monsterAudio.resume()` (contexte déjà débloqué par le geste
     initial). En pause, rien ne repart : la reprise est toujours explicite. Toute entrée
     en pause (touche, bouton, `blur`, page cachée, perte du verrou) libère le verrou du
     pointeur.
-13. Pause (`pauseRound(reason)`, FPS et `canPause` vrai) : `pauseGame`, `gameLoop.stop()`,
+13. Pause (`pauseRound(reason)`, FPS, popin « Quitter » fermée et `canPause` vrai) : `pauseGame`, `gameLoop.stop()`,
     `monsterAudio.suspend()`, actions vidées, dernière image dessinée (`mapMode`
     conservé), message `pause.message` (manuel) ou `pause.messageAuto` (`blur`, page
     cachée) en `textContent`, `#pause-screen` affiché, focus sur « Reprendre ». Reprise

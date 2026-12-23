@@ -26,8 +26,8 @@ Deux versions :
 
 État actuel : génération d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le
 monstre), reproductible par graine, affiché en vue de dessus (canvas 2D, palette sombre) sur
-l'écran de choix. Le plan n'y montre que les zones explorées ; il se dévoile en entier à la fin
-d'une manche. Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
+l'écran de choix. Le plan y est entier, sans la sortie ni le départ ; une fois la partie
+commencée, il n'est plus accessible. Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
 murs et sol texturés, plafond à panneaux sombres, mini-carte des zones explorées et carte plein écran.
 Un monstre traque le joueur (il émet des sons synthétisés en Web Audio, avec sous-titres
 et bouton pour couper le son), et la porte lumineuse de la sortie permet de gagner. Un
@@ -63,7 +63,7 @@ Commandes en vue FPS (schéma Doom, flèches seules, mêmes touches sur tous les
 | Carte plein écran (zones explorées) | Tab |
 | Pause / reprise | P (ou le bouton « Reprendre ») |
 | Couper / rétablir le son | X |
-| Quitter la vue FPS | Échap (ou le bouton « Retour au choix de labyrinthe ») |
+| Quitter la partie (confirmation demandée, la partie en cours est perdue) | Échap (ou le bouton « Retour au choix de labyrinthe ») |
 
 Sur écran tactile, des boutons à l'écran reprennent ces actions : ▲ ▼ (avancer, reculer),
 ↺ ↻ (tourner), « Pas de côté » (↺ ↻ font alors un pas de côté), « Toujours courir », « Carte »,

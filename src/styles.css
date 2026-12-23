@@ -411,7 +411,9 @@ body {
   border-top: 1px solid var(--color-wall);
 }
 
-/* Rules: modal dialog over the title screen (veil). The body scrolls; the footer with the close button stays outside the scrolling area. */
+/* Rules: modal dialog over the title screen (veil). The body scrolls; the footer with the close button stays outside the scrolling area.
+   The quit confirmation shares its veil and its panel. */
+.quit-screen,
 .screen-rules {
   position: fixed;
   inset: 0;
@@ -424,6 +426,7 @@ body {
   background: rgba(13, 10, 17, 0.8);
 }
 
+.quit-dialog,
 .rules-dialog {
   display: flex;
   flex-direction: column;
@@ -438,6 +441,21 @@ body {
   box-shadow: var(--shadow);
   overflow-wrap: break-word;
   text-align: left;
+}
+
+/* Quit confirmation: narrower, centred, the whole panel scrolls on a low screen. */
+.quit-dialog {
+  align-items: center;
+  gap: 16px;
+  max-width: 44ch;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+}
+
+.quit-dialog .button {
+  min-height: 44px;
 }
 
 .rules-body {

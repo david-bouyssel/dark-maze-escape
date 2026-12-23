@@ -139,6 +139,9 @@ describe('sécurité : écrans dans main.js', () => {
     assert.equal(app.byId('title-screen').hidden, true);
     assert.equal(app.byId('game-screen').hidden, false);
     app.click('fps-exit-button');
+    app.click('setup-back-button'); // popin ouverte : toujours PLAY
+    assert.deepEqual(app.visible(), GAME_ONLY);
+    app.click('quit-confirm-button');
     assert.deepEqual(app.visible(), GAME_ONLY);
     app.click('setup-back-button');
     assert.deepEqual(app.visible(), TITLE_ONLY);

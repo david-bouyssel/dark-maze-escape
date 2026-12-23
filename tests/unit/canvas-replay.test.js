@@ -1,9 +1,12 @@
 // Tests de l'option replay de drawMaze en version Chasse (docs/design/version-tir.md §4.2) :
-// liste `monsters` et `explosions`. Faux contexte 2D enregistreur.
+// liste `monsters` et `explosions`, et dessin sans option (docs/design/plan-avant-partie.md).
+// Faux contexte 2D enregistreur.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMaze } from '../../src/maze/maze.js';
 import { drawMaze } from '../../src/render/canvas-renderer.js';
+import { wallSegments } from '../../src/render/maze-geometry.js';
+import { PALETTE } from '../../src/render/palette.js';
 
 function recordingCanvas() {
   const calls = [];
@@ -45,6 +48,28 @@ function replayCalls(replay) {
 
 const arcsWithFill = (calls, color) => calls.filter((c, i) => c.name === 'arc'
   && calls.slice(i).find((n) => n.name === 'fill')?.style.fillStyle === color);
+
+describe('drawMaze sans option', () => {
+  const draw = (options) => {
+    const { calls, canvas } = recordingCanvas();
+    drawMaze(canvas, maze, options);
+    return calls;
+  };
+  const colors = (calls) => calls.filter((c) => c.name === 'set:fillStyle').map((c) => c.args[0]);
+
+  test('tous les murs, une seule fois chacun, ni sortie ni marqueur', () => {
+    const calls = draw();
+    const count = (name) => calls.filter((c) => c.name === name).length;
+    assert.equal(count('lineTo'), wallSegments(maze).length);
+    assert.equal(count('arc'), 0, 'aucun disque de joueur ou de monstre');
+    assert.equal(colors(calls).includes(PALETTE.topExit), false);
+    assert.ok(colors(draw({ exit: { cellX: 2, cellY: 1 } })).includes(PALETTE.topExit), 'témoin : sortie détectable');
+  });
+
+  test('ancienne option `explored` : sans effet, le labyrinthe reste entier', () => {
+    assert.deepEqual(strip(draw({ explored: new Uint8Array(0) })), strip(draw()));
+  });
+});
 
 describe('drawMaze : replay.monsters', () => {
   test('un arc rouge par monstre présent, les null sont ignorés', () => {

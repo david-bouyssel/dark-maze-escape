@@ -23,7 +23,7 @@ import { createGameLoop } from './game/loop.js';
 import { columnWidthFor, createRenderQuality, stepRenderQuality } from './game/render-quality.js';
 import { findExit } from './game/exit.js';
 import { GAME_STATUS } from './game/game-state.js';
-import { createRound, isRoundOver, roundDanger, startingPlayer, stepRound } from './game/round.js';
+import { createRound, isRoundOver, roundDanger, stepRound } from './game/round.js';
 import {
   GAME_VARIANT,
   GAME_VARIANT_IDS,
@@ -148,8 +148,6 @@ const touchPads = [
   document.getElementById('touch-pad-actions'),
 ];
 const fpsGoal = document.getElementById('fps-goal');
-/** Aide « plan masqué » de l'écran de choix (facultative). */
-const hiddenMapHint = document.getElementById('hidden-map-hint');
 const endScreen = document.getElementById('end-screen');
 const endTitle = document.getElementById('end-title');
 const endMessage = document.getElementById('end-message');
@@ -179,6 +177,10 @@ const endTopBody = document.getElementById('end-top-body');
 const pauseScreen = document.getElementById('pause-screen');
 const pauseMessage = document.getElementById('pause-message');
 const resumeButton = document.getElementById('resume-button');
+/** Popin « Quitter la partie ? » (facultative : sans elle, quitter termine la manche sans confirmation). */
+const quitScreen = document.getElementById('quit-screen');
+const quitCancelButton = document.getElementById('quit-cancel-button');
+const quitConfirmButton = document.getElementById('quit-confirm-button');
 const roundStatus = document.getElementById('round-status');
 const soundCaptions = document.getElementById('sound-captions');
 const victoryHint = document.getElementById('victory-hint');
@@ -231,7 +233,7 @@ let currentExit = null;
 /**
  * Manche courante : Round gelé de ./game/round.js (Fuite : joueur, monstre, statut, horloge,
  * bilan, réglages de difficulté) ou ShooterRound gelé de ./game/shooter-round.js (Chasse,
- * `variant: 'shooter'`) ; null après une génération et avant la première entrée en FPS.
+ * `variant: 'shooter'`) ; toujours null en vue de dessus : quitter la vue FPS oublie la manche.
  */
 let round = null;
 /** Version courante (valeur de GAME_VARIANT) : choisie à l'écran de version ou par le lien, jamais stockée. */
@@ -251,17 +253,16 @@ let viewMode = VIEW_TOP;
  * (le replay part de l'écran de fin et y revient, sans quitter la vue FPS).
  */
 let currentScreen = SCREEN.VERSION;
-/** Masque des tuiles explorées du labyrinthe courant (mutable) ; null avant génération. */
+/** Masque des tuiles explorées de la manche (mutable) ; créé par startRound(), null avant la première manche. */
 let explored = null;
-/**
- * Plan complet du labyrinthe courant visible en vue de dessus : seulement une fois une manche
- * terminée sur ce labyrinthe. Avant, la vue de dessus ne montre que les zones explorées.
- */
-let mazeRevealed = false;
 /** Mode d'affichage de la carte en FPS. */
 let mapMode = AUTOMAP_MODE.MINI;
 /** État de pause de la manche (PauseState gelé) ; remis à zéro par startRound() et exitFps(). */
 let pauseState = createPauseState();
+/** Popin « Quitter la partie ? » ouverte : manche figée, en cours ou en pause (pauseState inchangé). */
+let quitPromptOpen = false;
+/** Le bouton de sortie avait le focus à l'ouverture de la popin (rendu à l'annulation en pause). */
+let quitOpenedFromExitButton = false;
 /** Qualité de rendu adaptative (RenderQuality gelé) : largeur de colonne selon le temps d'image ; remise à zéro par startRound() et enterFps(). */
 let renderQuality = createRenderQuality();
 /** Actions (valeurs de ACTION) actuellement enfoncées. */
@@ -557,22 +558,15 @@ function renderFpsGoal() {
 }
 
 /**
- * Change de version (écran de version) : la manche et le replay sont oubliés si la version
- * change ; le labyrinthe courant est gardé (même graine, mêmes champs).
+ * Change de version (écran de version, donc sans manche) : le labyrinthe courant est gardé
+ * (même graine, mêmes champs).
  * @param {string} variant valeur de GAME_VARIANT
  */
 function setVariant(variant) {
   if (!isGameVariant(variant)) {
     return;
   }
-  if (variant !== currentVariant) {
-    currentVariant = variant;
-    round = null;
-    clearReplay();
-    if (currentGrid !== null) {
-      explored = createExploredMask(currentGrid);
-    }
-  }
+  currentVariant = variant;
   applyVariant();
   updateShareLink();
 }
@@ -1035,25 +1029,11 @@ function render() {
 }
 
 /**
- * Vue de dessus de l'écran de choix : labyrinthe entier s'il est révélé, sinon zones explorées
- * et joueur (au départ, ou là où la manche en cours a été quittée). Jamais le monstre.
+ * Vue de dessus de l'écran de choix : labyrinthe entier, sans la sortie, le départ, le joueur
+ * ni le monstre, même après une manche.
  */
 function drawTopView() {
-  if (mazeRevealed) {
-    drawMaze(canvas, currentMaze, { exit: currentExit });
-    return;
-  }
-  const player = round === null ? startingPlayer(currentGrid) : round.player;
-  drawMaze(canvas, currentMaze, {
-    exit: currentExit,
-    explored,
-    replay: { player: { ...tileToCellPoint(player), angle: player.angle } },
-  });
-}
-
-/** Aide « plan masqué » : en vue de dessus, tant que le labyrinthe n'est pas révélé. */
-function renderHiddenMapHint() {
-  setHidden(hiddenMapHint, mazeRevealed || viewMode !== VIEW_TOP);
+  drawMaze(canvas, currentMaze);
 }
 
 /** Dessine l'illustration de l'écran titre (pixel art fixe, scène de la version courante). */
@@ -1384,9 +1364,6 @@ function generateFromForm({ forceRandomSeed }) {
   currentExit = exit;
   round = null;
   clearReplay();
-  explored = createExploredMask(currentGrid);
-  mazeRevealed = false;
-  renderHiddenMapHint();
   hideEndScreen();
   clearRoundStatus();
   clearError();
@@ -1398,20 +1375,6 @@ function generateFromForm({ forceRandomSeed }) {
   updateShareLink();
   render();
   return true;
-}
-
-/**
- * Changement de niveau en vue de dessus : la manche en cours est abandonnée (comme après
- * « Générer »), le labyrinthe, la graine et la sortie restent. Le prochain « Jouer »
- * démarre une manche neuve au nouveau niveau. Un changement forgé en FPS est ignoré.
- */
-function onDifficultyChange() {
-  if (viewMode !== VIEW_TOP || round === null || currentGrid === null) {
-    return;
-  }
-  round = null;
-  clearReplay();
-  explored = createExploredMask(currentGrid);
 }
 
 function onResize() {
@@ -1486,7 +1449,6 @@ function startRound() {
 function endRound() {
   gameLoop.stop();
   const won = round.state.status === GAME_STATUS.WON;
-  mazeRevealed = true;
   // Final position (inside the exit on a victory, at the monster on a defeat); won or lost,
   // the round can be replayed.
   recordReplay(true);
@@ -1624,7 +1586,7 @@ function recordReplay(force) {
   recordReplaySample(replayRecording, round.stats.elapsed, round.player, monsters, { force });
 }
 
-/** Oublie le replay (enregistrement et instantané) : nouvelle manche, génération, niveau. */
+/** Oublie le replay (enregistrement et instantané) : nouvelle manche, génération, sortie de la vue FPS. */
 function clearReplay() {
   replayRecording = null;
   lastReplay = null;
@@ -1789,12 +1751,12 @@ function pauseReplayPlayback() {
 }
 
 /**
- * Met la manche en pause (FPS, partie en cours, pas déjà en pause) : boucle arrêtée,
+ * Met la manche en pause (FPS, partie en cours, pas déjà en pause, popin fermée) : boucle arrêtée,
  * sons suspendus, dernière image dessinée (mode de carte conservé), écran de pause affiché.
  * @param {string} reason valeur de PAUSE_REASON
  */
 function pauseRound(reason) {
-  if (viewMode !== VIEW_FPS || round === null || !canPause(pauseState, round.state)) {
+  if (viewMode !== VIEW_FPS || quitPromptOpen || round === null || !canPause(pauseState, round.state)) {
     return;
   }
   pauseState = pauseGame(pauseState, reason);
@@ -1822,7 +1784,7 @@ function renderPauseMessage() {
  * de la pause n'est jamais intégrée.
  */
 function resumeRound() {
-  if (viewMode !== VIEW_FPS || !isPaused(pauseState)) {
+  if (viewMode !== VIEW_FPS || quitPromptOpen || !isPaused(pauseState)) {
     return;
   }
   pauseState = resumeGame(pauseState);
@@ -1857,13 +1819,13 @@ function newMazeFromEndScreen() {
   fpsExitButton.focus();
 }
 
-/** Passe en vue à la première personne (labyrinthe courant, sans regénération). */
+/** Passe en vue à la première personne : manche neuve sur le labyrinthe courant, sans regénération. */
 function enterFps() {
   if (viewMode === VIEW_FPS || !currentGrid) {
     return;
   }
-  // A finished round is never resumed as is.
-  if ((round === null || isAnyRoundOver(round)) && !startRound()) {
+  // No round exists in the top view: « Jouer » always starts a new one.
+  if (!startRound()) {
     return;
   }
   // Playing clears the setup messages (e.g. invalid shared link).
@@ -1881,7 +1843,6 @@ function enterFps() {
   fpsExitButton.hidden = false;
   soundToggleButton.hidden = false;
   setTouchPadsHidden(false);
-  renderHiddenMapHint();
   document.body.classList.add('fps-active');
   fpsGoal.hidden = false;
   renderKillCounter();
@@ -1898,14 +1859,92 @@ function enterFps() {
   fpsExitButton.focus();
 }
 
-/** Revient à la vue de dessus ; la position du joueur est conservée. */
+/**
+ * Demande de retour au choix du labyrinthe (bouton ou Échap) : confirmation si une manche est
+ * en cours ou en pause, sortie directe sinon (manche finie, ou popin absente de la page).
+ */
+function requestExit() {
+  if (viewMode !== VIEW_FPS || quitPromptOpen) {
+    return;
+  }
+  if (round === null || isAnyRoundOver(round) || quitScreen === null) {
+    exitFps();
+    return;
+  }
+  openQuitPrompt();
+}
+
+/**
+ * Ouvre la popin « Quitter la partie ? » : manche figée et son suspendu, sans passer par la
+ * pause (pauseState, carte, légendes et compteur inchangés), focus sur « Continuer la partie ».
+ */
+function openQuitPrompt() {
+  // State first: the pointerlockchange that follows the release must not pause the round.
+  quitPromptOpen = true;
+  quitOpenedFromExitButton = document.activeElement === fpsExitButton;
+  releasePointerLock();
+  gameLoop.stop();
+  monsterAudio.suspend();
+  clearHeldActions();
+  // Opened before the first FPS frame: the canvas must not keep the full map.
+  drawFpsFrame();
+  setHidden(quitScreen, false);
+  gameScreen.inert = true;
+  quitCancelButton?.focus();
+}
+
+/** Ferme la popin (sans effet si elle est fermée) ; `inert` est retiré avant tout focus. */
+function closeQuitPrompt() {
+  if (!quitPromptOpen) {
+    return;
+  }
+  quitPromptOpen = false;
+  setHidden(quitScreen, true);
+  gameScreen.inert = false;
+}
+
+/**
+ * « Continuer la partie » ou Échap : état d'avant l'ouverture. Manche en cours : la boucle
+ * repart (premier dt nul) ; manche en pause : elle reste en pause.
+ */
+function cancelQuit() {
+  if (!quitPromptOpen) {
+    return;
+  }
+  closeQuitPrompt();
+  if (isPaused(pauseState)) {
+    (quitOpenedFromExitButton ? fpsExitButton : resumeButton).focus();
+    return;
+  }
+  clearHeldActions();
+  monsterAudio.resume();
+  gameLoop.start();
+  fpsExitButton.focus();
+}
+
+/** « Quitter » : la manche est perdue (ni score, ni écran de fin), retour au choix du labyrinthe. */
+function confirmQuit() {
+  if (!quitPromptOpen) {
+    return;
+  }
+  closeQuitPrompt();
+  exitFps();
+}
+
+/**
+ * Revient à la vue de dessus et oublie la manche, son replay et la pause : le plan entier ne
+ * se voit jamais avec une manche en cours.
+ */
 function exitFps() {
   if (viewMode !== VIEW_FPS) {
     return;
   }
+  closeQuitPrompt();
   gameLoop.stop();
   stopVictory();
   replayLoop.stop();
+  round = null;
+  clearReplay();
   replayControls.hidden = true;
   monsterAudio.suspend();
   clearHeldActions();
@@ -1920,7 +1959,6 @@ function exitFps() {
   fpsExitButton.hidden = true;
   soundToggleButton.hidden = true;
   setTouchPadsHidden(true);
-  renderHiddenMapHint();
   document.body.classList.remove('fps-active');
   fpsGoal.hidden = true;
   hideEndScreen();
@@ -2106,7 +2144,7 @@ function touchButtonOf(event) {
 
 function onTouchPointerDown(event) {
   const button = touchButtonOf(event);
-  if (button === null || viewMode !== VIEW_FPS) {
+  if (button === null || viewMode !== VIEW_FPS || quitPromptOpen) {
     return;
   }
   // Victory animation: any touch button skips it.
@@ -2174,9 +2212,9 @@ function isPointerLocked() {
   return document.pointerLockElement === canvas;
 }
 
-/** Peut-on tourner à la souris ? FPS, partie en cours et hors pause. */
+/** Peut-on tourner à la souris ? FPS, partie en cours, hors pause et popin « Quitter » fermée. */
 function isMouseLookActive() {
-  return viewMode === VIEW_FPS && !isCurrentRoundOver() && !isPaused(pauseState);
+  return viewMode === VIEW_FPS && !quitPromptOpen && !isCurrentRoundOver() && !isPaused(pauseState);
 }
 
 /** Libère le verrou du pointeur s'il est tenu par le canvas (sans effet sinon, ne lève jamais). */
@@ -2264,13 +2302,51 @@ const PAUSED_KEY_HANDLERS = Object.freeze({
       resumeRound();
     }
   },
-  [ACTION.EXIT]: () => exitFps(),
+  [ACTION.EXIT]: (event) => {
+    if (!event.repeat) {
+      requestExit();
+    }
+  },
   [ACTION.TOGGLE_SOUND]: (event) => {
     if (!event.repeat) {
       toggleSound();
     }
   },
 });
+
+/** @returns {boolean} touche Entrée (clavier principal ou pavé numérique) */
+function isEnterKey(event) {
+  return event.code === 'Enter' || event.code === 'NumpadEnter';
+}
+
+/**
+ * Appui clavier, popin « Quitter la partie ? » ouverte : Échap annule, Tab et Maj+Tab passent
+ * d'un bouton à l'autre, Entrée et Espace restent natives sur le bouton. Aucune touche de jeu.
+ * @param {KeyboardEvent} event
+ */
+function onQuitPromptKeyDown(event) {
+  // A key held since before the prompt opened must not press the focused button.
+  if (event.repeat && (isEnterKey(event) || event.code === 'Space')) {
+    event.preventDefault();
+    return;
+  }
+  // Browser shortcuts stay native (Alt + left/right is already prevented by the caller).
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  if (event.code === 'Tab') {
+    event.preventDefault();
+    // Focus lost (click on the veil): back to « Continuer la partie ».
+    (document.activeElement === quitCancelButton ? quitConfirmButton : quitCancelButton)?.focus();
+    return;
+  }
+  if (actionForCode(event.code) === ACTION.EXIT) {
+    event.preventDefault();
+    if (!event.repeat) {
+      cancelQuit();
+    }
+  }
+}
 
 function onKeyDown(event) {
   // Verr Maj is read before any filter (screen, view, modifiers, pause, repeat).
@@ -2281,6 +2357,17 @@ function onKeyDown(event) {
       event.preventDefault();
     }
     reconcileEventModifiers(event);
+  }
+  if (quitPromptOpen) {
+    onQuitPromptKeyDown(event);
+    return;
+  }
+  // Enter still held after a button moved the focus (to « Jouer » or the back button) must not
+  // press the newly focused button.
+  if (event.repeat && isEnterKey(event)
+    && (currentScreen === SCREEN.SETUP || currentScreen === SCREEN.PLAY)) {
+    event.preventDefault();
+    return;
   }
   // Space is no longer bound: during the round the focused « back » button must not fire.
   if (event.code === 'Space' && isSpaceBlocked()) {
@@ -2357,7 +2444,10 @@ function onKeyDown(event) {
       releasePointerLock();
       return;
     }
-    exitFps();
+    // Held key (auto-repeat): neither reopens the prompt nor leaves the end screen.
+    if (!event.repeat) {
+      requestExit();
+    }
     return;
   }
   if (action === ACTION.PAUSE) {
@@ -2414,7 +2504,7 @@ function onKeyUp(event) {
 
 /**
  * Espace n'est plus liée mais le focus est sur « Retour au choix de labyrinthe » : pendant
- * la partie (hors pause, fin, replay), keydown et keyup d'Espace sont empêchés.
+ * la partie (hors pause, popin, fin, replay), keydown et keyup d'Espace sont empêchés.
  * @returns {boolean}
  */
 function isSpaceBlocked() {
@@ -2547,14 +2637,12 @@ function init() {
     });
   });
   difficultySelect.addEventListener('change', () => {
-    onDifficultyChange();
     if (viewMode === VIEW_TOP) {
       updateShareLink();
     }
   });
-  // Number of monsters (Hunt): same rule as the difficulty (round dropped, link rewritten).
+  // Number of monsters (Hunt): same rule as the difficulty (link rewritten).
   monstersSelect?.addEventListener('change', () => {
-    onDifficultyChange();
     if (viewMode === VIEW_TOP) {
       updateShareLink();
     }
@@ -2578,7 +2666,10 @@ function init() {
     }
   });
   fpsEnterButton.addEventListener('click', enterFps);
-  fpsExitButton.addEventListener('click', exitFps);
+  fpsExitButton.addEventListener('click', requestExit);
+  // No listener on the veil: going back to the game must be explicit.
+  quitCancelButton?.addEventListener('click', cancelQuit);
+  quitConfirmButton?.addEventListener('click', confirmQuit);
   soundToggleButton.addEventListener('click', toggleSound);
   replayButton.addEventListener('click', replay);
   endNewMazeButton.addEventListener('click', newMazeFromEndScreen);
@@ -2620,9 +2711,9 @@ function init() {
       finishVictory();
       pauseReplayPlayback();
       pauseRound(PAUSE_REASON.HIDDEN);
-    } else if (viewMode === VIEW_FPS && !isCurrentRoundOver() && !isPaused(pauseState)) {
+    } else if (viewMode === VIEW_FPS && !quitPromptOpen && !isCurrentRoundOver() && !isPaused(pauseState)) {
       // Context already unlocked by the initial gesture; never created here outside FPS.
-      // Paused: nothing restarts, the resume is always explicit.
+      // Paused or quit prompt open: nothing restarts, the resume is always explicit.
       monsterAudio.resume();
     }
   });

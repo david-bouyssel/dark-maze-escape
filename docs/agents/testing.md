@@ -33,7 +33,9 @@ DOM se vérifient manuellement (voir plus bas).
   `ArrowLeft`/`ArrowRight` tourner, `AltLeft` + flèche pas de côté,
   `ShiftLeft` courir, `ControlLeft` tirer (Chasse seulement ; maintenue, tir continu),
   `Tab` carte plein écran, `KeyP` pause / reprise (`#pause-screen`,
-  HTML), `Escape` retour à la vue de dessus. Si le navigateur piloté perd le focus, la
+  HTML), `Escape` ouvre la popin « Quitter la partie ? » (`#quit-screen`, HTML ;
+  `#quit-cancel-button`, `#quit-confirm-button` ; un second `Escape` annule), directement
+  la vue de dessus si la manche est finie. Si le navigateur piloté perd le focus, la
   manche se met en pause (`blur`) : vérifier que `#pause-screen` est masqué avant de
   juger un critère, un `KeyP` le referme.
 - Souris (Pointer Lock) : clic `computer` au centre du canvas en FPS, puis vérifier
@@ -117,6 +119,8 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/functional/fps-monster-appearance.test.js` | sans DOM (faux canvas) : monstre derrière un mur non dessiné par `drawFpsView`, image dessinée = image de `monsterFrame`, grâce -> `monster-0`, aucun monstre dans `drawAutomap` ; dans `drawMaze`, le monstre n'apparaît que via l'option `replay` (source de `main.js`) |
 | `tests/unit/replay.test.js` | `createReplayRecording`, `recordReplaySample` (rythme, `force`, valeurs non finies ignorées, compaction, mémoire constante), `finishReplay` (copie, gel, `duration`), `replaySampleAt` (bornes, interpolation, angle par le plus court arc), `replayTrail`, lecture (`stepReplayPlayback`, `togglePlayback`, `cycleSpeed`), `tileToCellPoint`, pureté |
 | `tests/unit/canvas-replay.test.js` | `drawMaze` (faux contexte) : sans option `replay`, appels identiques à avant ; avec, un arc par marqueur et une polyligne |
+| `tests/functional/plan-avant-partie.test.js` | `main.js` sous faux DOM : plan entier sans sortie ni joueur (chargement, génération, abandon, défaite), jamais dessiné en FPS, pause ou popin, abandon sans score ni replay puis manche neuve |
+| `tests/functional/quitter-partie.test.js` | popin « Quitter la partie ? » : ouverture, annulation, confirmation, clavier, souris capturée, perte de focus, tactile, langue, attributs ARIA, popin absente |
 | `tests/functional/replay-victoire.test.js` | simulation jusqu'à la victoire avec enregistrement (premier échantillon au départ, dernier dans la sortie, monstre identique) ; `main.js` sous faux DOM : bouton présent après victoire comme après défaite (titre « défaite » pour la seconde), entrée et sortie du replay, Échap -> écran de fin, « Rejouer » efface le replay |
 | `tests/unit/score.test.js` | `computeScore` (exemple du plan, facteurs, bornes, erreurs), `insertScore`, format v2 (v1 refusée, aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
 | `tests/unit/score-store.test.js` | faux `document` / `location` : `load` (absent, voisins, doublon, valeur invalide, getter qui lève), `save` (chaîne exacte, `Secure` en https, setter qui lève) |
@@ -167,15 +171,18 @@ redimensionnement -> même labyrinthe redessiné ; console sans erreur.
 Vue FPS : « Jouer » -> vue FPS, formulaire masqué, aide visible ; ↑ avance,
 ↓ recule, ←/→ tournent, Alt + ←/→ pas de côté, Maj accélère ; murs infranchissables, glissement le long des murs ; les flèches ne font pas
 défiler la page ; Ctrl+R / Ctrl+L fonctionnent ; Échap et le bouton « Retour au choix
-de labyrinthe » reviennent à la vue de dessus (même labyrinthe) ; réentrée à la même
-position ; « Nouveau labyrinthe » puis « Jouer » -> départ réinitialisé ;
+de labyrinthe » ouvrent la popin « Quitter la partie ? » (jeu figé, muet) ; Échap ou « Continuer la
+partie » -> la partie reprend là où elle en était ; « Quitter » -> vue de dessus (même labyrinthe
+entier, ni sortie ni départ), puis « Jouer » -> manche neuve depuis le départ ; Tab et Maj+Tab
+restent dans la popin ; clic sur le voile -> rien ; « Nouveau labyrinthe » puis « Jouer » -> départ réinitialisé ;
 Alt+Tab en marchant -> pas de touche collée et manche en pause au retour ; redimensionnement en FPS -> image nette,
 sans déformation ; fluidité correcte en 64x64 ; console sans erreur.
 
 Pause (vue FPS) : `P` met en pause (écran « En pause ») et coupe le son ; `P` reprend et
 les bongs reviennent ; Alt+Tab vers une autre fenêtre visible -> manche en pause au
 retour ; changement d'onglet -> manche en pause au retour, muette jusqu'à la reprise ;
-Échap en pause -> vue de dessus, réentrée hors pause ; Tab en pause atteint
+Échap en pause -> popin « Quitter la partie ? », Échap -> toujours en pause, « Quitter » -> vue de
+dessus, puis « Jouer » -> manche neuve hors pause ; Tab en pause atteint
 « Reprendre » ; le bouton tactile « Pause » met en pause et reprend ; console sans
 erreur.
 
@@ -197,7 +204,7 @@ Automap (vue FPS) : mini-carte semi-transparente en bas à gauche, centrée sur 
 nord en haut ; elle se remplit en explorant ; aucune zone non vue n'apparaît ; Tab (AZERTY
 et QWERTY) ouvre la carte plein écran cadrée sur tout le labyrinthe, Tab la ferme ;
 maintenir Tab ne fait pas clignoter ; on peut marcher carte ouverte ; Échap carte ouverte ->
-vue de dessus ; réentrée -> mini-carte, exploration conservée ; « Nouveau labyrinthe » ->
+popin, annuler -> carte toujours ouverte ; quitter puis « Jouer » -> mini-carte, exploration remise à zéro ; « Nouveau labyrinthe » ->
 exploration remise à zéro ; redimensionnement -> carte toujours en bas à gauche, nette ;
 fluidité correcte en 64 x 64 carte ouverte ; console sans erreur.
 
@@ -208,13 +215,13 @@ raccordé à celui des murs au loin, moiré faible ; redimensionnement -> rendu 
 fluidité correcte en 64 x 64 et en plein écran ; console sans erreur.
 
 Sortie et victoire : porte lumineuse visible au loin en FPS, cadrée, jamais sur la face
-opposée d'un mur ; vue de dessus : marqueur de sortie seulement s'il est exploré ou après une
-manche terminée ; Chasse : porte rouge sombre, puis dorée une fois le quota atteint ; automap : sortie affichée
+opposée d'un mur ; vue de dessus : jamais de marqueur de sortie, même après une
+manche terminée (le replay, lui, la montre) ; Chasse : porte rouge sombre, puis dorée une fois le quota atteint ; automap : sortie affichée
 seulement une fois vue ; objectif affiché sous l'aide en FPS ; entrée dans la sortie ->
 écran de fin, boucle arrêtée, mini-carte visible dessous, focus sur « Rejouer » ; Tab
 passe d'un bouton à l'autre ; « Rejouer » -> départ, même sortie, exploration vide ;
 « Nouveau labyrinthe » -> autre graine, on reste en FPS ; Échap sur l'écran de fin ->
-vue de dessus, puis « Jouer » -> manche neuve ; même graine -> même sortie ;
+vue de dessus sans popin, puis « Jouer » -> manche neuve ; même graine -> même sortie ;
 console sans erreur.
 
 Monstre (à vérifier une fois son apparence livrée, il est invisible avant) : il ne bouge
@@ -225,7 +232,7 @@ même départ du monstre ; console sans erreur.
 Son « bong bong » : aucun son en vue de dessus, ni avant le premier « Jouer » ;
 en FPS, premier « bong bong » à la fin de la grâce (3 s), si le monstre est à portée ;
 bongs plus forts à l'approche du monstre, silence quand il est très loin ; son coupé à
-l'instant même à la sortie FPS (Échap), au changement d'onglet et sur l'écran de fin ;
+l'instant même à l'ouverture de la popin « Quitter » (Échap), au changement d'onglet et sur l'écran de fin ;
 son de retour au retour sur l'onglet en FPS et à « Rejouer » ; console sans erreur ni
 avertissement d'autoplay bloquant ; navigateur sans Web Audio (ou fabrique forcée en
 échec) : le jeu fonctionne, muet.

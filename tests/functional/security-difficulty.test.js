@@ -315,9 +315,8 @@ describe('sécurité : difficulté dans main.js (DOM factice)', () => {
   });
 
   test('select inatteignable pendant une manche : formulaire masqué en FPS et en pause', () => {
-    // onDifficultyChange ne vérifie pas la vue : la garantie de non-abandon en cours de
-    // manche repose sur le masquage du formulaire (plan §main.js). Seul un événement forgé
-    // (outils de développement) l'atteint en FPS.
+    // Le niveau n'est lu qu'au début d'une manche et le formulaire est masqué en FPS : seul
+    // un événement forgé (outils de développement) atteint le select pendant une manche.
     changeDifficulty('easy');
     enter();
     runFrames(5);

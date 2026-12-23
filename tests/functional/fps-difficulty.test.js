@@ -260,23 +260,23 @@ describe('câblage main.js : select #maze-difficulty (DOM factice)', () => {
     changeDifficulty('easy');
     assert.equal(el('maze-info').textContent, info, 'labyrinthe regénéré');
     assert.equal(frames.size, 0, 'change ne relance pas la boucle');
-    // Manche neuve en Facile : même durée que la référence Facile (pas la suite de la
-    // manche Normale entamée, qui finirait vers ref.normal - 20 images).
+    // Manche neuve en Facile : même durée que la référence Facile (quitter oublie la manche
+    // Normale entamée).
     enter();
     assert.equal(framesUntilEnd(), ref.easy);
     exit();
     assert.equal(el('maze-info').textContent, info);
   });
 
-  test('sans change, la manche interrompue reprend (contrôle du test précédent)', () => {
+  test('sans change, la manche quittée est perdue : « Jouer » démarre une manche neuve', () => {
     changeDifficulty('normal');
     enter();
     runFrames(20);
     exit();
-    // Re-sélection de la même valeur sans événement change : aucun abandon.
+    assert.equal(frames.size, 0, 'aucune boucle en vue de dessus');
+    // Même niveau, aucun événement change : la durée est celle d'une manche entière.
     enter();
-    const rest = framesUntilEnd();
-    assert.ok(rest < ref.normal, `manche non reprise : ${rest} images`);
+    assert.equal(framesUntilEnd(), ref.normal);
     exit();
   });
 
