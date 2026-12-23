@@ -663,3 +663,208 @@ describe('drawFpsView : sprites émissifs et élévation (version Chasse)', () =
     }
   });
 });
+
+// --- Brouillard des sprites : un canvas de teinte par taille d'image (docs/design/plantage-tir-ipad.md) ---
+
+/** Contexte 2D factice journalisant dans `log` ; `element` = canvas propriétaire (null = principal). */
+function spriteContext(log, element) {
+  return {
+    element,
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    fillStyle: '#000000',
+    imageSmoothingEnabled: true,
+    canvas: null,
+    setTransform() {}, save() {}, restore() {}, beginPath() {}, closePath() {},
+    moveTo() {}, lineTo() {}, rect() {}, fill() {}, clip() {}, translate() {}, scale() {},
+    createLinearGradient() { return { addColorStop() {} }; },
+    clearRect() { log.push({ kind: 'clear', element }); },
+    fillRect(...args) {
+      log.push({ kind: 'fill', element, args, composite: this.globalCompositeOperation, globalAlpha: this.globalAlpha });
+    },
+    drawImage(image, ...args) {
+      log.push({ kind: 'draw', element, image, args, composite: this.globalCompositeOperation });
+    },
+    createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
+    putImageData() {},
+  };
+}
+
+/** Document factice : canvas avec setters espionnés (width/height). `state.failTint` : getContext nul. */
+function spriteDocument(env) {
+  return {
+    createElement(tag) {
+      const element = {
+        tag,
+        widthSets: 0,
+        heightSets: 0,
+        _w: 0,
+        _h: 0,
+        get width() { return this._w; },
+        set width(v) { this.widthSets += 1; this._w = v; },
+        get height() { return this._h; },
+        set height(v) { this.heightSets += 1; this._h = v; },
+      };
+      const context = spriteContext(env.log, element);
+      element.getContext = () => (env.state.failTint ? null : context);
+      return element;
+    },
+  };
+}
+
+function spriteEnv() {
+  const env = { log: [], state: { failTint: false } };
+  env.ownerDocument = spriteDocument(env);
+  env.mainContext = spriteContext(env.log, null);
+  env.canvas = {
+    width: 0,
+    height: 0,
+    clientWidth: 0,
+    clientHeight: 0,
+    style: {},
+    parentElement: { clientWidth: VIEW_WIDTH, clientHeight: VIEW_HEIGHT },
+    ownerDocument: env.ownerDocument,
+    getContext: () => env.mainContext,
+  };
+  env.mainContext.canvas = env.canvas;
+  return env;
+}
+
+/** Canvas de teinte : canvas hors écran ayant reçu un voile source-atop. */
+function tintCanvasesOf(env) {
+  const tints = new Set();
+  for (const op of env.log) {
+    if (op.kind === 'fill' && op.element && op.composite === 'source-atop') tints.add(op.element);
+  }
+  return [...tints];
+}
+
+const SPRITE_PLAYER = Object.freeze({ x: 1.5, y: 3, angle: 0 });
+function spriteAt(kind) { return { x: 4.5, y: 3, kind }; }
+function sized(n) { return { width: n, height: n }; }
+function drawSprites(env, palette, sprites, images) {
+  drawFpsView(env.canvas, grid, SPRITE_PLAYER, { palette, fogDistance: 6, sprites, spriteImages: images });
+}
+
+describe('drawFpsView : brouillard des sprites, canvas de teinte par taille (plantage iPad)', () => {
+  test('sprites de 64, 32 et 48 px puis plusieurs images : 3 canvas de teinte au total', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map([['big', sized(64)], ['small', sized(32)], ['mid', sized(48)]]);
+    const sprites = [spriteAt('big'), spriteAt('small'), spriteAt('mid')];
+    for (let frame = 0; frame < 3; frame += 1) drawSprites(env, palette, sprites, images);
+    const tints = tintCanvasesOf(env);
+    assert.equal(tints.length, 3, `canvas de teinte créés : ${tints.length}`);
+    assert.deepEqual(tints.map((t) => t.width).sort((a, b) => a - b), [32, 48, 64]);
+  });
+
+  test('width/height fixés à la création : jamais réaffectés (setters espions)', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map([['big', sized(64)], ['small', sized(32)], ['mid', sized(48)]]);
+    const sprites = [spriteAt('big'), spriteAt('small'), spriteAt('mid')];
+    drawSprites(env, palette, sprites, images);
+    const afterFirst = tintCanvasesOf(env).map((t) => [t.widthSets, t.heightSets]);
+    assert.equal(afterFirst.length, 3, 'trois canvas de teinte à la première image');
+    drawSprites(env, palette, sprites, images);
+    drawSprites(env, palette, sprites, images);
+    const tints = tintCanvasesOf(env);
+    assert.equal(tints.length, 3, 'aucun canvas de teinte recréé');
+    for (const t of tints) {
+      assert.equal(t.widthSets, 1, `width réaffectée : ${t.widthSets} fois`);
+      assert.equal(t.heightSets, 1, `height réaffectée : ${t.heightSets} fois`);
+    }
+  });
+
+  test('deux sprites de même taille : même canvas, teinté avant chaque dessin', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map([['a', sized(64)], ['b', sized(64)]]);
+    drawSprites(env, palette, [spriteAt('a'), spriteAt('b')], images);
+    const tints = tintCanvasesOf(env);
+    assert.equal(tints.length, 1, 'un seul canvas pour deux sprites de même taille');
+    const tint = tints[0];
+    const ops = env.log;
+    const fillIdx = [];
+    const drawIdx = [];
+    ops.forEach((op, i) => {
+      if (op.kind === 'fill' && op.element === tint && op.composite === 'source-atop') fillIdx.push(i);
+      if (op.kind === 'draw' && op.element === null && op.image === tint) drawIdx.push(i);
+    });
+    assert.equal(fillIdx.length, 2, 'une teinte par sprite');
+    assert.ok(drawIdx.length >= 2, 'le canvas de teinte est dessiné pour chaque sprite');
+    for (const i of drawIdx) {
+      const k = fillIdx.filter((j) => j < i).length;
+      assert.ok(k >= 1, `dessin du canvas de teinte en ${i} sans teinte préalable`);
+      const fill = fillIdx[k - 1];
+      const from = k >= 2 ? fillIdx[k - 2] : -1;
+      const between = ops.slice(from + 1, fill);
+      assert.ok(between.some((op) => op.kind === 'clear' && op.element === tint),
+        `canvas non effacé avant la teinte n°${k}`);
+      assert.ok(between.some((op) => op.kind === 'draw' && op.element === tint),
+        `aucun dessin du sprite dans le canvas de teinte avant la teinte n°${k}`);
+    }
+  });
+
+  test('plus de 8 tailles distinctes : pas d\'exception, sprites dessinés', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map();
+    const sprites = [];
+    for (let n = 0; n < 10; n += 1) {
+      images.set(`s${n}`, sized(8 + n * 4));
+      sprites.push(spriteAt(`s${n}`));
+    }
+    assert.doesNotThrow(() => drawSprites(env, palette, sprites, images));
+    const drawnTints = tintCanvasesOf(env)
+      .filter((t) => env.log.some((op) => op.kind === 'draw' && op.element === null && op.image === t));
+    assert.ok(drawnTints.length >= 10, `sprites dessinés via teinte : ${drawnTints.length}`);
+    assert.equal(env.mainContext.globalAlpha, 1);
+  });
+
+  test('cache borné à 8 tailles : 8 gardées, la 9e vide le cache', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map();
+    for (let n = 0; n < 9; n += 1) images.set(`k${n}`, sized(16 + n * 4));
+    for (let n = 0; n < 8; n += 1) drawSprites(env, palette, [spriteAt(`k${n}`)], images);
+    assert.equal(tintCanvasesOf(env).length, 8, 'huit canvas pour huit tailles');
+    for (let n = 0; n < 8; n += 1) drawSprites(env, palette, [spriteAt(`k${n}`)], images);
+    assert.equal(tintCanvasesOf(env).length, 8, 'huit tailles déjà en cache : aucun canvas de plus');
+    drawSprites(env, palette, [spriteAt('k8')], images);
+    const after9 = tintCanvasesOf(env).length;
+    assert.equal(after9, 9, 'neuvième taille créée');
+    drawSprites(env, palette, [spriteAt('k0')], images);
+    assert.ok(tintCanvasesOf(env).length > after9, 'k0 recréé : le cache a été vidé à 8 entrées');
+  });
+
+  test('changement d\'ownerDocument : cache repart vide, nouveaux canvas', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map([['big', sized(64)]]);
+    drawSprites(env, palette, [spriteAt('big')], images);
+    const first = tintCanvasesOf(env);
+    assert.equal(first.length, 1);
+    const other = spriteEnv();
+    env.canvas.ownerDocument = other.ownerDocument;
+    drawSprites(env, palette, [spriteAt('big')], images);
+    const second = tintCanvasesOf(other);
+    assert.ok(second.length >= 1, 'canvas de teinte créé dans le nouveau document');
+    for (const t of second) assert.ok(!first.includes(t), 'canvas de l\'ancien document réutilisé');
+  });
+
+  test('getContext nul sur le canvas de teinte : image source dessinée, pas d\'exception', () => {
+    const env = spriteEnv();
+    const palette = uniquePalette();
+    const images = new Map([['big', sized(64)]]);
+    const sprite = images.get('big');
+    drawFpsView(env.canvas, grid, SPRITE_PLAYER, { palette, fogDistance: 6 });
+    env.state.failTint = true;
+    env.log.length = 0;
+    assert.doesNotThrow(() => drawSprites(env, palette, [spriteAt('big')], images));
+    const sourceDraws = env.log.filter((op) => op.kind === 'draw' && op.element === null && op.image === sprite);
+    assert.ok(sourceDraws.length > 0, 'image source du sprite non dessinée');
+    assert.equal(tintCanvasesOf(env).length, 0, 'aucun voile de teinte sans contexte');
+    assert.equal(env.mainContext.globalAlpha, 1);
+  });
+});

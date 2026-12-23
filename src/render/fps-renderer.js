@@ -82,8 +82,14 @@ const exitTextureCache = new Map();
  */
 let surfaceBuffer = null;
 
-/** Canvas hors écran réutilisé pour teinter les sprites : { ownerDocument, canvas, context }. */
+/**
+ * Canvas hors écran pour teinter les sprites : { ownerDocument, canvases }, où canvases est une
+ * Map "LxH" -> { canvas, context }. Un canvas par taille d'image, dimensionné à la création
+ * seulement (réaffecter width/height à chaque sprite coûte cher sur Safari iOS).
+ */
 let spriteScratch = null;
+/** Nombre maximal de canvas de teinte en cache (au-delà, le cache est vidé). */
+const MAX_SPRITE_SCRATCH_ENTRIES = 8;
 
 /**
  * Dessine la vue FPS. Taille CSS = zone du parent (repli : taille actuelle du canvas),
@@ -333,21 +339,23 @@ function createOffscreenCanvas(ownerDocument, width, height) {
 function fogTintSprite(ctx, image, fog, fogColor) {
   const ownerDocument = ctx.canvas?.ownerDocument;
   if (!spriteScratch || spriteScratch.ownerDocument !== ownerDocument) {
-    const offscreen = createOffscreenCanvas(ownerDocument, 1, 1);
-    if (!offscreen) {
-      return null;
-    }
-    spriteScratch = { ownerDocument, canvas: offscreen.element, context: offscreen.context };
+    spriteScratch = { ownerDocument, canvases: new Map() };
   }
-  const { canvas, context } = spriteScratch;
   const width = image.width;
   const height = image.height;
-  if (canvas.width !== width) {
-    canvas.width = width;
+  const key = `${width}x${height}`;
+  let entry = spriteScratch.canvases.get(key);
+  if (!entry) {
+    if (spriteScratch.canvases.size >= MAX_SPRITE_SCRATCH_ENTRIES) {
+      spriteScratch.canvases.clear();
+    }
+    entry = createOffscreenCanvas(ownerDocument, width, height);
+    if (!entry) {
+      return null;
+    }
+    spriteScratch.canvases.set(key, entry);
   }
-  if (canvas.height !== height) {
-    canvas.height = height;
-  }
+  const { element: canvas, context } = entry;
   context.globalCompositeOperation = 'source-over';
   context.globalAlpha = 1;
   context.clearRect(0, 0, width, height);
