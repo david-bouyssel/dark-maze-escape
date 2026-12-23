@@ -92,7 +92,7 @@ export const fr = Object.freeze({
   'rules.difficultyNormal': 'Normal : réglages de référence.',
   'rules.difficultyNightmare': 'Cauchemar : monstre plus rapide, qui t’entend et te voit de plus loin, et brouillard plus épais.',
   'rules.scoreTitle': 'Score',
-  'rules.score': 'Le score d’une victoire combine la taille du labyrinthe, la difficulté et ta rapidité. Les 5 meilleurs sont gardés par difficulté, dans un cookie de ce navigateur.',
+  'rules.score': 'Le score d’une victoire combine la taille du labyrinthe, la difficulté et ta rapidité : chaque seconde compte. Les 5 meilleurs sont gardés par difficulté, dans un cookie de ce navigateur.',
   'rules.shareTitle': 'Partage',
   'rules.share': 'Sur l’écran de choix du labyrinthe, « Copier le lien » copie un lien qui rejoue le même labyrinthe.',
   'rules.back': 'Fermer',

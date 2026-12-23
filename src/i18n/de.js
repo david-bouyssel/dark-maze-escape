@@ -93,7 +93,7 @@ export const de = Object.freeze({
   'rules.difficultyNormal': 'Normal: Referenzeinstellungen.',
   'rules.difficultyNightmare': 'Albtraum: schnelleres Monster, das dich aus größerer Entfernung hört und sieht, und dichterer Nebel.',
   'rules.scoreTitle': 'Punkte',
-  'rules.score': 'Die Punkte eines Sieges verbinden die Größe des Labyrinths, die Schwierigkeit und deine Schnelligkeit. Die 5 besten werden je Schwierigkeit in einem Cookie dieses Browsers gespeichert.',
+  'rules.score': 'Die Punkte eines Sieges verbinden die Größe des Labyrinths, die Schwierigkeit und deine Schnelligkeit: Jede Sekunde zählt. Die 5 besten werden je Schwierigkeit in einem Cookie dieses Browsers gespeichert.',
   'rules.shareTitle': 'Teilen',
   'rules.share': 'Auf dem Bildschirm zur Labyrinth-Auswahl kopiert „Link kopieren“ einen Link, der dasselbe Labyrinth erneut öffnet.',
   'rules.back': 'Schließen',

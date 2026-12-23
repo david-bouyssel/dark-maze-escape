@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createScoreStore, SCORE_COOKIE } from '../../src/storage/score-store.js';
 import { emptyScoreTable, insertScore } from '../../src/game/score.js';
 
-const VALUE = 'v1~e:~n:3072_16_16.900_8_8~x:';
+const VALUE = 'v2~e:~n:3072_16_16.900_8_8~x:';
 
 function env({ cookie = '', protocol = 'https:', pathname = '/dark-maze-escape/index.html' } = {}) {
   const writes = [];
@@ -34,7 +34,7 @@ describe('load', () => {
     for (const cookie of [
       `labyrinthe_sombre_scores=${VALUE}`,
       `a=1; labyrinthe_sombre_scores=${VALUE}; b=2`,
-      `xlabyrinthe_sombre_scores=v1~e:~n:~x:; labyrinthe_sombre_scores=${VALUE}`,
+      `xlabyrinthe_sombre_scores=v2~e:~n:~x:; labyrinthe_sombre_scores=${VALUE}`,
     ]) {
       const t = createScoreStore(env({ cookie }).env).load();
       assert.deepEqual(t.normal.map((e) => [e.score, e.width, e.height]), [[3072, 16, 16], [900, 8, 8]], cookie);
@@ -46,8 +46,8 @@ describe('load', () => {
       `xlabyrinthe_sombre_scores=${VALUE}`,
       `labyrinthe_sombre_scoresx=${VALUE}`,
       `labyrinthe_sombre_scores=${VALUE}; labyrinthe_sombre_scores=${VALUE}`,
-      'labyrinthe_sombre_scores=v2~e:~n:~x:',
-      'labyrinthe_sombre_scores=v1%7Ee%3A~n:~x:',
+      'labyrinthe_sombre_scores=v1~e:~n:3072_16_16~x:',
+      'labyrinthe_sombre_scores=v2%7Ee%3A~n:~x:',
       'labyrinthe_sombre_scores=__proto__',
     ]) {
       assert.ok(isEmpty(createScoreStore(env({ cookie }).env).load()), cookie);

@@ -324,30 +324,30 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
   test('cookie hostile, falsifié ou énorme : load() rend un tableau vide gelé, sans lever', async () => {
     const { createScoreStore, SCORE_COOKIE } = await import('../../src/storage/score-store.js');
     const name = SCORE_COOKIE.name;
-    const valid = 'v1~e:500_10_10~n:~x:';
+    const valid = 'v2~e:500_10_10~n:~x:';
     const hostile = [
       `${name}=<img src=x onerror=alert(1)>`,
-      `${name}=v1~e:<script>alert(1)</script>_10_10~n:~x:`,
-      `${name}=v1~e:500_10_10~n:~x:&lt;b&gt;`,
+      `${name}=v2~e:<script>alert(1)</script>_10_10~n:~x:`,
+      `${name}=v2~e:500_10_10~n:~x:&lt;b&gt;`,
       `${name}=${encodeURIComponent(valid)}`,
       `${name}={"__proto__":{"polluted":1},"easy":[]}`,
-      `${name}=v1~e:9999999_10_10~n:~x:`,
-      `${name}=v1~e:0_10_10~n:~x:`,
-      `${name}=v1~e:500_1_10~n:~x:`,
-      `${name}=v1~e:500_99_10~n:~x:`,
-      `${name}=v1~e:-5_10_10~n:~x:`,
-      `${name}=v1~e:1e5_10_10~n:~x:`,
-      `${name}=v1~e:100_10_10.500_10_10~n:~x:`,
-      `${name}=v1~e:6_10_10.5_10_10.4_10_10.3_10_10.2_10_10.1_10_10~n:~x:`,
-      `${name}=v2~e:~n:~x:`,
-      `${name}=v1~n:~e:~x:`,
+      `${name}=v2~e:9999999_10_10~n:~x:`,
+      `${name}=v2~e:0_10_10~n:~x:`,
+      `${name}=v2~e:500_1_10~n:~x:`,
+      `${name}=v2~e:500_99_10~n:~x:`,
+      `${name}=v2~e:-5_10_10~n:~x:`,
+      `${name}=v2~e:1e5_10_10~n:~x:`,
+      `${name}=v2~e:100_10_10.500_10_10~n:~x:`,
+      `${name}=v2~e:6_10_10.5_10_10.4_10_10.3_10_10.2_10_10.1_10_10~n:~x:`,
+      `${name}=v1~e:~n:~x:`,
+      `${name}=v2~n:~e:~x:`,
       `${name}= ${valid}`,
-      `${name}=${valid}; ${name}=v1~e:999999_10_10~n:~x:`,
+      `${name}=${valid}; ${name}=v2~e:999999_10_10~n:~x:`,
       `${name}=${valid}x`,
       `${name}=${valid}\u0000`,
-      `${name}=v1~e:${'1_10_10.'.repeat(80)}1_10_10~n:~x:`,
+      `${name}=v2~e:${'1_10_10.'.repeat(80)}1_10_10~n:~x:`,
       `${name}=${'9'.repeat(200000)}`,
-      `${name}=v1~e:${'1'.repeat(100000)}_10_10~n:~x:`,
+      `${name}=v2~e:${'1'.repeat(100000)}_10_10~n:~x:`,
       `${name}=`,
       `${name}`,
       '',
@@ -388,7 +388,7 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
     assert.equal(createScoreStore(https.env).save(table), true);
     assert.equal(https.writes.length, 1);
     const [pair, ...attrs] = https.writes[0].split('; ');
-    assert.equal(pair, `${SCORE_COOKIE.name}=v1~e:~n:1234_21_15~x:`);
+    assert.equal(pair, `${SCORE_COOKIE.name}=v2~e:~n:1234_21_15~x:`);
     assert.match(pair.split('=')[1], /^[v0-9_.~:enx]+$/, 'caractère hors format v1');
     assert.deepEqual(attrs, ['Path=/dark-maze-escape/', 'Max-Age=31536000', 'SameSite=Strict', 'Secure']);
     assert.doesNotMatch(https.writes[0], /Domain=|Expires=|HttpOnly|SameSite=None|SameSite=Lax/i);

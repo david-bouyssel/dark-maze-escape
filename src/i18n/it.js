@@ -93,7 +93,7 @@ export const it = Object.freeze({
   'rules.difficultyNormal': 'Normale: impostazioni di riferimento.',
   'rules.difficultyNightmare': 'Incubo: mostro più veloce, che ti sente e ti vede da più lontano, e nebbia più fitta.',
   'rules.scoreTitle': 'Punteggio',
-  'rules.score': 'Il punteggio di una vittoria combina la dimensione del labirinto, la difficoltà e la tua rapidità. I 5 migliori sono salvati per difficoltà, in un cookie di questo browser.',
+  'rules.score': 'Il punteggio di una vittoria combina la dimensione del labirinto, la difficoltà e la tua rapidità: ogni secondo conta. I 5 migliori sono salvati per difficoltà, in un cookie di questo browser.',
   'rules.shareTitle': 'Condivisione',
   'rules.share': 'Nella schermata di scelta del labirinto, «Copia il link» copia un link che riproduce lo stesso labirinto.',
   'rules.back': 'Chiudi',

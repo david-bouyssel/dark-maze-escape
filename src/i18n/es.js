@@ -93,7 +93,7 @@ export const es = Object.freeze({
   'rules.difficultyNormal': 'Normal: ajustes de referencia.',
   'rules.difficultyNightmare': 'Pesadilla: monstruo más rápido, que te oye y te ve desde más lejos, y niebla más espesa.',
   'rules.scoreTitle': 'Puntuación',
-  'rules.score': 'La puntuación de una victoria combina el tamaño del laberinto, la dificultad y tu rapidez. Las 5 mejores se guardan por dificultad, en una cookie de este navegador.',
+  'rules.score': 'La puntuación de una victoria combina el tamaño del laberinto, la dificultad y tu rapidez: cada segundo cuenta. Las 5 mejores se guardan por dificultad, en una cookie de este navegador.',
   'rules.shareTitle': 'Compartir',
   'rules.share': 'En la pantalla de elección de laberinto, «Copiar el enlace» copia un enlace que repite el mismo laberinto.',
   'rules.back': 'Cerrar',

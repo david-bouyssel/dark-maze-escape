@@ -93,7 +93,7 @@ export const en = Object.freeze({
   'rules.difficultyNormal': 'Normal: reference settings.',
   'rules.difficultyNightmare': 'Nightmare: faster monster that hears and sees you from farther, and thicker fog.',
   'rules.scoreTitle': 'Score',
-  'rules.score': 'A win’s score combines the maze size, the difficulty and your speed. The 5 best are kept per difficulty, in a cookie of this browser.',
+  'rules.score': 'A win’s score combines the maze size, the difficulty and your speed: every second counts. The 5 best are kept per difficulty, in a cookie of this browser.',
   'rules.shareTitle': 'Sharing',
   'rules.share': 'On the maze selection screen, “Copy link” copies a link that replays the same maze.',
   'rules.back': 'Close',

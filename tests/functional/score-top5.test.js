@@ -291,7 +291,7 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
   });
 
   test('cookie corrompu : « Aucun score » partout, sans erreur ; remplacé à la victoire', async () => {
-    const bad = freshJar(`other=1; ${COOKIE_NAME}=v1~e:0_8_8~n:<script>~x:`);
+    const bad = freshJar(`other=1; ${COOKIE_NAME}=v2~e:0_8_8~n:<script>~x:`);
     const app = await loadMain(bad);
     app.el('setup-back-button').dispatch('click');
     app.el('title-scores-button').dispatch('click');
@@ -327,7 +327,7 @@ describe('overlay de victoire : meilleurs scores (plan scores-overlay-victoire)'
 
   /** Cookie v1 avec les scores du niveau jouable (ordre décroissant) et, en option, du niveau facile. */
   const jarWith = (normal, easy = []) => freshJar(
-    `${COOKIE_NAME}=v1~e:${easy.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}` +
+    `${COOKIE_NAME}=v2~e:${easy.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}` +
     `~n:${normal.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}~x:`,
   );
   const storedNormal = (jar) => parseScoreTable(/labyrinthe_sombre_scores=([^;]+)/.exec(jar.value)[1])[DEFAULT_DIFFICULTY];

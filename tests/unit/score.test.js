@@ -12,12 +12,12 @@ import { createRng } from '../../src/maze/random.js';
 const base16 = { width: 16, height: 16, difficulty: 'normal', elapsed: 60, exitDistance: 60 };
 
 describe('computeScore', () => {
-  test('exemple du plan : 16 x 16 Normal, sortie à 60 tuiles, 60 s -> 3072', () => {
+  test('16 x 16 Normal, sortie à 60 tuiles, 60 s -> 1805', () => {
     const r = computeScore(base16);
     assert.equal(r.base, 2560);
     assert.equal(r.difficultyFactor, 1.5);
-    assert.equal(r.timeFactor, 0.8);
-    assert.equal(r.total, 3072);
+    assert.equal(r.timeFactor, 0.47);
+    assert.equal(r.total, 1805);
     assert.ok(Object.isFrozen(r));
   });
 
@@ -42,9 +42,18 @@ describe('computeScore', () => {
     assert.equal(computeScore({ ...base16, elapsed: 5 }).timeFactor, 1);
     assert.equal(computeScore({ ...base16, elapsed: 100000 }).timeFactor, 0.2);
     assert.equal(computeScore({ ...base16, elapsed: 0 }).timeFactor, 1);
-    const par = 60 / MOVEMENT.walkSpeed;
+    const par = 60 / (MOVEMENT.walkSpeed * MOVEMENT.runFactor);
     const tf = computeScore({ ...base16, elapsed: 70 }).timeFactor;
-    assert.equal(tf, Math.round((2 * par / 70) * 100) / 100);
+    assert.equal(tf, Math.round(Math.sqrt(par / 70) * 100) / 100);
+  });
+
+  test('rapidité : 1 seulement pour une course parfaite, puis strictement décroissante', () => {
+    const par = 60 / (MOVEMENT.walkSpeed * MOVEMENT.runFactor);
+    const factorAt = (elapsed) => computeScore({ ...base16, elapsed }).timeFactor;
+    assert.equal(factorAt(par), 1);
+    assert.equal(factorAt(60 / MOVEMENT.walkSpeed), 0.75, 'marche parfaite');
+    const factors = [1, 1.5, 2, 3, 5, 10].map((ratio) => factorAt(par * ratio));
+    for (let i = 1; i < factors.length; i += 1) assert.ok(factors[i] < factors[i - 1], String(factors));
   });
 
   test('bornes : total au moins 1, au plus maxScore', () => {
@@ -134,20 +143,20 @@ describe('insertScore', () => {
 });
 
 describe('sérialisation et analyse stricte', () => {
-  test('format v1 exact et aller-retour', () => {
+  test('format v2 exact et aller-retour', () => {
     let table = emptyScoreTable();
     table = insertScore(table, 'normal', { score: 3072, width: 16, height: 16 }).table;
     table = insertScore(table, 'normal', { score: 900, width: 8, height: 8 }).table;
     const text = serializeScoreTable(table);
-    assert.equal(text, 'v1~e:~n:3072_16_16.900_8_8~x:');
+    assert.equal(text, 'v2~e:~n:3072_16_16.900_8_8~x:');
     const parsed = parseScoreTable(text);
     assert.deepEqual(JSON.parse(JSON.stringify(parsed)), JSON.parse(JSON.stringify(table)));
     assert.ok(Object.isFrozen(parsed) && Object.isFrozen(parsed.normal));
   });
 
   test('table vide', () => {
-    assert.equal(serializeScoreTable(emptyScoreTable()), 'v1~e:~n:~x:');
-    assert.deepEqual(JSON.parse(JSON.stringify(parseScoreTable('v1~e:~n:~x:'))), { easy: [], normal: [], nightmare: [] });
+    assert.equal(serializeScoreTable(emptyScoreTable()), 'v2~e:~n:~x:');
+    assert.deepEqual(JSON.parse(JSON.stringify(parseScoreTable('v2~e:~n:~x:'))), { easy: [], normal: [], nightmare: [] });
   });
 
   test('table pleine (5 x 3, scores max, 64 x 64) : aller-retour', () => {
@@ -162,28 +171,32 @@ describe('sérialisation et analyse stricte', () => {
 
   test('refus (null) des valeurs mal formées', () => {
     const bad = [
-      'v1~e:~n:~x:' + 'x'.repeat(400), 'v2~e:~n:~x:', 'v1~e:~n:', 'v1~n:~e:~x:', 'v1~e:~e:~n:~x:',
-      'v1~e:~x:~n:', 'v1~e:6_8_8.5_8_8.4_8_8.3_8_8.2_8_8.1_8_8~n:~x:', 'v1~e:1_8_8.2_8_8~n:~x:',
-      'v1~e:0_8_8~n:~x:', 'v1~e:1000000_8_8~n:~x:', 'v1~e:012_8_8~n:~x:', 'v1~e:12_1_8~n:~x:',
-      'v1~e:12_8_65~n:~x:', 'v1~e:12_08_8~n:~x:', 'v1~e:12_8_8;~n:~x:', 'v1~e:12_8_8,~n:~x:',
-      'v1~e:12%5F8_8~n:~x:', 'v1~e: 12_8_8~n:~x:', 'v1~e:<12_8_8~n:~x:', 'v1~e:１2_8_8~n:~x:',
-      'v1~e:~n:~x:\u00e9', '__proto__', 'v1~__proto__:~n:~x:', '', ' v1~e:~n:~x:', 'v1~e:~n:~x: ',
-      'v1~e:12_8_8.~n:~x:', 'v1~e:.12_8_8~n:~x:', 'V1~e:~n:~x:', 'v1~e:~n:~x:\n',
+      'v2~e:~n:~x:' + 'x'.repeat(400), 'v1~e:~n:~x:', 'v2~e:~n:', 'v2~n:~e:~x:', 'v2~e:~e:~n:~x:',
+      'v2~e:~x:~n:', 'v2~e:6_8_8.5_8_8.4_8_8.3_8_8.2_8_8.1_8_8~n:~x:', 'v2~e:1_8_8.2_8_8~n:~x:',
+      'v2~e:0_8_8~n:~x:', 'v2~e:1000000_8_8~n:~x:', 'v2~e:012_8_8~n:~x:', 'v2~e:12_1_8~n:~x:',
+      'v2~e:12_8_65~n:~x:', 'v2~e:12_08_8~n:~x:', 'v2~e:12_8_8;~n:~x:', 'v2~e:12_8_8,~n:~x:',
+      'v2~e:12%5F8_8~n:~x:', 'v2~e: 12_8_8~n:~x:', 'v2~e:<12_8_8~n:~x:', 'v2~e:１2_8_8~n:~x:',
+      'v2~e:~n:~x:\u00e9', '__proto__', 'v2~__proto__:~n:~x:', '', ' v2~e:~n:~x:', 'v2~e:~n:~x: ',
+      'v2~e:12_8_8.~n:~x:', 'v2~e:.12_8_8~n:~x:', 'V2~e:~n:~x:', 'v2~e:~n:~x:\n',
     ];
     for (const text of bad) assert.equal(parseScoreTable(text), null, JSON.stringify(text));
-    for (const v of [undefined, null, 42, {}, [], { toString: () => 'v1~e:~n:~x:' }]) {
+    for (const v of [undefined, null, 42, {}, [], { toString: () => 'v2~e:~n:~x:' }]) {
       assert.equal(parseScoreTable(v), null);
     }
   });
 
+  test('ancien format v1 bien formé : refusé (scores non comparables)', () => {
+    assert.equal(parseScoreTable('v1~e:~n:3072_16_16.900_8_8~x:'), null);
+  });
+
   test('égalités acceptées (tri décroissant non strict)', () => {
-    assert.notEqual(parseScoreTable('v1~e:5_8_8.5_9_9~n:~x:'), null);
+    assert.notEqual(parseScoreTable('v2~e:5_8_8.5_9_9~n:~x:'), null);
   });
 
   test('fuzz : jamais d\'exception, résultat null ou table valide', () => {
     const rng = createRng(1234);
     const alphabet = 'v12~enx:_.0123456789;, %<>\u00e9_';
-    const seedText = 'v1~e:30_8_8~n:3072_16_16.900_8_8~x:12_2_2';
+    const seedText = 'v2~e:30_8_8~n:3072_16_16.900_8_8~x:12_2_2';
     for (let i = 0; i < 3000; i += 1) {
       let text;
       if (i % 2 === 0) {

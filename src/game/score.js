@@ -1,4 +1,6 @@
-// Score d'une victoire, top 5 par niveau, format texte v1 du tableau et décompte animé.
+// Score d'une victoire, top 5 par niveau, format texte v2 du tableau et décompte animé.
+// Format v2 : même structure que v1, mais scores calculés avec la rapidité « course parfaite ».
+// Un texte v1 est refusé (tableau vide) : ses scores ne sont pas comparables.
 // Pur, sans DOM ni stockage : la lecture/écriture du cookie est dans src/storage/score-store.js.
 
 import { DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './difficulty.js';
@@ -18,7 +20,7 @@ export const SCORE = Object.freeze({
 /** Longueur maximale du texte sérialisé accepté à la lecture. */
 const MAX_TEXT_LENGTH = 400;
 
-/** Lettre de chaque niveau dans le format v1, dans l'ordre fixe e, n, x. */
+/** Lettre de chaque niveau dans le format v2, dans l'ordre fixe e, n, x. */
 const LEVEL_KEYS = Object.freeze([
   Object.freeze({ id: DIFFICULTY.EASY, key: 'e' }),
   Object.freeze({ id: DIFFICULTY.NORMAL, key: 'n' }),
@@ -27,7 +29,7 @@ const LEVEL_KEYS = Object.freeze([
 
 const ENTRY_PATTERN = '[1-9]\\d{0,5}_[1-9]\\d?_[1-9]\\d?';
 const LIST_PATTERN = `(${ENTRY_PATTERN}(?:\\.${ENTRY_PATTERN}){0,4})?`;
-const TABLE_REGEX = new RegExp(`^v1~e:${LIST_PATTERN}~n:${LIST_PATTERN}~x:${LIST_PATTERN}$`);
+const TABLE_REGEX = new RegExp(`^v2~e:${LIST_PATTERN}~n:${LIST_PATTERN}~x:${LIST_PATTERN}$`);
 const PATH_REGEX = /^\/[A-Za-z0-9._~/-]*$/;
 
 function clamp(value, min, max) {
@@ -57,7 +59,8 @@ function checkDifficulty(difficulty) {
 }
 
 /**
- * Score d'une victoire.
+ * Score d'une victoire. Rapidité : racine de (temps de référence / temps mis), où la référence
+ * est le plus court chemin jusqu'à la sortie parcouru en courant ; chaque seconde compte.
  * @param {{ width: number, height: number, difficulty: string, elapsed: number, exitDistance: number }} input
  *   exitDistance : distance de la sortie en tuiles (currentExit.distance),
  *   elapsed : durée de la manche en secondes (round.stats.elapsed)
@@ -83,8 +86,8 @@ export function computeScore(input) {
   const difficultyFactor = SCORE.difficultyFactor[difficulty];
   let timeFactor = 1;
   if (elapsed > 0) {
-    const par = exitDistance / MOVEMENT.walkSpeed;
-    timeFactor = Math.round(clamp((2 * par) / elapsed, SCORE.minTimeFactor, 1) * 100) / 100;
+    const par = exitDistance / (MOVEMENT.walkSpeed * MOVEMENT.runFactor);
+    timeFactor = Math.round(clamp(Math.sqrt(par / elapsed), SCORE.minTimeFactor, 1) * 100) / 100;
   }
   const total = clamp(Math.round(base * difficultyFactor * timeFactor), 1, SCORE.maxScore);
   return Object.freeze({ base, difficultyFactor, timeFactor, total });
@@ -196,7 +199,7 @@ export function insertScore(table, difficulty, entry) {
 }
 
 /**
- * Texte v1 du tableau : `v1~e:<entrées>~n:<entrées>~x:<entrées>`, entrée `<score>_<w>_<h>`,
+ * Texte v2 du tableau : `v2~e:<entrées>~n:<entrées>~x:<entrées>`, entrée `<score>_<w>_<h>`,
  * entrées séparées par `.`.
  * @param {object} table ScoreTable
  * @returns {string}
@@ -210,7 +213,7 @@ export function serializeScoreTable(table) {
     const entries = table[id].map((e) => `${e.score}_${e.width}_${e.height}`);
     return `${key}:${entries.join('.')}`;
   });
-  return `v1~${parts.join('~')}`;
+  return `v2~${parts.join('~')}`;
 }
 
 function parseList(text) {
@@ -224,7 +227,7 @@ function parseList(text) {
 }
 
 /**
- * Analyse stricte (tout ou rien) d'un texte v1. Ne lève jamais.
+ * Analyse stricte (tout ou rien) d'un texte v2. Ne lève jamais.
  * @param {unknown} text
  * @returns {object|null} ScoreTable gelé, ou null si le texte est invalide
  */

@@ -93,7 +93,7 @@ export const pt = Object.freeze({
   'rules.difficultyNormal': 'Normal: definições de referência.',
   'rules.difficultyNightmare': 'Pesadelo: monstro mais rápido, que o ouve e o vê de mais longe, e nevoeiro mais denso.',
   'rules.scoreTitle': 'Pontuação',
-  'rules.score': 'A pontuação de uma vitória combina o tamanho do labirinto, a dificuldade e a sua rapidez. As 5 melhores são guardadas por dificuldade, num cookie deste navegador.',
+  'rules.score': 'A pontuação de uma vitória combina o tamanho do labirinto, a dificuldade e a sua rapidez: cada segundo conta. As 5 melhores são guardadas por dificuldade, num cookie deste navegador.',
   'rules.shareTitle': 'Partilha',
   'rules.share': 'No ecrã de escolha do labirinto, «Copiar a ligação» copia uma ligação que repete o mesmo labirinto.',
   'rules.back': 'Fechar',
