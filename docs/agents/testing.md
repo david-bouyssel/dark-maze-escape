@@ -118,7 +118,7 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/unit/replay.test.js` | `createReplayRecording`, `recordReplaySample` (rythme, `force`, valeurs non finies ignorées, compaction, mémoire constante), `finishReplay` (copie, gel, `duration`), `replaySampleAt` (bornes, interpolation, angle par le plus court arc), `replayTrail`, lecture (`stepReplayPlayback`, `togglePlayback`, `cycleSpeed`), `tileToCellPoint`, pureté |
 | `tests/unit/canvas-replay.test.js` | `drawMaze` (faux contexte) : sans option `replay`, appels identiques à avant ; avec, un arc par marqueur et une polyligne |
 | `tests/functional/replay-victoire.test.js` | simulation jusqu'à la victoire avec enregistrement (premier échantillon au départ, dernier dans la sortie, monstre identique) ; `main.js` sous faux DOM : bouton présent après victoire comme après défaite (titre « défaite » pour la seconde), entrée et sortie du replay, Échap -> écran de fin, « Rejouer » efface le replay |
-| `tests/unit/score.test.js` | `computeScore` (exemple du plan, facteurs, bornes, erreurs), `insertScore`, format v1 (aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
+| `tests/unit/score.test.js` | `computeScore` (exemple du plan, facteurs, bornes, erreurs), `insertScore`, format v2 (v1 refusée, aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
 | `tests/unit/score-store.test.js` | faux `document` / `location` : `load` (absent, voisins, doublon, valeur invalide, getter qui lève), `save` (chaîne exacte, `Secure` en https, setter qui lève) |
 | `tests/functional/fps-score.test.js` | `main.js` sous faux DOM et faux cookie : victoire -> écriture, relecture, écran des scores, cookie corrompu, défaite sans écriture |
 
@@ -206,7 +206,8 @@ raccordé à celui des murs au loin, moiré faible ; redimensionnement -> rendu 
 fluidité correcte en 64 x 64 et en plein écran ; console sans erreur.
 
 Sortie et victoire : porte lumineuse visible au loin en FPS, cadrée, jamais sur la face
-opposée d'un mur ; marqueur de sortie en vue de dessus ; automap : sortie affichée
+opposée d'un mur ; vue de dessus : marqueur de sortie seulement s'il est exploré ou après une
+manche terminée ; Chasse : porte rouge sombre, puis dorée une fois le quota atteint ; automap : sortie affichée
 seulement une fois vue ; objectif affiché sous l'aide en FPS ; entrée dans la sortie ->
 écran de fin, boucle arrêtée, mini-carte visible dessous, focus sur « Rejouer » ; Tab
 passe d'un bouton à l'autre ; « Rejouer » -> départ, même sortie, exploration vide ;

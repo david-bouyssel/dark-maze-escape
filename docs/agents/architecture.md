@@ -44,17 +44,17 @@ src/                             # racine servie au navigateur (et seulement ell
     difficulty.js                # niveaux de difficulté (pur) : DIFFICULTY, DIFFICULTY_IDS, DIFFICULTY_SETTINGS (réglages du monstre + fogDistance + fireCooldown : délai entre deux tirs de la Chasse, 0,3 / 0,7 / 1,3 s ; Fuite l'ignore), isDifficulty, difficultySettings
     game-variant.js              # versions (pur, n'importe rien) : GAME_VARIANT (escape, shooter), GAME_VARIANT_IDS, isGameVariant, MONSTER_COUNT (1..5, défaut 1), isMonsterCount
     projectile.js                # boules de la Chasse (pur, n'importe que ../maze/grid.js) : SHOT, createProjectile, stepProjectiles (sous-pas, mur, touche)
-    shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isShooterRoundOver, shooterRoundDanger, liveMonsters, fireCooldownFraction (part 0..1 du délai de tir restant, pour la barre)
+    shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isExitLocked (porte fermée tant que kills < killsRequired), isShooterRoundOver, shooterRoundDanger, liveMonsters, fireCooldownFraction (part 0..1 du délai de tir restant, pour la barre)
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
     replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording (monsterSlots), recordReplaySample, recordReplayExplosion, finishReplay, replaySampleAt, replayExplosionsAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
-    score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v1, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
+    score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v2, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
     screens.js                   # écrans (pur, n'importe rien) : SCREEN (version, title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=&v=&m=, tout ou rien), buildShareUrl
   render/
-    palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`)
+    palette.js                   # couleurs sombres (constantes, dont teintes FPS, textures et vignette de danger `dangerVignette`) ; LOCKED_EXIT_PALETTE : sortie verrouillée (Chasse), rouge sombre
     maze-geometry.js             # labyrinthe -> segments de murs (pur)
-    canvas-renderer.js           # dessin de la vue de dessus (canvas)
-    title-renderer.js            # illustrations des écrans titre et de version (canvas) : pixel art fixe en fausse 3D, grille TITLE_ART 160×100, drawTitleArt(canvas, { palette?, scene? }), scènes TITLE_SCENE (escape : couloir, monstre qui dépasse d'un angle ; shooter : monstre de face, explosion, boule ; version : diptyque Fuite / Chasse ; absente ou inconnue -> escape), déterministes ; n'importe que ./palette.js
+    canvas-renderer.js           # dessin de la vue de dessus (canvas) ; option `explored` : contour et zones explorées seulement
+    title-renderer.js            # illustrations des écrans titre et de version (canvas) : pixel art fixe en fausse 3D, grille TITLE_ART 160×100, drawTitleArt(canvas, { palette?, scene? }), scènes TITLE_SCENE (escape : couloir, monstre qui dépasse d'un angle ; shooter : monstre de face, explosion, boule ; version-escape et version-shooter : cartes de l'écran de version, motifs utiles dans les lignes 14 à 86 pour un rognage en bandeau ; absente ou inconnue -> escape), déterministes ; n'importe que ./palette.js
     raycaster.js                 # raycasting DDA pur : castRays, projectColumn, fogFactor, FOG_DISTANCE, mixColor
     wall-textures.js             # textures procédurales des murs FPS (pur) : motifs RGBA, choix par tuile, mapping texel
     surface-textures.js          # textures procédurales du sol et du plafond FPS (pur) : motifs RGBA, floor casting, taille du tampon
@@ -110,10 +110,15 @@ Sens des dépendances : `main.js` -> `game/`, `render/`, `maze/`, `i18n/`, `audi
 
 Une seule persistance : le **cookie des meilleurs scores** (`labyrinthe_sombre_scores`,
 `Path` = répertoire de la page, `Max-Age` d'un an, `SameSite=Strict`, `Secure` en https, sans
-`Domain`). Format v1 : `v1~e:<entrées>~n:<entrées>~x:<entrées>` (facile, normal, cauchemar),
+`Domain`). Format v2 : `v2~e:<entrées>~n:<entrées>~x:<entrées>` (facile, normal, cauchemar),
 entrée `<score>_<largeur>_<hauteur>`, entrées séparées par `.`, au plus 5 par niveau, triées.
 Lecture stricte, tout ou rien (400 caractères au plus) : valeur invalide ou version inconnue ->
-tableau vide. Migration : une future version ajoutera son analyseur à côté de v1.
+tableau vide. La v1 avait la même structure, mais une rapidité moins exigeante : ses scores ne
+sont pas comparables, donc elle est lue comme un tableau vide puis remplacée à la première
+victoire. Changer la formule du score impose de changer de version.
+
+Rapidité : `timeFactor = sqrt(référence / temps)`, bornée à [0,2 ; 1], arrondie au centième.
+Référence : `exitDistance / (walkSpeed × runFactor)`, le plus court chemin en courant.
 
 Coordonnées `(x, y)` : `x` colonnes vers la
 droite, `y` lignes vers le bas, index de cellule `y * width + x`.
@@ -306,9 +311,12 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    lien » : `navigator.clipboard.writeText` seulement si `isSecureContext`, sinon ou en cas
    d'échec, sélection du champ et `share.copyManual`. `#share-panel` est masqué en FPS.
 2 bis. Écrans (`game/screens.js`, `currentScreen` dans `main.js`) : écran initial VERSION
-   (`#version-screen`, illustration `#version-canvas` (scène `version` de `drawTitleArt`,
-   redessinée à l'affichage et au `resize`), boutons « Fuite » et « Chasse », focus sur la version courante, Fuite au
-   chargement) ; un choix fixe `currentVariant` (manche et replay oubliés si la version change,
+   (`#version-screen`, deux cartes `.version-card` qui sont chacune un bouton entier :
+   `#version-escape-button` et `#version-shooter-button`, avec un canvas décoratif
+   (`#version-escape-canvas`, `#version-shooter-canvas`, scènes `version-escape` et
+   `version-shooter` de `drawTitleArt`, redessinées à l'affichage et au `resize`), le nom et une
+   phrase ; côte à côte, ou empilées avec dessin en bandeau sur mobile ; focus sur la version
+   courante, Fuite au chargement) ; un choix fixe `currentVariant` (manche et replay oubliés si la version change,
    labyrinthe gardé) puis ouvre TITLE ; « Changer de version » (`#title-version-button`) ramène à
    VERSION. `applyVariant()` paramètre les écrans selon la version (Chasse : phrase du titre,
    « Meilleurs scores » masqué, sous-titre, champ « Monstres », règles `#rules-shooter` au lieu du
@@ -331,15 +339,18 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    labyrinthe affiché, `main.js` tire une graine au hasard (`forceRandomSeed`) ; sinon il reproduit
    la graine saisie. `main.js` valide les champs (entiers, `MAZE_LIMITS`, `MAX_SEED`) ; si invalide,
    affiche un texte de ressource dans la zone `role="alert"` et conserve le labyrinthe précédent.
-4. Saisie valide : `generateMaze` -> `drawMaze(canvas, maze)` -> mise à jour de la ligne
+4. Saisie valide : `generateMaze` -> `drawTopView()` -> mise à jour de la ligne
    d'information (`info.current`).
-5. Redimensionnement de la fenêtre : nouveau `drawMaze` du même labyrinthe (pas de
+5. Redimensionnement de la fenêtre : nouveau `drawTopView()` du même labyrinthe (pas de
    regénération) ; rien à faire en vue FPS (chaque image s'adapte à la taille).
 6. Toute génération réussie calcule aussi `currentGrid = toTileGrid(maze)` et
    `currentExit = findExit(currentGrid)` (dans le même `try` que `generateMaze` : échec ->
    `errors.generic`, labyrinthe précédent conservé), remet `round` à `null` (départ
    réinitialisé) et masque l'écran de fin. La vue de
-   dessus reçoit `drawMaze(canvas, maze, { exit: currentExit })`.
+   dessus (`drawTopView()`) reste masquée : `drawMaze` reçoit le masque `explored` et le joueur
+   (`startingPlayer(grid)` avant la manche, `round.player` pendant), jamais le monstre.
+   `endRound()` pose `mazeRevealed` : plan entier avec la sortie, jusqu'à la génération
+   suivante. L'aide `#hidden-map-hint` n'est visible que tant que le plan est masqué.
 7. « Jouer » (`#fps-enter-button`) : `startRound()` si `round` est `null` ou si la partie est finie
    (une partie finie n'est jamais reprise telle quelle ; échec de `createRound` ->
    `errors.round`, on reste en vue de dessus), `viewMode = 'fps'`, formulaire et
@@ -519,6 +530,10 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     `mousedown`, `pointerdown`) est consommé par l'image. Effets : échantillon de replay
     (`slots.map(s => s.monster)`, `null` = emplacement vide), `recordReplayExplosion` par
     `EXPLOSION`, annonce `shooter.killAnnouncement`, compteur `#kill-counter` (textContent),
+    sortie verrouillée tant que `isExitLocked(round)` : `stepShooterRound` ne teste pas la
+    victoire, porte et automap dessinées avec `LOCKED_EXIT_PALETTE`, compteur « n / quota » ;
+    `UNLOCK` (une fois, au tir qui atteint `killsRequired` = nombre de monstres) change
+    l'annonce, le compteur et `#fps-goal` (`renderFpsGoal`), sans son propre,
     barre rouge de temporisation du tir `#fire-cooldown` (`renderFireCooldown`, `scaleX` =
     `fireCooldownFraction(round)`, masquée à 0 ; rendue à chaque image et aux changements d'écran),
     sons (bong, alerte, cri : `selectLoudestEvent` pour le panoramique ; `playShot` au centre ;

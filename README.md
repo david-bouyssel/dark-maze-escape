@@ -14,23 +14,33 @@ traverse toute la chaîne d'agents, de la conception au commit.
 
 ## Le jeu
 
-Parcours : écran titre (illustration pixel art en fausse 3D : couloir et monstre, « Nouvelle partie »),
-puis écran de choix du labyrinthe, puis la partie (« Jouer »).
+Parcours : choix de la version sur deux cartes illustrées, écran titre (« Nouvelle partie »),
+écran de choix du labyrinthe, puis la partie (« Jouer »).
+
+Deux versions :
+
+- **Fuite** : trouver la sortie sans se faire attraper par le monstre. Aucune arme.
+- **Chasse** : 1 à 5 monstres et des boules d'énergie à tirer. La sortie est verrouillée (porte
+  rouge) jusqu'à ce que le joueur ait tué autant de monstres qu'il en a choisi. Un monstre tué
+  réapparaît plus loin et compte à nouveau.
 
 État actuel : génération d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le
 monstre), reproductible par graine, affiché en vue de dessus (canvas 2D, palette sombre) sur
-l'écran de choix. Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
+l'écran de choix. Le plan n'y montre que les zones explorées ; il se dévoile en entier à la fin
+d'une manche. Une fois généré, on peut l'explorer en vue FPS (raycasting, déplacement clavier façon Doom) :
 murs et sol texturés, plafond à panneaux sombres, mini-carte des zones explorées et carte plein écran.
 Un monstre traque le joueur (il émet des sons synthétisés en Web Audio, avec sous-titres
 et bouton pour couper le son), et la porte lumineuse de la sortie permet de gagner. Un
 contact avec le monstre fait perdre. Trois difficultés (Facile, Normal, Cauchemar), une
 pause, une fenêtre de règles, un bilan de fin (temps, exploration, distance) et un replay
-de la partie vu de dessus complètent le parcours. L'interface existe en français et en
-anglais : la langue suit le navigateur, et un bouton du pied de page bascule (sans stockage).
-Le champ « Lien de cette partie » donne une URL (`?seed=&w=&h=&d=`) qui rouvre le même
+de la partie vu de dessus complètent le parcours. L'interface existe en six
+langues (français, anglais, espagnol, italien, allemand, portugais) : la langue suit le
+navigateur, et les drapeaux du pied de page en changent (sans stockage).
+Le champ « Lien de cette partie » donne une URL (`?seed=&w=&h=&d=`, plus `v` et `m` en Chasse) qui rouvre le même
 labyrinthe, avec la même sortie, le même monstre et la même difficulté.
 
-Chaque victoire donne un score (taille du labyrinthe, difficulté, rapidité). Les cinq
+Chaque victoire en Fuite donne un score (taille du labyrinthe, difficulté, rapidité par rapport à
+une course parfaite jusqu'à la sortie). Les cinq
 meilleurs scores de chaque difficulté sont consultables depuis l'écran titre, avec la taille du
 labyrinthe. Ils sont gardés dans un cookie de ce navigateur (`labyrinthe_sombre_scores`),
 limité au chemin de l'application : c'est le seul stockage du jeu.
@@ -56,7 +66,8 @@ Commandes en vue FPS (schéma Doom, flèches seules, mêmes touches sur tous les
 | Quitter la vue FPS | Échap (ou le bouton « Retour au choix de labyrinthe ») |
 
 Sur écran tactile, des boutons à l'écran reprennent ces actions : ▲ ▼ (avancer, reculer),
-↺ ↻ (tourner), ◀ ▶ (pas de côté), « Courir », « Toujours courir », « Carte » et « Pause ». La partie se met aussi en
+↺ ↻ (tourner), « Pas de côté » (↺ ↻ font alors un pas de côté), « Toujours courir », « Carte »,
+« Pause », et « Tirer » en Chasse. La partie se met aussi en
 pause quand la fenêtre perd le focus ou que la page est cachée ; la reprise est toujours
 explicite.
 

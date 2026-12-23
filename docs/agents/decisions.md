@@ -27,11 +27,25 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
 - **Manche** : état pur dans `src/game/round.js` ; `main.js` ne garde que le câblage DOM.
 - **Versions Fuite et Chasse** : écran de version au chargement (non mémorisé). La Chasse a
   sa propre manche pure (`src/game/shooter-round.js` : 1 à 5 monstres, boules, explosions,
-  réapparition 2 s plus tard loin du joueur avec 1 s de grâce, compteur de tués) ; la Fuite
+  réapparition 2 s plus tard loin du joueur avec 1 s de grâce, compteur de tués, sortie
+  verrouillée) ; la Fuite
   garde `round.js` sans changement de code ni de graine. Pas de score en Chasse (le cookie
   et le top 5 restent ceux de la Fuite). Nom affiché « Chasse » (identifiant `shooter`,
   figé par les liens partagés `v=shooter&m=<n>`). Ctrl ne tire qu'en Chasse ; en
   Fuite elle reste une touche non liée.
+- **Porte verrouillée en Chasse** : la sortie s'ouvre quand le nombre de monstres tués atteint
+  le nombre choisi (1 à 5), et reste ouverte. Avant cette règle, un joueur simulé gagnait
+  85 % des manches Normal à 1 monstre avec 0,2 tué en moyenne : tirer ne servait à rien. L'état
+  se lit par la couleur de la porte, le compteur, l'objectif et l'annonce, jamais par la
+  couleur seule.
+- **Plan masqué** : l'écran de choix ne montre que le contour, le joueur et les zones
+  explorées ; le plan entier (avec la sortie) n'apparaît qu'après la fin d'une manche. Sinon,
+  il suffisait de le regarder avant de jouer, ou de quitter la vue FPS un instant.
+- **Score** : la rapidité se mesure par rapport à une course parfaite, avec une racine
+  carrée, pour que chaque seconde compte sans écraser les joueurs lents. Cookie passé en v2,
+  anciens scores abandonnés (choix assumé : ils n'étaient plus comparables).
+- **Écran de version en deux cartes** : même poids pour les deux versions, dessin fixe, effet au
+  survol en CSS seulement. Les dessins des deux écrans titre restent inchangés.
 - **Rendu adaptatif** : largeur de colonne 2 à 4 px selon le temps d'image, mesure du
   temps injectée (pas de `performance` dans `src/render/`).
 
@@ -52,3 +66,5 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
 4. Langues (6), puis version Chasse à côté de la Fuite (`docs/design/version-tir.md`).
 5. Commandes façon Doom, flèches seules (T1, `docs/design/commandes-doom.md`) : Alt + ← →
    pas de côté, Ctrl tir ; disposition par langue (`src/i18n/keys.js`) supprimée.
+6. Textes de fin et de pause retraduits au changement de langue, plan masqué, score v2, porte
+   verrouillée en Chasse, écran de version en deux cartes.
