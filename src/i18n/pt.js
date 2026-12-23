@@ -138,7 +138,6 @@ export const pt = Object.freeze({
   'lang.name': 'Português',
   'lang.groupLabel': 'Idioma',
   'version.prompt': 'Escolha o seu pesadelo',
-  'version.artLabel': 'À esquerda, a saída luminosa no fim de um corredor; à direita, um monstro atingido por uma bola de energia que explode',
   'version.escape': 'Fuga',
   'version.escapeDetail': 'Encontre a saída, despiste o monstro. Sem armas.',
   'version.shooter': 'Caça',

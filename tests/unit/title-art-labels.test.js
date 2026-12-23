@@ -1,4 +1,4 @@
-// Plan docs/design/dessins-ecrans-titre.md (T5) §6 cas 10-11 : libellés des dessins et canvas de version.
+// Plan docs/design/dessins-ecrans-titre.md (T5) §6 cas 10-11 : libellés des dessins et cartes de l'écran de version.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,23 +11,26 @@ import { pt } from '../../src/i18n/pt.js';
 
 const ALL = { fr, en, es, it: itLocale, de, pt };
 
-test('10. version.artLabel et title.artLabelShooter présentes et non vides dans les 6 langues', () => {
+test('10. title.artLabelShooter non vide dans les 6 langues ; version.artLabel (ancien diptyque) retirée', () => {
   for (const [code, loc] of Object.entries(ALL)) {
-    for (const key of ['version.artLabel', 'title.artLabelShooter']) {
-      assert.equal(typeof loc[key], 'string', `${code} ${key}`);
-      assert.ok(loc[key].trim().length > 0, `${code} ${key} vide`);
-    }
+    const key = 'title.artLabelShooter';
+    assert.equal(typeof loc[key], 'string', `${code} ${key}`);
+    assert.ok(loc[key].trim().length > 0, `${code} ${key} vide`);
+    assert.equal(Object.hasOwn(loc, 'version.artLabel'), false, code);
   }
 });
 
-test('11. index.html : #version-canvas (role img, aria-label i18n) dans #version-screen avant #version-escape-button', () => {
+test('11. index.html : chaque carte est un bouton avec dessin décoratif, nom et phrase', () => {
   const html = readFileSync(new URL('../../src/index.html', import.meta.url), 'utf8');
-  const tag = html.match(/<canvas[^>]*\sid="version-canvas"[^>]*>/);
-  assert.ok(tag, '#version-canvas absent');
-  assert.match(tag[0], /role="img"/);
-  assert.match(tag[0], /data-i18n-aria-label="version\.artLabel"/);
-  const screen = html.indexOf('id="version-screen"');
-  const canvas = html.indexOf('id="version-canvas"');
-  const button = html.indexOf('id="version-escape-button"');
-  assert.ok(screen >= 0 && screen < canvas && canvas < button);
+  for (const id of ['escape', 'shooter']) {
+    const card = html.match(new RegExp(`<button id="version-${id}-button"[\\s\\S]*?</button>`));
+    assert.ok(card, `#version-${id}-button absent`);
+    const canvas = card[0].match(new RegExp(`<canvas id="version-${id}-canvas"[^>]*>`));
+    assert.ok(canvas, `#version-${id}-canvas hors de sa carte`);
+    assert.match(canvas[0], /aria-hidden="true"/, 'le nom et la phrase décrivent déjà la carte');
+    const detail = card[0].indexOf(`data-i18n="version.${id}Detail"`);
+    const name = card[0].indexOf(`data-i18n="version.${id}"`);
+    assert.ok(card[0].indexOf('<canvas') < name && name < detail);
+  }
+  assert.doesNotMatch(html, /id="version-canvas"/);
 });

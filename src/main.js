@@ -188,8 +188,9 @@ const shareCopyButton = document.getElementById('share-copy-button');
 const shareStatus = document.getElementById('share-status');
 const titleScreen = document.getElementById('title-screen');
 const titleCanvas = document.getElementById('title-canvas');
-// Illustration of the version screen: may be null in test stubs (drawTitleArt never throws).
-const versionCanvas = document.getElementById('version-canvas');
+// Illustrations of the two version cards: may be null in test stubs (drawTitleArt never throws).
+const versionEscapeCanvas = document.getElementById('version-escape-canvas');
+const versionShooterCanvas = document.getElementById('version-shooter-canvas');
 const titleNewGameButton = document.getElementById('title-new-game-button');
 const titleScoresButton = document.getElementById('title-scores-button');
 const scoresBackButton = document.getElementById('scores-back-button');
@@ -1060,9 +1061,10 @@ function renderTitleArt() {
   drawTitleArt(titleCanvas, { scene: isShooterVariant() ? TITLE_SCENE.SHOOTER : TITLE_SCENE.ESCAPE });
 }
 
-/** Dessine l'illustration de l'écran de version (diptyque Fuite / Chasse, sans état). */
+/** Dessine les illustrations des deux cartes de l'écran de version (sans état). */
 function renderVersionArt() {
-  drawTitleArt(versionCanvas, { scene: TITLE_SCENE.VERSION });
+  drawTitleArt(versionEscapeCanvas, { scene: TITLE_SCENE.VERSION_ESCAPE });
+  drawTitleArt(versionShooterCanvas, { scene: TITLE_SCENE.VERSION_SHOOTER });
 }
 
 /**

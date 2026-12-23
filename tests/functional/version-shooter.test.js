@@ -290,12 +290,14 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
   // Plan docs/design/dessins-ecrans-titre.md (T5) §6 cas 12-16.
   const painted = (node, key) => node.fills.some((c) => c.fillStyle === PALETTE[key].toLowerCase());
 
-  test('T5-12. chargement : #version-canvas dessiné, avec exitCore et shotCore', async () => {
+  test('T5-12. chargement : une carte par version, porte pour la Fuite, boule pour la Chasse', async () => {
     const app = await loadMain('');
-    const fills = app.el('version-canvas').fills;
-    assert.ok(fills.length > 0, 'aucun fillRect');
-    assert.ok(painted(app.el('version-canvas'), 'exitCore'));
-    assert.ok(painted(app.el('version-canvas'), 'shotCore'));
+    const escape = app.el('version-escape-canvas');
+    const shooter = app.el('version-shooter-canvas');
+    assert.ok(painted(escape, 'exitCore'));
+    assert.equal(painted(escape, 'shotCore'), false);
+    assert.ok(painted(shooter, 'shotCore'));
+    assert.equal(painted(shooter, 'exitCore'), false);
   });
 
   test('T5-13. « Chasse » : #title-canvas avec shotCore et aria-label de la Chasse', async () => {
@@ -316,12 +318,13 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.equal(app.el('title-canvas').getAttribute('aria-label'), t('title.artLabel'));
   });
 
-  test('T5-15. resize : redessine #version-canvas (VERSION) et la scène shooter (TITLE Chasse)', async () => {
+  test('T5-15. resize : redessine les deux cartes (VERSION) et la scène shooter (TITLE Chasse)', async () => {
     const app = await loadMain('');
-    app.el('version-canvas').fills.length = 0;
+    const cards = [app.el('version-escape-canvas'), app.el('version-shooter-canvas')];
+    for (const card of cards) card.fills.length = 0;
     app.win.dispatch('resize', {});
     app.step();
-    assert.ok(app.el('version-canvas').fills.length > 0, 'version non redessiné');
+    for (const card of cards) assert.ok(card.fills.length > 0, 'carte non redessinée');
     app.click('version-shooter-button');
     app.el('title-canvas').fills.length = 0;
     app.win.dispatch('resize', {});
@@ -330,8 +333,8 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.ok(painted(app.el('title-canvas'), 'shotCore'));
   });
 
-  test('T5-16. #version-canvas absent (null) : chargement et navigation sans exception', async () => {
-    const app = await loadMain('', freshJar(), { without: ['version-canvas'] });
+  test('T5-16. canvas des cartes absents (null) : chargement et navigation sans exception', async () => {
+    const app = await loadMain('', freshJar(), { without: ['version-escape-canvas', 'version-shooter-canvas'] });
     assert.deepEqual(app.visible(), ['version']);
     app.click('version-shooter-button');
     app.click('title-version-button');

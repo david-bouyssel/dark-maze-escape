@@ -138,7 +138,6 @@ export const es = Object.freeze({
   'lang.name': 'Español',
   'lang.groupLabel': 'Idioma',
   'version.prompt': 'Elige tu pesadilla',
-  'version.artLabel': 'A la izquierda, la salida luminosa al final de un pasillo; a la derecha, un monstruo alcanzado por una bola de energía que explota',
   'version.escape': 'Huida',
   'version.escapeDetail': 'Encuentra la salida, despista al monstruo. Sin armas.',
   'version.shooter': 'Caza',

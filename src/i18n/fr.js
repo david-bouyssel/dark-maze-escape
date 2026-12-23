@@ -137,7 +137,6 @@ export const fr = Object.freeze({
   'lang.name': 'Français',
   'lang.groupLabel': 'Langue',
   'version.prompt': 'Choisis ta version du cauchemar',
-  'version.artLabel': 'À gauche, la sortie lumineuse au bout d’un couloir ; à droite, un monstre touché par une boule d’énergie qui explose',
   'version.escape': 'Fuite',
   'version.escapeDetail': 'Trouve la sortie, sème le monstre. Aucune arme.',
   'version.shooter': 'Chasse',

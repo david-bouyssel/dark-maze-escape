@@ -14,15 +14,14 @@
           <h1 id="version-title" data-i18n="app.title"></h1>
           <p class="subtitle" data-i18n="version.prompt"></p>
         </header>
-        <div class="title-art">
-          <canvas id="version-canvas" role="img" data-i18n-aria-label="version.artLabel"></canvas>
-        </div>
-        <div class="version-buttons">
-          <button id="version-escape-button" type="button" class="button button-primary version-button">
+        <div class="version-cards">
+          <button id="version-escape-button" type="button" class="version-card version-card-escape">
+            <canvas id="version-escape-canvas" class="version-art" aria-hidden="true"></canvas>
             <span class="version-name" data-i18n="version.escape"></span>
             <span class="version-detail" data-i18n="version.escapeDetail"></span>
           </button>
-          <button id="version-shooter-button" type="button" class="button button-secondary version-button">
+          <button id="version-shooter-button" type="button" class="version-card version-card-shooter">
+            <canvas id="version-shooter-canvas" class="version-art" aria-hidden="true"></canvas>
             <span class="version-name" data-i18n="version.shooter"></span>
             <span class="version-detail" data-i18n="version.shooterDetail"></span>
           </button>

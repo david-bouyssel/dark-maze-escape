@@ -1,7 +1,7 @@
-// Illustrations des écrans titre et de version : pixel art fixe en fausse 3D. Trois scènes :
+// Illustrations des écrans titre et de version : pixel art fixe en fausse 3D. Quatre scènes :
 // Fuite (couloir en perspective, monstre qui dépasse à moitié d'un angle), Chasse (monstre de
-// face touché par une boule qui explose) et choix de version (diptyque Fuite / Chasse). Dessin
-// dans une grille 160×100, peint par fillRect entiers ; aucune image, aucune animation, aucun
+// face touché par une boule qui explose), et les deux cartes de l'écran de version : fuyard à
+// contre-jour devant la sortie, monstre entier qui prend une boule en plein torse. Dessin dans une grille 160×100, peint par fillRect entiers ; aucune image, aucune animation, aucun
 // texte utilisateur, aucun aléa (chaque scène est une fonction pure de la palette).
 import { PALETTE } from './palette.js';
 
@@ -9,7 +9,12 @@ import { PALETTE } from './palette.js';
 export const TITLE_ART = Object.freeze({ width: 160, height: 100 });
 
 /** Scènes disponibles. */
-export const TITLE_SCENE = Object.freeze({ ESCAPE: 'escape', SHOOTER: 'shooter', VERSION: 'version' });
+export const TITLE_SCENE = Object.freeze({
+  ESCAPE: 'escape',
+  SHOOTER: 'shooter',
+  VERSION_ESCAPE: 'version-escape',
+  VERSION_SHOOTER: 'version-shooter',
+});
 
 const DEFAULT_CSS_WIDTH = 480;
 // Matrice de tramage de Bayer 4×4 : seuil de chaque pixel de la grille.
@@ -47,8 +52,6 @@ const BURST_SPARKS = Object.freeze([
   Object.freeze([-12, -2, 1, 1]),
   Object.freeze([-8, -9, 1, 2]),
 ]);
-// Scène de version : dernière colonne du panneau gauche, fissure, première colonne du droit.
-const VERSION_SPLIT = Object.freeze({ leftMax: 78, crack: 79, rightMin: 81 });
 
 /**
  * Dessine l'illustration dans le canvas : taille CSS lue (repli : parent, puis 480), un pixel
@@ -79,13 +82,22 @@ function draw(canvas, options) {
     return;
   }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  paintRows(ctx, buildGrid(palette, scene));
+  paintRows(ctx, options?.palette ? buildGrid(palette, scene) : cachedGrid(scene));
+}
+
+/** Grilles de la palette du jeu, par scène : un redimensionnement ne recalcule pas le dessin. */
+const gridCache = new Map();
+
+function cachedGrid(scene) {
+  if (!gridCache.has(scene)) gridCache.set(scene, buildGrid(PALETTE, scene));
+  return gridCache.get(scene);
 }
 
 /** Grille de couleurs de la scène, ligne après ligne. */
 function buildGrid(p, scene) {
   if (scene === TITLE_SCENE.SHOOTER) return buildShooterGrid(p);
-  if (scene === TITLE_SCENE.VERSION) return buildVersionGrid(p);
+  if (scene === TITLE_SCENE.VERSION_ESCAPE) return buildVersionEscapeGrid(p);
+  if (scene === TITLE_SCENE.VERSION_SHOOTER) return buildVersionShooterGrid(p);
   return buildEscapeGrid(p);
 }
 
@@ -212,67 +224,227 @@ function buildShooterGrid(p) {
   return cells;
 }
 
-/** Scène de version : à gauche la Fuite (porte au fond), à droite la Chasse, fissure au milieu. */
-function buildVersionGrid(p) {
-  const { height: H } = TITLE_ART;
-  const { cells, tools } = createGrid(p);
+/**
+ * Carte « Fuite » : au fond, la sortie lumineuse ; un fuyard à contre-jour court vers elle ; au
+ * premier plan à gauche, la tête du monstre sort du noir, tournée vers lui. Les motifs
+ * importants tiennent dans les lignes 14 à 86 : le dessin peut être rogné en bandeau.
+ */
+function buildVersionEscapeGrid(p) {
+  const { cells, put, each } = createGrid(p);
+  const cx = 104;
 
-  // Panneau gauche, Fuite : couloir comprimé, porte lumineuse, monstre qui guette au bord.
-  const left = tools(0, VERSION_SPLIT.leftMax);
-  left.each((x, y) => left.put(x, y, corridorColor(p, x, y, 40, 2)));
-  left.rect(34, 41, 12, 18, p.exitFrame);
-  left.rect(36, 43, 8, 15, p.exitGlow);
-  left.rect(38, 47, 4, 7, p.exitCore);
-  // Lueur de la porte sur le sol, tramée.
-  for (let y = 59; y < 63; y += 1) {
-    for (let x = 35 - (y - 59); x < 45 + (y - 59); x += 1) {
-      if (bayer(x, y) < 4 - (y - 59)) left.put(x, y, p.exitGlow);
-    }
-  }
-  // Œil au bord gauche, dans un halo rouge.
-  left.each((x, y) => {
-    const e = ((x + 0.5 - 6) / 7) ** 2 + ((y + 0.5 - 38) / 5) ** 2;
-    if (e <= 1 && bayer(x, y) < 5) left.put(x, y, p.titleGlow);
+  // 1. Couloir, pierre éclairée par la porte (de moins en moins loin d'elle).
+  each((x, y) => {
+    const base = corridorColor(p, x, y, cx);
+    const d = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - 50) * DEPTH_Y_SCALE);
+    const light = 1 - (d - 14) / 52;
+    if (base === p.titleBackground || light <= 0) put(x, y, base);
+    else if (bayer(x, y) < light * 6) put(x, y, p.exitGlow);
+    else put(x, y, bayer(x, y) < 3 + light * 14 ? p.exitFrame : base);
+    // Obscurité d'où sort le monstre, de plus en plus dense vers la gauche.
+    if (bayer(x, y) < (84 - x) * 0.26) put(x, y, p.titleBackground);
   });
-  paintEye(left.each, left.put, p, 6, 38, 3, 2);
-  left.rect(6, 37, 1, 3, p.titleBackground);
-  // Griffes agrippées au bord.
-  for (const y of [62, 66, 70]) {
-    left.rect(0, y - 1, 2, 3, p.titleSkinDark);
-    left.rect(0, y, 2, 1, p.titleSkin);
-    left.rect(2, y, 3, 1, p.titleTooth);
+
+  // 2. Porte ouverte au fond : cadre, lueur, cœur blanc.
+  each((x, y) => {
+    const dx = Math.abs(x + 0.5 - cx);
+    const dy = Math.abs(y + 0.5 - 50);
+    if (dx > 14 || dy > 9) return;
+    if (dx > 12 || y < 43) put(x, y, p.exitFrame);
+    else put(x, y, dx < 7 || bayer(x, y) < 7 ? p.exitCore : p.exitGlow);
+  });
+
+  // 3. Nappe de lumière au sol, dans l'axe de la porte.
+  each((x, y) => {
+    if (y < 59) return;
+    const spread = Math.abs(x + 0.5 - cx) / (y - 50);
+    if (spread < 1.25 && bayer(x, y) < 13 - (y - 59) * 0.26) put(x, y, y < 68 ? p.exitCore : p.exitGlow);
+  });
+
+  // 4. Fuyard à contre-jour : ombre allongée vers nous, silhouette, liseré de lumière.
+  each((x, y) => {
+    if (y < 75) return;
+    const half = 4 + (y - 75) * 0.34;
+    if (Math.abs(x + 0.5 - (cx - 1 - (y - 75) * 0.12)) < half) {
+      put(x, y, bayer(x, y) < 13 ? p.titleBackground : p.exitFrame);
+    }
+  });
+  const runner = [
+    [cx, 45, cx, 46, 3.6, 3.6], // head
+    [cx - 0.5, 52, cx - 1, 61, 4.2, 3], // torso
+    [cx - 4, 52, cx - 9, 57, 1.7, 1.5], [cx - 9, 57, cx - 5, 61, 1.5, 1.2], // left arm
+    [cx + 3, 52, cx + 9, 55, 1.7, 1.5], [cx + 9, 55, cx + 11, 49, 1.5, 1.2], // right arm
+    [cx - 2, 62, cx - 5, 69, 2.4, 1.9], [cx - 5, 69, cx - 3, 77, 1.9, 1.5], // standing leg
+    [cx + 1, 62, cx + 6, 67, 2.4, 1.9], [cx + 6, 67, cx + 12, 71, 1.9, 1.4], // trailing leg
+  ];
+  each((x, y) => {
+    if (inLimbs(runner, x, y, 0)) put(x, y, p.titleBackground);
+    else if (inLimbs(runner, x, y, 1)) put(x, y, p.exitGlow);
+  });
+
+  // 5. Tête du monstre, de trois quarts : crâne et museau réunis, noir à gauche.
+  const head = (x, y) => Math.min(
+    ((x + 0.5 - 12) / 36) ** 2 + ((y + 0.5 - 45) / 29) ** 2,
+    ((x + 0.5 - 40) / 23) ** 2 + ((y + 0.5 - 58) / 17) ** 2,
+  );
+  each((x, y) => {
+    const e = head(x, y);
+    if (e > 1.3) return;
+    if (e > 1) {
+      if (bayer(x, y) < 6) put(x, y, p.titleGlow);
+    } else if (e > 0.92) put(x, y, p.titleBackground);
+    else if (e > 0.8 && x > 24 && y < 62 && bayer(x, y) < 11) put(x, y, p.exitGlow);
+    else if (bayer(x, y) < 12 - x) put(x, y, p.titleBackground);
+    else put(x, y, dither(p.titleSkin, p.titleSkinDark, y > 56 ? 9 : x < 24 ? 7 : 2, x, y));
+  });
+
+  // 6. Corne recourbée vers l'avant.
+  const horn = [[16, 24, 27, 17, 5.5, 4], [27, 17, 42, 15, 4, 0.6]];
+  each((x, y) => {
+    if (inLimbs(horn, x, y, 0)) put(x, y, inLimbs(horn, x, y + 2, 0) ? p.titleTooth : p.titleWall);
+    else if (inLimbs(horn, x, y, 1)) put(x, y, p.titleBackground);
+  });
+
+  // 7. Œil à pupille fendue, sourcil froncé, naseau.
+  each((x, y) => {
+    if (((x + 0.5 - 34) / 8) ** 2 + ((y + 0.5 - 39) / 6) ** 2 <= 1) put(x, y, p.titleBackground);
+  });
+  paintEye(each, put, p, 34, 39, 7, 5);
+  paintLimbs(each, put, [[37, 36, 37, 42, 1.2, 1.2]], p.titleBackground);
+  paintLimbs(each, put, [[24, 31, 43, 36, 2, 1.6]], p.titleBackground);
+  paintLimbs(each, put, [[55, 49, 57, 50, 1.2, 1]], p.titleBackground);
+
+  // 8. Gueule ouverte et crocs.
+  const gap = (x) => 1.5 + (x - 26) * 0.17;
+  each((x, y) => {
+    if (x >= 26 && head(x, y) <= 1 && Math.abs(y + 0.5 - 60) <= gap(x)) put(x, y, p.titleBackground);
+  });
+  for (const x of [33, 41, 49, 56]) {
+    fang(put, x, Math.round(60 - gap(x)), 5, 1, p.titleTooth);
+    if (x < 56) fang(put, x + 4, Math.round(60 + gap(x + 4)) - 1, 4, -1, p.titleTooth);
   }
 
-  // Panneau droit, Chasse : monstre de face, explosion, boule.
-  const right = tools(VERSION_SPLIT.rightMin, TITLE_ART.width - 1);
-  right.each((x, y) => right.put(x, y, corridorColor(p, x, y, 120, 2)));
-  paintHead(right.each, right.put, p, { cx: 120, cy: 46, rx: 12, ry: 10, clipMaxX: Infinity });
-  for (const [x, y, w, h] of [[110, 35, 3, 2], [109, 33, 2, 2]]) {
-    right.rect(x, y, w, h, p.titleTooth);
-    right.rect(240 - x - w, y, w, h, p.titleTooth);
-  }
-  right.rect(112, 40, 3, 1, p.titleBackground);
-  right.rect(126, 40, 3, 1, p.titleBackground);
-  for (const cx of [115, 125]) {
-    paintEye(right.each, right.put, p, cx, 43, 2, 1.5);
-    right.rect(cx - 1, 42, 1, 2, p.titleBackground);
-  }
-  right.rect(114, 49, 12, 4, p.titleBackground);
-  for (const t of [115, 119, 123]) right.rect(t, 49, 2, 1, p.titleTooth);
-  for (const t of [117, 121]) right.rect(t, 52, 2, 1, p.titleTooth);
-  paintBurst(right.each, right.put, p, 111, 38, 2 / 3);
-  paintShot(right.each, right.put, p, 138, 70, 4);
-
-  // Fissure : colonne gauche toujours sombre, lueur rouge tramée en zigzag.
-  const all = tools(0, TITLE_ART.width - 1);
-  for (let y = 0; y < H; y += 1) {
-    all.put(VERSION_SPLIT.crack, y, p.titleBackground);
-    all.put(VERSION_SPLIT.crack + 1, y, p.titleBackground);
-    const lit = VERSION_SPLIT.crack + 1 + (Math.floor(y / 8) % 2);
-    all.put(lit, y, dither(p.titleBackground, p.titleGlow, 6, lit, y));
-  }
+  // 9. Main griffue tendue vers le fuyard.
+  const hand = [[0, 93, 36, 86, 8, 5], [36, 85, 50, 79, 3, 2], [37, 87, 54, 86, 3, 2], [36, 90, 50, 93, 3, 2]];
+  each((x, y) => {
+    if (inLimbs(hand, x, y, -1)) put(x, y, dither(p.titleSkin, p.titleSkinDark, y > 87 ? 9 : 4, x, y));
+    else if (inLimbs(hand, x, y, 0.6)) put(x, y, p.titleBackground);
+  });
+  paintLimbs(each, put, [
+    [51, 78.5, 58, 76, 1.6, 0.4], [55, 86, 62, 86, 1.6, 0.4], [51, 93.5, 58, 96, 1.6, 0.4],
+  ], p.titleTooth);
 
   return cells;
+}
+
+/**
+ * Carte « Chasse » : monstre entier, de face, bras levés, une boule d'énergie en approche et
+ * l'explosion de la précédente sur son torse. Mêmes lignes utiles que la carte « Fuite ».
+ */
+function buildVersionShooterGrid(p) {
+  const { cells, put, each } = createGrid(p);
+  const burst = { x: 80, y: 67 };
+  const ball = { x: 121, y: 74 };
+
+  // 1. Couloir, rougi par l'explosion et bleui par la boule.
+  each((x, y) => {
+    const base = corridorColor(p, x, y);
+    const warm = 1 - Math.hypot(x - burst.x, y - burst.y) / 74;
+    const cold = 1 - Math.hypot(x - ball.x, y - ball.y) / 28;
+    if (cold > 0 && bayer(x, y) < cold * 8) put(x, y, p.shotGlow);
+    else if (warm > 0 && base !== p.titleBackground && bayer(x, y) < warm * 12) put(x, y, p.explosionEdge);
+    else put(x, y, base);
+  });
+
+  // 2. Corps, de l'arrière vers l'avant : jambes, bras levés, torse. Côté droit bleui.
+  const mirror = (limbs) => limbs.map(([x0, y0, x1, y1, r0, r1]) => [160 - x0, y0, 160 - x1, y1, r0, r1]);
+  const leg = [[70, 78, 65, 90, 8, 6.5], [65, 90, 62, 99, 6.5, 7]];
+  const arm = [[60, 56, 44, 53, 8, 6.5], [44, 53, 36, 34, 6.5, 5], [36, 33, 35, 30, 6.5, 6]];
+  const parts = [leg, mirror(leg), arm, mirror(arm), [[80, 58, 80, 80, 23, 13]]];
+  each((x, y) => {
+    if (parts.some((part) => inLimbs(part, x, y, 3)) && bayer(x, y) < 5) put(x, y, p.titleGlow);
+  });
+  for (const part of parts) {
+    each((x, y) => {
+      if (!inLimbs(part, x, y, 0)) return;
+      const near = Math.hypot(x - burst.x, y - burst.y);
+      if (!inLimbs(part, x, y, -1.2)) put(x, y, p.titleBackground);
+      else if (!inLimbs(part, x + 2, y + 1, -1.2) && x > 80 && bayer(x, y) < 12) put(x, y, p.shotGlow);
+      else if (near < 26 && bayer(x, y) < 26 - near) put(x, y, p.explosionEdge);
+      else put(x, y, dither(p.titleSkin, p.titleSkinDark, y > 74 ? 10 : 5, x, y));
+    });
+  }
+
+  // 3. Griffes des mains levées.
+  const claws = [[31, 27, 25, 19, 1.9, 0.4], [35, 25, 33, 15, 1.9, 0.4], [39, 26, 42, 17, 1.9, 0.4]];
+  for (const set of [claws, mirror(claws)]) {
+    paintLimbs(each, put, set, p.titleBackground, 1);
+    paintLimbs(each, put, set, p.titleTooth);
+  }
+
+  // 4. Tête : cornes, yeux, sourcils froncés, gueule grande ouverte.
+  const horn = [[68, 27, 58, 24, 4, 3], [58, 24, 55, 14, 3, 0.5]];
+  for (const set of [horn, mirror(horn)]) {
+    paintLimbs(each, put, set, p.titleBackground, 1);
+    paintLimbs(each, put, set, p.titleTooth);
+  }
+  paintHead(each, put, p, { cx: 80, cy: 36, rx: 19, ry: 16, clipMaxX: Infinity });
+  for (const side of [-1, 1]) {
+    paintEye(each, put, p, 80 + side * 8, 33, 5, 3);
+    paintLimbs(each, put, [[80 + side * 7, 33, 80 + side * 7, 33, 1.3, 1.3]], p.titleBackground);
+    paintLimbs(each, put, [[80 + side * 14, 27, 80 + side * 3, 31, 1.2, 1.4]], p.titleBackground);
+  }
+  each((x, y) => {
+    if (((x + 0.5 - 80) / 11) ** 2 + ((y + 0.5 - 44) / 5.5) ** 2 <= 1) put(x, y, p.titleBackground);
+  });
+  for (const x of [73, 78, 83, 87]) fang(put, x, 39 + (Math.abs(x - 80) > 6 ? 1 : 0), 3, 1, p.titleTooth);
+  for (const x of [75, 80, 85]) fang(put, x, 48, 3, -1, p.titleTooth);
+
+  // 5. Explosion sur le torse (gerbes inégales, puis cœur) et boule suivante en vol.
+  const rays = [[0, -14], [9, -13], [16, -4], [13, 8], [4, 15], [-7, 12], [-16, 5], [-13, -8]]
+    .map(([dx, dy]) => [burst.x + 0.5, burst.y + 0.5, burst.x + 0.5 + dx, burst.y + 0.5 + dy, 5, 0.6]);
+  paintLimbs(each, put, rays, p.explosionEdge, 1.4);
+  paintLimbs(each, put, rays, p.explosionMid);
+  paintLimbs(each, put, rays.map(([x0, y0, x1, y1]) => (
+    [x0, y0, x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6, 4, 0.5])), p.explosionCore);
+  paintShot(each, put, p, ball.x, ball.y, 8);
+
+  return cells;
+}
+
+/**
+ * Vrai si le pixel (x, y) est dans l'un des membres : segments épais [x0, y0, x1, y1, r0, r1]
+ * dont le rayon passe de r0 à r1. grow élargit (contour) ou rétrécit (remplissage) le tout.
+ */
+function inLimbs(limbs, x, y, grow) {
+  for (const limb of limbs) {
+    const px = x + 0.5 - limb[0];
+    const py = y + 0.5 - limb[1];
+    const dx = limb[2] - limb[0];
+    const dy = limb[3] - limb[1];
+    const length = dx * dx + dy * dy;
+    const f = length === 0 ? 0 : Math.min(1, Math.max(0, (px * dx + py * dy) / length));
+    const radius = limb[4] + (limb[5] - limb[4]) * f + grow;
+    const ex = px - dx * f;
+    const ey = py - dy * f;
+    if (radius >= 0 && ex * ex + ey * ey <= radius * radius) return true;
+  }
+  return false;
+}
+
+/** Peint des membres (voir inLimbs) d'une seule couleur. */
+function paintLimbs(each, put, limbs, color, grow = 0) {
+  each((x, y) => {
+    if (inLimbs(limbs, x, y, grow)) put(x, y, color);
+  });
+}
+
+/** Croc triangulaire de hauteur size, base en (x, y) ; direction 1 : vers le bas, -1 : vers le haut. */
+function fang(put, x, y, size, direction, color) {
+  for (let j = 0; j < size; j += 1) {
+    const half = (size - 1 - j) / 2;
+    for (let i = Math.ceil(-half); i <= Math.floor(half); i += 1) put(x + i, y + j * direction, color);
+  }
 }
 
 /**

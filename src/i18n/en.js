@@ -138,7 +138,6 @@ export const en = Object.freeze({
   'lang.name': 'English',
   'lang.groupLabel': 'Language',
   'version.prompt': 'Choose your nightmare',
-  'version.artLabel': 'On the left, the glowing exit at the end of a corridor; on the right, a monster hit by an exploding energy ball',
   'version.escape': 'Escape',
   'version.escapeDetail': 'Find the exit, lose the monster. No weapon.',
   'version.shooter': 'Hunt',

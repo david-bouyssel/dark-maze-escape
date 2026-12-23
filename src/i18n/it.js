@@ -138,7 +138,6 @@ export const it = Object.freeze({
   'lang.name': 'Italiano',
   'lang.groupLabel': 'Lingua',
   'version.prompt': 'Scegli il tuo incubo',
-  'version.artLabel': 'A sinistra, l’uscita luminosa in fondo a un corridoio; a destra, un mostro colpito da una sfera di energia che esplode',
   'version.escape': 'Fuga',
   'version.escapeDetail': 'Trova l’uscita, semina il mostro. Nessuna arma.',
   'version.shooter': 'Caccia',

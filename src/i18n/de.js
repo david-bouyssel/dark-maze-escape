@@ -138,7 +138,6 @@ export const de = Object.freeze({
   'lang.name': 'Deutsch',
   'lang.groupLabel': 'Sprache',
   'version.prompt': 'Wähle deinen Albtraum',
-  'version.artLabel': 'Links der leuchtende Ausgang am Ende eines Gangs; rechts ein Monster, getroffen von einer explodierenden Energiekugel',
   'version.escape': 'Flucht',
   'version.escapeDetail': 'Finde den Ausgang, häng das Monster ab. Keine Waffe.',
   'version.shooter': 'Jagd',
