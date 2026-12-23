@@ -20,6 +20,7 @@ import {
   RESPAWN_SEED_SALT,
   createShooterRound,
   stepShooterRound,
+  isExitLocked,
   isShooterRoundOver,
   shooterRoundDanger,
   liveMonsters,
@@ -79,7 +80,7 @@ describe('constantes', () => {
     assert.deepEqual({ ...SHOOTER }, {
       respawnDelay: 2, respawnGrace: 1, respawnMinFraction: 0.5, explosionDuration: 0.6,
     });
-    assert.deepEqual({ ...SHOOTER_EVENT }, { SHOT: 'shot', EXPLOSION: 'explosion', RESPAWN: 'respawn' });
+    assert.deepEqual({ ...SHOOTER_EVENT }, { SHOT: 'shot', EXPLOSION: 'explosion', RESPAWN: 'respawn', UNLOCK: 'unlock' });
     assert.equal(RESPAWN_SEED_SALT, 0xC2B2AE35);
     assert.ok(Object.isFrozen(SHOOTER));
     assert.ok(Object.isFrozen(SHOOTER_EVENT));
@@ -442,8 +443,79 @@ describe('stepShooterRound : touche, explosion, réapparition', () => {
   });
 });
 
+describe('porte de sortie verrouillée', () => {
+  const DT = 0.05;
+
+  /** Joueur posé dans la tuile de sortie du couloir, monstres loin et immobiles. */
+  function atExit(monsterCount, fields = {}) {
+    const far = Array.from({ length: monsterCount }, (_, i) => (
+      createMonsterAt(CORRIDOR, 1 + 2 * i, 1, i + 1, { graceDuration: 60 })));
+    return forge(corridorRound(monsterCount), {
+      player: Object.freeze({ x: 23.5, y: 1.5, angle: Math.PI }),
+      slots: slotsOf(...far),
+      ...fields,
+    });
+  }
+
+  test('quota = nombre de monstres ; verrouillée au départ', () => {
+    for (let count = 1; count <= 5; count += 1) {
+      const round = corridorRound(count);
+      assert.equal(round.killsRequired, count);
+      assert.equal(isExitLocked(round), true);
+      assert.equal(isExitLocked(forge(round, { kills: count - 1 })), true);
+      assert.equal(isExitLocked(forge(round, { kills: count })), false);
+      assert.equal(isExitLocked(forge(round, { kills: count + 3 })), false, 'reste ouverte');
+    }
+  });
+
+  test('dans la sortie sans le quota : la partie continue ; quota atteint : victoire', () => {
+    const locked = stepShooterRound(atExit(2, { kills: 1 }), STILL, 0.016, 0, false);
+    assert.equal(locked.round.state.status, GAME_STATUS.PLAYING);
+    assert.equal(locked.ended, false);
+    assert.equal(locked.monsterStepped, true);
+    const open = stepShooterRound(atExit(2, { kills: 2 }), STILL, 0.016, 0, false);
+    assert.equal(open.round.state.status, GAME_STATUS.WON);
+    assert.equal(open.ended, true);
+  });
+
+  test('ouverture depuis la tuile de sortie : UNLOCK une seule fois, victoire à l’image suivante', () => {
+    let round = atExit(1);
+    let unlocks = 0;
+    let step = null;
+    for (let i = 0; i < 400 && unlocks === 0; i += 1) {
+      step = stepShooterRound(round, STILL, DT, 0, i === 0);
+      unlocks += ofType(step.events, SHOOTER_EVENT.UNLOCK).length;
+      round = step.round;
+    }
+    assert.equal(unlocks, 1);
+    assert.equal(round.kills, 1);
+    assert.equal(round.state.status, GAME_STATUS.PLAYING);
+    assert.equal(stepShooterRound(round, STILL, DT, 0, false).round.state.status, GAME_STATUS.WON);
+  });
+
+  test('tué au-delà du quota : aucun nouvel UNLOCK', () => {
+    // Joueur hors de la sortie, porte déjà ouverte : la boule tue sans rouvrir.
+    let round = forge(corridorRound(1), { kills: 1 });
+    let unlocks = 0;
+    for (let i = 0; i < 200 && round.kills === 1; i += 1) {
+      const step = stepShooterRound(round, STILL, DT, 0, i === 0);
+      unlocks += ofType(step.events, SHOOTER_EVENT.UNLOCK).length;
+      round = step.round;
+    }
+    assert.equal(round.kills, 2);
+    assert.equal(unlocks, 0);
+  });
+
+  test('manche sans quota valide -> TypeError', () => {
+    for (const killsRequired of [undefined, null, 0, -1, 1.5, '1', NaN]) {
+      assert.throws(() => isExitLocked(forge(corridorRound(1), { killsRequired })), TypeError, String(killsRequired));
+    }
+    assert.throws(() => isExitLocked(null), TypeError);
+  });
+});
+
 describe('stepShooterRound : ordre de l’image', () => {
-  test('victoire prioritaire : sortie au contact d’un monstre -> WON, aucun tir', () => {
+  test('victoire prioritaire (porte ouverte) : sortie au contact d’un monstre -> WON, aucun tir', () => {
     const grid = gridFromRows(['#######', '#.....#', '#######']);
     const exit = Object.freeze({ tx: 5, ty: 1 });
     const r0 = createShooterRound({ grid, seed: 1, exit, difficulty: 'normal', monsterCount: 1 });
@@ -451,12 +523,13 @@ describe('stepShooterRound : ordre de l’image', () => {
     const r = forge(r0, {
       player: Object.freeze({ x: 4.95, y: 1.5, angle: 0 }),
       slots: slotsOf(monster),
+      kills: 1,
     });
     const step = stepShooterRound(r, { move: 1, strafe: 0, turn: 0, run: false }, 0.05, 0, true);
     assert.equal(step.round.state.status, GAME_STATUS.WON);
     assert.equal(step.ended, true);
     assert.equal(ofType(step.events, 'shot').length, 0);
-    assert.equal(step.round.kills, 0);
+    assert.equal(step.round.kills, 1);
   });
 
   test('touche avant contact : monstre au contact détruit dans l’image -> pas de défaite', () => {
@@ -473,7 +546,7 @@ describe('stepShooterRound : ordre de l’image', () => {
     assert.equal(step.round.kills, 1);
     assert.equal(step.round.slots[0].monster, null);
     assert.deepEqual(step.events.map((e) => e.type).filter((t) => t !== 'turn' && t !== 'hunt' && t !== 'spot'),
-      ['shot', 'explosion']);
+      ['shot', 'explosion', 'unlock']);
   });
 
   test('défaite par n’importe quel monstre vivant (emplacement 2 sur 3)', () => {

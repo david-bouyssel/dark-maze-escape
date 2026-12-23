@@ -10,7 +10,7 @@ import { findExit } from '../../src/game/exit.js';
 import { shortestPath } from '../../src/game/pathfinding.js';
 import { computeIntent, actionForCode } from '../../src/game/input.js';
 import { DEFAULT_DIFFICULTY } from '../../src/game/difficulty.js';
-import { createShooterRound, stepShooterRound } from '../../src/game/shooter-round.js';
+import { createShooterRound, isExitLocked, stepShooterRound } from '../../src/game/shooter-round.js';
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
 import { PALETTE } from '../../src/render/palette.js';
@@ -18,7 +18,10 @@ import { FRAME_MS, freshJar, loadMain, restoreGlobals, saveGlobals } from './mai
 
 const SIZE = 3;
 
-/** Première graine 3 x 3 où un parcours piloté (sans tir) gagne la Chasse à 1 monstre. */
+/**
+ * Première graine 3 x 3 où un parcours piloté gagne la Chasse à 1 monstre : tir en continu
+ * sur place, face au couloir de départ, jusqu'à l'ouverture de la sortie, puis course.
+ */
 function findWinningRun() {
   for (let seed = 1; seed < 200; seed += 1) {
     const grid = toTileGrid(generateMaze({ width: SIZE, height: SIZE, seed }));
@@ -28,6 +31,7 @@ function findWinningRun() {
     let waypoint = 1;
     const frames = [];
     let dt = 0;
+    let openedAt = -1;
     while (frames.length < 2000 && round.state.status === 'playing') {
       const { player } = round;
       let tx = path[waypoint].tx + 0.5;
@@ -42,12 +46,17 @@ function findWinningRun() {
       const keys = [];
       if (error > 0.05) keys.push('ArrowRight');
       if (error < -0.05) keys.push('ArrowLeft');
-      if (Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
+      const locked = isExitLocked(round);
+      if (locked) keys.push('ControlLeft');
+      else if (openedAt < 0) openedAt = frames.length;
+      if (!locked && Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
       frames.push(keys);
-      round = stepShooterRound(round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0, false).round;
+      round = stepShooterRound(
+        round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0, locked,
+      ).round;
       dt = FRAME_MS / 1000;
     }
-    if (round.state.status === 'won') return { seed, frames };
+    if (round.state.status === 'won') return { seed, frames, openedAt, kills: round.kills };
   }
   throw new Error('no winning seed');
 }
@@ -204,7 +213,7 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     app.click('fps-enter-button');
     assert.ok(app.inFps());
     assert.equal(app.el('kill-counter').hidden, false);
-    assert.equal(app.el('kill-counter').textContent, t('shooter.kills', { count: 0 }));
+    assert.equal(app.el('kill-counter').textContent, t('shooter.kills', { count: 0, required: 3 }));
     assert.equal(app.el('touch-fire-button').hidden, false);
     assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooter']);
     app.step();
@@ -245,7 +254,17 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     const app = await loadMain(`?seed=${RUN.seed}&w=${SIZE}&h=${SIZE}&v=shooter&m=1`, jar);
     app.click('fps-enter-button');
     let held = [];
-    for (const keys of RUN.frames) {
+    for (const [index, keys] of RUN.frames.entries()) {
+      if (index === RUN.openedAt) {
+        // L'image précédente a détruit le monstre : porte ouverte, dite par le texte aussi.
+        assert.equal(app.el('kill-counter').textContent, t('shooter.killsOpen', { count: 1 }));
+        assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooterOpen']);
+      } else if (index === RUN.openedAt - 1) {
+        assert.equal(app.el('kill-counter').textContent, t('shooter.kills', { count: 0, required: 1 }));
+        assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooter']);
+      } else if (index === RUN.openedAt + 1) {
+        assert.equal(app.el('round-status').textContent, t('shooter.exitOpenAnnouncement', { count: 1 }));
+      }
       for (const code of held) if (!keys.includes(code)) app.key(code, 'keyup');
       for (const code of keys) if (!held.includes(code)) app.key(code);
       held = keys;
@@ -260,9 +279,12 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.equal(app.el('end-score').hidden, true);
     assert.equal(app.el('end-top').hidden, true);
     assert.equal(app.el('end-stat-kills').hidden, false);
-    assert.equal(app.el('end-stat-kills').textContent, t('end.statKills', { value: 0 }));
+    assert.equal(app.el('end-stat-kills').textContent, t('end.statKills', { value: RUN.kills }));
     assert.deepEqual(jar.writes, [], 'aucun cookie écrit en Chasse');
     assert.equal(app.el('kill-counter').hidden, false, 'compteur visible sur l’écran de fin');
+    app.click('replay-button');
+    assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooter'], '« Rejouer » : porte verrouillée à nouveau');
+    assert.equal(app.el('kill-counter').textContent, t('shooter.kills', { count: 0, required: 1 }));
   });
 
   // Plan docs/design/dessins-ecrans-titre.md (T5) §6 cas 12-16.

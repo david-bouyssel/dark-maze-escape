@@ -9,7 +9,8 @@ import { findExit } from '../../src/game/exit.js';
 import { shortestPath, tileDistances, hasLineOfSight } from '../../src/game/pathfinding.js';
 import { GAME_STATUS } from '../../src/game/game-state.js';
 import {
-  SHOOTER, SHOOTER_EVENT, createShooterRound, stepShooterRound, isShooterRoundOver, liveMonsters,
+  SHOOTER, SHOOTER_EVENT, createShooterRound, stepShooterRound, isExitLocked, isShooterRoundOver,
+  liveMonsters,
 } from '../../src/game/shooter-round.js';
 import { createRound } from '../../src/game/round.js';
 import { gridFromRows } from '../unit/fps-test-grids.js';
@@ -29,7 +30,8 @@ const angleTo = (player, x, y) => {
 
 /**
  * Pilote qui suit path en courant et vise le prochain point (rotation par `turn`). Un
- * monstre vivant visible à moins de `guard` tuiles : le joueur s'arrête et le vise.
+ * monstre vivant visible à moins de `guard` tuiles : le joueur s'arrête et le vise. Arrivé à
+ * la sortie encore verrouillée, il se retourne vers le couloir et y attend les monstres.
  */
 function pathPilot(path, guard = 0) {
   let waypoint = 1;
@@ -47,6 +49,10 @@ function pathPilot(path, guard = 0) {
       waypoint += 1;
       tx = path[waypoint].tx + 0.5;
       ty = path[waypoint].ty + 0.5;
+    }
+    if (waypoint === path.length - 1 && isExitLocked(round) && Math.hypot(tx - player.x, ty - player.y) < 0.15) {
+      const back = path[waypoint - 1];
+      return { intent: STILL, turn: angleTo(player, back.tx + 0.5, back.ty + 0.5) };
     }
     return { intent: { move: 1, strafe: 0, turn: 0, run: true }, turn: angleTo(player, tx, ty) };
   };
@@ -104,7 +110,7 @@ describe('Chasse : tir dans un couloir', () => {
 describe('Chasse : 3 monstres sur un vrai labyrinthe', () => {
   // Graines où le pilote simple (course + tir, arrêt face à un monstre proche) gagne : la
   // manche est jouable jusqu'à la sortie, pas forcément gagnée par n'importe quel pilote.
-  const CASES = [[8, 8, 42], [10, 10, 7], [12, 8, 1], [16, 16, 42]];
+  const CASES = [[8, 8, 42], [10, 10, 1], [12, 8, 1], [16, 16, 3]];
   let totalKills = 0;
 
   for (const [w, h, seed] of CASES) {
@@ -115,6 +121,8 @@ describe('Chasse : 3 monstres sur un vrai labyrinthe', () => {
       const { round: end, endedCount, events } = play(round, { pilot: pathPilot(path, 4), fire: () => true });
       assert.equal(end.state.status, GAME_STATUS.WON);
       assert.equal(end.kills, events.filter((e) => e.type === 'explosion').length);
+      assert.ok(end.kills >= 3, 'sortie ouverte seulement après 3 monstres détruits');
+      assert.equal(events.filter((e) => e.type === SHOOTER_EVENT.UNLOCK).length, 1, 'une seule ouverture');
       assert.equal(endedCount, 1, 'ended une seule fois');
     });
   }

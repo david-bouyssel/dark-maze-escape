@@ -4,8 +4,10 @@
 //
 // Ordre d'une image (contrat, plan docs/design/version-tir.md §3.4) :
 // 1. Manche finie : même référence, events vide.
-// 2. time += dt, applyMouseTurn, stepPlayer, running, advanceStats, checkVictory.
-//    Victoire : on s'arrête là (la sortie passe avant tout).
+// 2. time += dt, applyMouseTurn, stepPlayer, running, advanceStats, puis checkVictory si la
+//    porte est ouverte (isExitLocked faux au début de l'image). Victoire : on s'arrête là (la
+//    sortie passe avant tout). Porte verrouillée : le joueur peut se tenir dans la tuile de
+//    sortie sans gagner ; il gagne à l'image qui suit l'ouverture.
 // 3. fireCooldown = max(0, fireCooldown - dt). Si fire === true, fireCooldown === 0 et moins
 //    de SHOT.maxProjectiles boules : une boule est créée, fireCooldown = settings.fireCooldown,
 //    événement SHOT { x, y } (position du joueur).
@@ -14,6 +16,7 @@
 // 5. stepProjectiles contre les monstres vivants (position de fin d'étape 4). Chaque touche
 //    vide l'emplacement (respawnRemaining = respawnDelay), kills += 1, ajoute une explosion
 //    { x, y, age: 0 } et émet EXPLOSION { x, y, pathDistance } (celle du monstre détruit).
+//    Quand kills atteint killsRequired, UNLOCK est émis (une seule fois par manche).
 // 6. Les explosions antérieures vieillissent de dt ; retirées à explosionDuration.
 // 7. Réapparitions : chaque emplacement vide avec respawnRemaining > 0 (hors emplacements
 //    vidés à l'étape 5 de cette image) décroît de dt ; à 0, le monstre réapparaît et
@@ -59,6 +62,7 @@ export const SHOOTER_EVENT = Object.freeze({
   SHOT: 'shot',
   EXPLOSION: 'explosion',
   RESPAWN: 'respawn',
+  UNLOCK: 'unlock',
 });
 
 /** Graine des réapparitions : (seed ^ RESPAWN_SEED_SALT) >>> 0. Contrat de graine. */
@@ -87,6 +91,7 @@ const EMPTY_LIST = NO_EVENTS;
  * @property {ReadonlyArray<object>} projectiles  boules gelées
  * @property {ReadonlyArray<{ x: number, y: number, age: number }>} explosions  gelées
  * @property {number} kills  monstres détruits
+ * @property {number} killsRequired  monstres à détruire pour ouvrir la sortie, >= 1
  * @property {number} fireCooldown  s avant le prochain tir possible, >= 0
  * @property {number} respawnRngState  uint32, état du tirage des réapparitions
  */
@@ -142,6 +147,8 @@ function assertShooterRound(round) {
     || !Array.isArray(round.explosions)
     || !Number.isInteger(round.kills)
     || round.kills < 0
+    || !Number.isInteger(round.killsRequired)
+    || round.killsRequired < 1
     || typeof round.fireCooldown !== 'number'
     || !Number.isFinite(round.fireCooldown)
     || !Number.isInteger(round.respawnRngState)
@@ -154,7 +161,8 @@ function assertShooterRound(round) {
 
 /**
  * Manche Chasse neuve : joueur au départ, N monstres déterministes par graine (le monstre 0
- * est celui de la Fuite), aucune boule, compteur à zéro.
+ * est celui de la Fuite), aucune boule, compteur à zéro. La sortie est verrouillée jusqu'à ce
+ * que monsterCount monstres soient détruits (un monstre réapparu compte à nouveau).
  * @param {{ grid: object, seed: number, exit: object, difficulty: string,
  *           monsterCount: number }} options
  * @returns {Readonly<ShooterRound>}
@@ -188,6 +196,7 @@ export function createShooterRound({ grid, seed, exit, difficulty, monsterCount 
     projectiles: EMPTY_LIST,
     explosions: EMPTY_LIST,
     kills: 0,
+    killsRequired: monsterCount,
     fireCooldown: 0,
     respawnRngState: (seed ^ RESPAWN_SEED_SALT) >>> 0,
   });
@@ -202,7 +211,7 @@ export function createShooterRound({ grid, seed, exit, difficulty, monsterCount 
  * @param {boolean} [fire=false] tir demandé pendant cette image
  * @returns {{ round: Readonly<ShooterRound>, events: readonly object[],
  *             monsterStepped: boolean, ended: boolean, running: boolean }}
- *   events : SHOT, événements des monstres (TURN, HUNT, SPOT), EXPLOSION, RESPAWN, dans
+ *   events : SHOT, événements des monstres (TURN, HUNT, SPOT), EXPLOSION, UNLOCK, RESPAWN, dans
  *   l'ordre des étapes ; monsterStepped : étape 4 exécutée ; ended : true seulement au pas
  *   où le statut devient final ; running : comme stepRound
  * @throws {TypeError} manche mal formée (et erreurs des fonctions composées)
@@ -220,7 +229,7 @@ export function stepShooterRound(round, intent, dt, turn = 0, fire = false) {
   const player = stepPlayer(turned, intent, dt, round.grid);
   const running = intent.run === true && (player.x !== turned.x || player.y !== turned.y);
   const stats = advanceStats(round.stats, dt, turned, player);
-  let state = checkVictory(round.state, player, round.exit);
+  let state = isExitLocked(round) ? round.state : checkVictory(round.state, player, round.exit);
   if (isGameOver(state)) {
     const won = Object.freeze({ ...round, player, state, time, stats });
     return Object.freeze({
@@ -283,6 +292,9 @@ export function stepShooterRound(round, intent, dt, turn = 0, fire = false) {
       y: hit.y,
       pathDistance: destroyed.pathDistance,
     }));
+  }
+  if (isExitLocked(round) && kills >= round.killsRequired) {
+    events.push(Object.freeze({ type: SHOOTER_EVENT.UNLOCK }));
   }
 
   // 6. Explosions age.
@@ -411,6 +423,18 @@ function respawnTile(round, player, slots, rngState) {
     rngState: monsterRng,
     respawnRngState: nextRng,
   };
+}
+
+/**
+ * Porte de sortie verrouillée : pas encore assez de monstres détruits. Une fois ouverte, elle
+ * le reste (kills ne diminue jamais).
+ * @param {ShooterRound} round
+ * @returns {boolean}
+ * @throws {TypeError} manche mal formée
+ */
+export function isExitLocked(round) {
+  assertShooterRound(round);
+  return round.kills < round.killsRequired;
 }
 
 /**

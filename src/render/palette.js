@@ -65,3 +65,15 @@ export const PALETTE = Object.freeze({
   explosionMid: '#ff8a1e', // orange
   explosionEdge: '#8a1010', // rouge sombre, anneau et éclats
 });
+
+/**
+ * Palette de la sortie verrouillée (version Chasse) : porte et case de l'automap en rouge
+ * sombre. Palette complète, car drawAutomap remplace la sienne par celle qu'il reçoit.
+ */
+export const LOCKED_EXIT_PALETTE = Object.freeze({
+  ...PALETTE,
+  exitFrame: '#241014', // cadre presque noir
+  exitGlow: '#5e1420', // panneau rouge sombre
+  exitCore: '#a3263a', // fente rouge au centre
+  automapExit: '#8f2233', // sortie verrouillée sur l'automap
+});

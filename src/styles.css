@@ -667,6 +667,13 @@ body.fps-active .sound-captions[hidden] {
   pointer-events: none;
 }
 
+/* Narrow view: the counter (with « exit open ») reaches the centre, so it sits under the bar. */
+@media (max-width: 600px) {
+  .kill-counter {
+    top: 26px;
+  }
+}
+
 /* Victory animation: small skip hint at the bottom of the FPS canvas, never clickable. */
 .victory-hint {
   position: absolute;

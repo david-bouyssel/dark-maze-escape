@@ -36,6 +36,7 @@ import {
   SHOOTER_EVENT,
   createShooterRound,
   fireCooldownFraction,
+  isExitLocked,
   isShooterRoundOver,
   liveMonsters,
   shooterRoundDanger,
@@ -75,6 +76,7 @@ import {
 import { drawMaze } from './render/canvas-renderer.js';
 import { drawTitleArt, TITLE_SCENE } from './render/title-renderer.js';
 import { drawFpsView } from './render/fps-renderer.js';
+import { LOCKED_EXIT_PALETTE, PALETTE } from './render/palette.js';
 import {
   AUTOMAP_MODE,
   createExploredMask,
@@ -534,13 +536,23 @@ function applyVariant() {
   titleScoresButton.hidden = shooter;
   setI18nKey(titleTagline, shooter ? 'title.taglineShooter' : 'title.tagline');
   setI18nKey(gameSubtitle, shooter ? 'app.subtitleShooter' : 'app.subtitle');
-  setI18nKey(fpsGoal, shooter ? 'fps.goalShooter' : 'fps.goal');
+  renderFpsGoal();
   setI18nKey(replayLegend, shooter ? 'replay.legendShooter' : 'replay.legend');
   setI18nAriaKey(titleCanvas, shooter ? 'title.artLabelShooter' : 'title.artLabel');
   setHidden(monstersField, !shooter);
   setHidden(rulesShooter, !shooter);
   setHidden(rulesEscape, shooter);
   setHidden(touchFireButton, !shooter);
+}
+
+/** Objectif sous la vue FPS : en Chasse, il change quand la porte de sortie s'ouvre. */
+function renderFpsGoal() {
+  if (!isShooterVariant()) {
+    setI18nKey(fpsGoal, 'fps.goal');
+    return;
+  }
+  const open = isShooterRound(round) && !isExitLocked(round);
+  setI18nKey(fpsGoal, open ? 'fps.goalShooterOpen' : 'fps.goalShooter');
 }
 
 /**
@@ -809,7 +821,8 @@ function drawFpsFrame() {
 
 /**
  * Image FPS de la Chasse : monstres vivants, boules et explosions (lumineuses : brouillard
- * réduit comme la porte de sortie), puis automap (sans monstres).
+ * réduit comme la porte de sortie), puis automap (sans monstres). Porte de sortie rouge sombre
+ * tant qu'elle est verrouillée.
  */
 function drawShooterFpsFrame() {
   const { player } = round;
@@ -832,7 +845,9 @@ function drawShooterFpsFrame() {
   for (const explosion of round.explosions) {
     sprites.push(explosionFrameSprite(explosion, SHOOTER.explosionDuration));
   }
+  const palette = isExitLocked(round) ? LOCKED_EXIT_PALETTE : PALETTE;
   drawFpsView(canvas, currentGrid, player, {
+    palette,
     exit: currentExit,
     sprites,
     spriteImages: shooterImages,
@@ -840,7 +855,7 @@ function drawShooterFpsFrame() {
     fogDistance: round.settings.fogDistance,
     columnWidth: columnWidthFor(renderQuality),
   });
-  drawAutomap(canvas, currentGrid, explored, player, mapMode, { exit: currentExit });
+  drawAutomap(canvas, currentGrid, explored, player, mapMode, { palette, exit: currentExit });
 }
 
 /**
@@ -877,8 +892,10 @@ function updateShooterFrame(dt) {
     renderSoundCaptions();
   }
   if (destroyed > 0) {
-    announce(t('shooter.killAnnouncement', { count: round.kills }));
+    const unlocked = step.events.some((event) => event.type === SHOOTER_EVENT.UNLOCK);
+    announce(t(unlocked ? 'shooter.exitOpenAnnouncement' : 'shooter.killAnnouncement', { count: round.kills }));
     renderKillCounter();
+    renderFpsGoal();
   }
   renderFireCooldown();
   if (step.ended) {
@@ -929,14 +946,15 @@ function playMonsterVoices(events, panOf) {
   }
 }
 
-/** @returns {boolean} tir maintenu : Espace, clic gauche (souris capturée) ou bouton « Tirer » */
+/** @returns {boolean} tir maintenu : Ctrl, clic gauche (souris capturée) ou bouton « Tirer » */
 function isFireHeld() {
   return fireHeld || pressedActions.has(ACTION.FIRE) || touchActions(touchState).includes(ACTION.FIRE);
 }
 
 /**
  * Compteur de monstres tués (Chasse) : visible en FPS (partie, pause, écran de fin), masqué
- * pendant le replay, en vue de dessus et en Fuite. Texte par textContent.
+ * pendant le replay, en vue de dessus et en Fuite. Il montre le quota tant que la sortie est
+ * verrouillée, puis qu'elle est ouverte. Texte par textContent.
  */
 function renderKillCounter() {
   if (killCounter === null) {
@@ -944,7 +962,13 @@ function renderKillCounter() {
   }
   const visible = viewMode === VIEW_FPS && currentScreen !== SCREEN.REPLAY && isShooterRound(round);
   killCounter.hidden = !visible;
-  killCounter.textContent = visible ? t('shooter.kills', { count: round.kills }) : '';
+  if (!visible) {
+    killCounter.textContent = '';
+    return;
+  }
+  killCounter.textContent = isExitLocked(round)
+    ? t('shooter.kills', { count: round.kills, required: round.killsRequired })
+    : t('shooter.killsOpen', { count: round.kills });
 }
 
 /**
@@ -1447,6 +1471,7 @@ function startRound() {
   clearPause();
   clearRoundStatus();
   clearCaptions();
+  renderFpsGoal();
   renderKillCounter();
   renderFireCooldown();
   return true;
