@@ -20,7 +20,10 @@ src/                             # racine servie au navigateur (et seulement ell
   i18n/
     fr.js                        # ressources texte françaises (export nommé `fr`)
     en.js                        # ressources texte anglaises (export nommé `en`, mêmes clés)
-    i18n.js                      # t(key, params), applyTranslations(root), setLocale/getLocale/detectLocale
+    es.js, it.js, de.js, pt.js   # idem : espagnol, italien, allemand, portugais
+    zh.js, ja.js, ko.js          # idem : chinois simplifié, japonais, coréen
+    flags.js                     # FLAGS, createFlagSvg(doc, code) : drapeaux SVG dessinés en code
+    i18n.js                      # t(key, params), applyTranslations(root), setLocale/getLocale/detectLocale/localeTag (attribut `lang`)
   storage/
     score-store.js               # SCORE_COOKIE, createScoreStore({ document, location }) : load() / save(table), seul accès au cookie, ne lève jamais
   maze/

@@ -8,10 +8,13 @@ import { es } from '../../src/i18n/es.js';
 import { it as itLocale } from '../../src/i18n/it.js';
 import { de } from '../../src/i18n/de.js';
 import { pt } from '../../src/i18n/pt.js';
+import { zh } from '../../src/i18n/zh.js';
+import { ja } from '../../src/i18n/ja.js';
+import { ko } from '../../src/i18n/ko.js';
 
-const ALL = { fr, en, es, it: itLocale, de, pt };
+const ALL = { fr, en, es, it: itLocale, de, pt, zh, ja, ko };
 
-test('10. title.artLabelShooter non vide dans les 6 langues ; version.artLabel (ancien diptyque) retirée', () => {
+test('10. title.artLabelShooter non vide dans les 9 langues ; version.artLabel (ancien diptyque) retirée', () => {
   for (const [code, loc] of Object.entries(ALL)) {
     const key = 'title.artLabelShooter';
     assert.equal(typeof loc[key], 'string', `${code} ${key}`);

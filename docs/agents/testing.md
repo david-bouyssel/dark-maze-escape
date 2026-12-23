@@ -91,6 +91,7 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/functional/fps-automap.test.js` | exploration le long du parcours BFS : tuiles traversées marquées, labyrinthe non entièrement révélé |
 | `tests/unit/sprites.test.js` | projection (cohérence avec `castRays`, tri, exclusions), `worldSize` par sprite |
 | `tests/unit/i18n-locales.test.js` | parité des clés et paramètres `fr`/`en`, `setLocale`, `detectLocale` |
+| `tests/unit/i18n-all-locales.test.js` | les 9 langues : parité des clés et paramètres, ordre, détection, noms propres |
 | `tests/unit/i18n.test.js` | clés `fps.*` (dont `fps.goal`), `end.*`, `canvas.labelFps` et `canvas.labelFpsMap` |
 | `tests/functional/fps-walkthrough.test.js` | parcours BFS de la cellule (0, 0) à (7, 7) sans collision |
 | `tests/functional/static-server.test.js` | modules `game/`, `render/` et `audio/` FPS servis (dont sortie, état de partie, `render/monster-sprite.js`, `audio/bong.js`, `audio/monster-cries.js`, `audio/monster-audio.js` et `audio/spatial.js`), boutons FPS, `end-screen`, `replay-button`, `end-new-maze-button` et `fps-goal` dans `/` |

@@ -7,7 +7,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fr } from '../../src/i18n/fr.js';
 import { en } from '../../src/i18n/en.js';
-import { setLocale } from '../../src/i18n/i18n.js';
+import { zh } from '../../src/i18n/zh.js';
+import { ja } from '../../src/i18n/ja.js';
+import { ko } from '../../src/i18n/ko.js';
+import { setLocale, localeTag } from '../../src/i18n/i18n.js';
 
 const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
 const TAGS = [...html.matchAll(/<[^>]*\sid="([^"]+)"[^>]*>/g)]
@@ -210,13 +213,13 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
     }
   });
 
-  test('drapeaux : 6 boutons, lang/aria-label propres, clic sur la langue courante sans effet', async () => {
+  test('drapeaux : 9 boutons, lang/aria-label propres, clic sur la langue courante sans effet', async () => {
     try {
       const app = await loadMain('', ['en-US']);
       const buttons = app.el('lang-flags').children;
-      assert.deepEqual(buttons.map((b) => b.getAttribute('data-lang')), ['fr', 'en', 'es', 'it', 'de', 'pt']);
+      assert.deepEqual(buttons.map((b) => b.getAttribute('data-lang')), ['fr', 'en', 'es', 'it', 'de', 'pt', 'zh', 'ja', 'ko']);
       for (const b of buttons) {
-        assert.equal(b.lang, b.getAttribute('data-lang'));
+        assert.equal(b.lang, localeTag(b.getAttribute('data-lang')));
         assert.ok(b.getAttribute('aria-label').length > 0);
         assert.equal(b.title, b.getAttribute('aria-label'));
         assert.equal(b.children.length, 1);
@@ -228,6 +231,29 @@ describe('navigation entre écrans (T5) : main.js sous DOM factice', () => {
       assert.equal(app.document.documentElement.lang, 'en');
       assert.equal(app.el('maze-info').textContent, before);
       assert.equal(buttons.filter((b) => b.getAttribute('aria-pressed') === 'true').length, 1);
+    } finally {
+      setLocale('fr');
+    }
+  });
+
+  test('langue : navigateur zh-TW -> lang zh-Hans et interface chinoise ; clic sur ja puis ko', async () => {
+    try {
+      const app = await loadMain('', ['zh-TW']);
+      const flag = (code) => app.el('lang-flags').children.find((b) => b.getAttribute('data-lang') === code);
+      const check = (code, tag, texts) => {
+        assert.equal(app.document.documentElement.lang, tag);
+        assert.equal(app.document.title, texts['app.title']);
+        assert.equal(app.el('app-footer-text').textContent, texts['footer.credits'].replace('{version}', 'dev'));
+        assert.ok(app.el('maze-info').textContent.startsWith(texts['info.current'].split('{')[0]), code);
+        assert.equal(flag(code).getAttribute('aria-pressed'), 'true');
+        assert.equal(flag(code).getAttribute('aria-label'), texts['lang.name']);
+        assert.equal(flag('zh').lang, 'zh-Hans');
+      };
+      check('zh', 'zh-Hans', zh);
+      flag('ja').dispatch('click');
+      check('ja', 'ja', ja);
+      flag('ko').dispatch('click');
+      check('ko', 'ko', ko);
     } finally {
       setLocale('fr');
     }

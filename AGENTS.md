@@ -19,8 +19,8 @@ dessus et sur l'automap) : y entrer en FPS donne la victoire et un écran de fin
 (« Rejouer », « Nouveau labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
 focus), fenêtre de règles, bilan de fin (temps, part explorée, distance), replay de la
 partie vu de dessus, sous-titres des sons et bascule du son (touche X), « toujours courir » (Verr Maj). Interface
-en 6 langues (français, anglais, espagnol, italien, allemand, portugais ; `src/i18n/fr.js`, `en.js`, `es.js`, `it.js`, `de.js`, `pt.js`), langue choisie d'après le navigateur et
-bouton dans le pied de page qui passe à la langue suivante du cycle (non conservée : aucun stockage). Monstre en FPS : apparition loin du départ
+en 9 langues (français, anglais, espagnol, italien, allemand, portugais, chinois simplifié, japonais, coréen ; `src/i18n/fr.js`, `en.js`, `es.js`, `it.js`, `de.js`, `pt.js`, `zh.js`, `ja.js`, `ko.js`), langue choisie d'après le navigateur et
+drapeaux dans le pied de page, un par langue (non conservée : aucun stockage). Monstre en FPS : apparition loin du départ
 (déterministe par graine), immobile 3 s, puis errance ou traque par plus court chemin ;
 plus rapide que la marche, moins que la course ; un contact donne la défaite. À chaque changement de direction, le monstre émet un
 « bong bong » grave synthétisé en Web Audio (sans fichier son), d'autant plus fort qu'il

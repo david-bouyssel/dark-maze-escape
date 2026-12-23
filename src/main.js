@@ -98,7 +98,7 @@ import {
   explosionFrameSprite,
   generateExplosionFrames,
 } from './render/explosion-sprite.js';
-import { applyTranslations, detectLocale, getLocale, LOCALE_CODES, localeName, setLocale, t } from './i18n/i18n.js';
+import { applyTranslations, detectLocale, getLocale, LOCALE_CODES, localeName, localeTag, setLocale, t } from './i18n/i18n.js';
 import { createFlagSvg } from './i18n/flags.js';
 import { APP_VERSION } from './version.js';
 import { selectBongGain } from './audio/bong.js';
@@ -2520,7 +2520,7 @@ function applyLocale() {
   applyTranslations(document);
   document.title = t('app.title');
   if (document.documentElement) {
-    document.documentElement.lang = locale;
+    document.documentElement.lang = localeTag(locale);
   }
   const footerText = document.getElementById('app-footer-text');
   if (footerText !== null) {
@@ -2529,7 +2529,7 @@ function applyLocale() {
   for (const button of flagButtons) {
     const code = button.getAttribute('data-lang');
     const language = localeName(code);
-    button.lang = code;
+    button.lang = localeTag(code);
     button.setAttribute('aria-label', language);
     button.title = language;
     button.setAttribute('aria-pressed', String(code === locale));

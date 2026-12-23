@@ -3,16 +3,19 @@ import { en } from './en.js';
 import { es } from './es.js';
 import { fr } from './fr.js';
 import { it } from './it.js';
+import { ja } from './ja.js';
+import { ko } from './ko.js';
 import { pt } from './pt.js';
+import { zh } from './zh.js';
 
 /** Langues disponibles : code -> ressources. */
-const LOCALES = Object.freeze({ fr, en, es, it, de, pt });
+const LOCALES = Object.freeze({ fr, en, es, it, de, pt, zh, ja, ko });
 export const DEFAULT_LOCALE = 'fr';
-/** Codes des langues, dans l'ordre du cycle du bouton de langue. */
-export const LOCALE_CODES = Object.freeze(['fr', 'en', 'es', 'it', 'de', 'pt']);
+/** Codes des langues, dans l'ordre des drapeaux et de nextLocale. */
+export const LOCALE_CODES = Object.freeze(['fr', 'en', 'es', 'it', 'de', 'pt', 'zh', 'ja', 'ko']);
 let currentLocale = DEFAULT_LOCALE;
 
-/** @returns {string} code de la langue courante (fr, en, es, it, de ou pt) */
+/** @returns {string} code de la langue courante (fr, en, es, it, de, pt, zh, ja ou ko) */
 export function getLocale() {
   return currentLocale;
 }
@@ -32,7 +35,7 @@ export function setLocale(code) {
 
 /**
  * Langue initiale d'après la première langue du navigateur : sa variante prise en
- * charge (fr, en, es, it, de, pt), anglais pour toute autre langue, français si
+ * charge (fr, en, es, it, de, pt, zh, ja, ko), anglais pour toute autre langue, français si
  * l'information manque.
  * @param {unknown} languages navigator.languages
  * @returns {string}
@@ -41,8 +44,22 @@ export function detectLocale(languages) {
   if (!Array.isArray(languages) || typeof languages[0] !== 'string') {
     return DEFAULT_LOCALE;
   }
-  const match = /^(fr|en|es|it|de|pt)(-|$)/i.exec(languages[0]);
+  const match = /^(fr|en|es|it|de|pt|zh|ja|ko)(-|$)/i.exec(languages[0]);
   return match === null ? 'en' : match[1].toLowerCase();
+}
+
+/**
+ * Valeur BCP 47 de l'attribut `lang` pour un code de langue. Le chinois est précisé en
+ * simplifié (`zh-Hans`), pour que le navigateur choisisse la bonne forme des idéogrammes.
+ * Code inconnu -> langue par défaut.
+ * @param {unknown} code
+ * @returns {string}
+ */
+export function localeTag(code) {
+  if (typeof code !== 'string' || !Object.hasOwn(LOCALES, code)) {
+    return DEFAULT_LOCALE;
+  }
+  return code === 'zh' ? 'zh-Hans' : code;
 }
 
 /**

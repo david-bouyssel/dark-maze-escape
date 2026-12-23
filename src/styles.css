@@ -53,6 +53,31 @@ body {
   line-height: 1.5;
 }
 
+/* CJK: system fonts only (no @font-face). The CJK font comes first, so that vertical
+   alignment, weight and full-width punctuation all come from the same font. */
+body:lang(zh) {
+  font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+}
+
+body:lang(ja) {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+  /* No small kana or long vowel mark at the start of a line. */
+  line-break: strict;
+}
+
+body:lang(ko) {
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif;
+  /* Break at spaces, never inside a word, unless the word is wider than its box. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* No lone character on the last line. */
+:lang(zh) :is(.subtitle, .end-message, .help),
+:lang(ja) :is(.subtitle, .end-message, .help) {
+  text-wrap: balance;
+}
+
 .app {
   max-width: 960px;
   min-height: 100vh;
@@ -94,9 +119,17 @@ body {
 /* Language flags in the footer: row of small flag buttons, current one highlighted. */
 #lang-flags {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin: 6px 0;
+}
+
+/* Nine flags on one row down to 360 px of viewport width. */
+@media (max-width: 400px) {
+  #lang-flags {
+    gap: 4px;
+  }
 }
 
 .flag-button {

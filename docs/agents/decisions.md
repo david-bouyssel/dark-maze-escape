@@ -8,6 +8,9 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
 - Zéro dépendance npm, aucun fichier image ni son (tout est généré en code), aucun appel
   réseau sortant.
 - Aucun stockage hormis le cookie des meilleurs scores.
+- Neuf langues. Chinois simplifié seul (les variantes traditionnelles le reçoivent aussi).
+  Polices système uniquement pour le chinois, le japonais et le coréen : aucune police
+  embarquée ni téléchargée.
 - La génération du labyrinthe (`src/maze/`) ne change pas : mêmes graines, mêmes labyrinthes.
   Sortie, monstre et difficulté en dérivent sans toucher à `generateMaze`.
 - Entrée utilisateur (URL partagée, formulaire) : validation stricte, jamais d'`innerHTML`.
@@ -75,3 +78,4 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
    verrouillée en Chasse, écran de version en deux cartes.
 7. Plan entier avant la partie (remplace le plan masqué), confirmation avant de quitter une
    manche (`docs/design/plan-avant-partie.md`).
+8. Chinois, japonais et coréen (`docs/design/langues-zh-ja-ko.md`).

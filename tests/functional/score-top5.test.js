@@ -14,6 +14,8 @@ import { computeIntent, actionForCode } from '../../src/game/input.js';
 import { DEFAULT_DIFFICULTY } from '../../src/game/difficulty.js';
 import { parseScoreTable, SCORE } from '../../src/game/score.js';
 import { fr } from '../../src/i18n/fr.js';
+import { ja } from '../../src/i18n/ja.js';
+import { setLocale } from '../../src/i18n/i18n.js';
 
 const FRAME_MS = 16;
 const SIZE = 3;
@@ -138,6 +140,7 @@ async function loadMain(jar) {
     querySelectorAll: () => [], body: { classList: makeClassList() }, exitPointerLock() {},
     getElementById: (id) => elements.get(id) ?? null,
     createElement: (tag) => makeNode('', tag),
+    createElementNS: (ns, tag) => makeNode('', tag),
     get cookie() { return jar.value; },
     set cookie(v) {
       jar.writes.push(v);
@@ -252,6 +255,33 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
       fr['end.scoreRankFirst'].replace('{difficulty}', fr[`difficulty.${DEFAULT_DIFFICULTY}`]));
     assert.equal(app.frames.size, 0, 'aucune boucle active après le décompte');
     assert.equal(htmlWrites, 0, 'aucune écriture innerHTML');
+  });
+
+  test('écran de fin ouvert : passer en japonais retraduit bilan, score et top 5', async () => {
+    try {
+      const app = await loadMain(freshJar());
+      app.winRound();
+      for (let i = 0; i < SCORE_STEPS; i += 1) app.step();
+      const total = digits(app.el('end-score-total').textContent);
+      app.el('lang-flags').children.find((b) => b.getAttribute('data-lang') === 'ja').dispatch('click');
+      const difficulty = ja[`difficulty.${DEFAULT_DIFFICULTY}`];
+      const startsWith = (id, key) => assert.ok(
+        app.el(id).textContent.startsWith(ja[key].split('{')[0]), `${id}: ${app.el(id).textContent}`,
+      );
+      assert.equal(app.el('end-title').textContent, ja['end.wonTitle']);
+      assert.equal(app.el('end-message').textContent, ja['end.wonMessage']);
+      startsWith('end-stat-time', 'end.statTime');
+      startsWith('end-stat-explored', 'end.statExplored');
+      startsWith('end-stat-distance', 'end.statDistance');
+      startsWith('end-score-total', 'end.score');
+      assert.equal(digits(app.el('end-score-total').textContent), total);
+      assert.ok(app.el('end-score-difficulty').textContent.includes(difficulty));
+      startsWith('end-score-time', 'end.scoreDetailTime');
+      assert.equal(app.el('end-score-rank').textContent, ja['end.scoreRankFirst'].replace('{difficulty}', difficulty));
+      assert.equal(app.el('end-top-title').textContent, ja['end.topTitle'].replace('{difficulty}', difficulty));
+    } finally {
+      setLocale('fr');
+    }
   });
 
   test('rechargement : scores relus et affichés (ordre des niveaux, taille en face du score)', async () => {

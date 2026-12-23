@@ -20,8 +20,8 @@ function fakeDoc() {
 }
 
 describe('flags.js', () => {
-  test('un descripteur par code de LOCALE_CODES (6 codes)', () => {
-    assert.equal(LOCALE_CODES.length, 6);
+  test('un descripteur par code de LOCALE_CODES (9 codes)', () => {
+    assert.equal(LOCALE_CODES.length, 9);
     assert.deepEqual(Object.keys(FLAGS).sort(), [...LOCALE_CODES].sort());
   });
 

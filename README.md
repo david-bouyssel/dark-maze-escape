@@ -33,8 +33,9 @@ Un monstre traque le joueur (il émet des sons synthétisés en Web Audio, avec 
 et bouton pour couper le son), et la porte lumineuse de la sortie permet de gagner. Un
 contact avec le monstre fait perdre. Trois difficultés (Facile, Normal, Cauchemar), une
 pause, une fenêtre de règles, un bilan de fin (temps, exploration, distance) et un replay
-de la partie vu de dessus complètent le parcours. L'interface existe en six
-langues (français, anglais, espagnol, italien, allemand, portugais) : la langue suit le
+de la partie vu de dessus complètent le parcours. L'interface existe en neuf
+langues (français, anglais, espagnol, italien, allemand, portugais, chinois simplifié,
+japonais, coréen) : la langue suit le
 navigateur, et les drapeaux du pied de page en changent (sans stockage).
 Le champ « Lien de cette partie » donne une URL (`?seed=&w=&h=&d=`, plus `v` et `m` en Chasse) qui rouvre le même
 labyrinthe, avec la même sortie, le même monstre et la même difficulté.
