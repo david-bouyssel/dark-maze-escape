@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const css = readFileSync(fileURLToPath(new URL('../../src/styles.css', import.meta.url)), 'utf8');
+// Fins de ligne normalisées : sous Windows, git peut extraire le fichier en CRLF.
+const css = readFileSync(fileURLToPath(new URL('../../src/styles.css', import.meta.url)), 'utf8')
+  .replace(/\r\n/g, '\n');
 
 /** Corps de la règle dont le sélecteur contient `selector`, ou '' si absente. */
 function ruleBody(selector) {
