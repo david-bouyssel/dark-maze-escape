@@ -1,8 +1,8 @@
-// Persistance du tableau des meilleurs scores dans un cookie limité au chemin de l'application.
+// Persistance des meilleurs scores (ScoreBook : Fuite et Chasse) dans un cookie limité au chemin de l'application.
 // Seul fichier de src/ qui lit ou écrit un cookie. document et location sont injectés :
-// aucun accès global. Ne lève jamais : en cas d'échec, le jeu garde le tableau en mémoire.
+// aucun accès global. Ne lève jamais : en cas d'échec, le jeu garde les scores en mémoire.
 
-import { cookiePath, emptyScoreTable, parseScoreTable, serializeScoreTable } from '../game/score.js';
+import { cookiePath, emptyScoreBook, parseScoreBook, serializeScoreBook } from '../game/score.js';
 
 /** Nom et durée de vie (s, un an) du cookie des scores. */
 export const SCORE_COOKIE = Object.freeze({ name: 'labyrinthe_sombre_scores', maxAge: 31536000 });
@@ -19,10 +19,10 @@ function readCookieText(env) {
 /**
  * Store des scores.
  * @param {{ document: { cookie: string }, location: { pathname: string, protocol: string } }} env
- * @returns {{ load(): object, save(table: object): boolean }} gelé ; ne lève jamais
+ * @returns {{ load(): object, save(book: object): boolean }} gelé ; ne lève jamais
  */
 export function createScoreStore(env) {
-  /** Tableau relu du cookie ; absent, en double ou invalide -> tableau vide. */
+  /** ScoreBook relu du cookie ; absent, en double ou invalide -> classements vides. */
   function load() {
     try {
       const values = [];
@@ -34,18 +34,18 @@ export function createScoreStore(env) {
         }
       }
       if (values.length !== 1) {
-        return emptyScoreTable();
+        return emptyScoreBook();
       }
-      return parseScoreTable(values[0]) ?? emptyScoreTable();
+      return parseScoreBook(values[0]) ?? emptyScoreBook();
     } catch {
-      return emptyScoreTable();
+      return emptyScoreBook();
     }
   }
 
-  /** Écrit le tableau ; false si la sérialisation ou l'écriture échoue. */
-  function save(table) {
+  /** Écrit les deux classements ; false si la sérialisation ou l'écriture échoue. */
+  function save(book) {
     try {
-      const value = serializeScoreTable(table);
+      const value = serializeScoreBook(book);
       const path = cookiePath(env.location.pathname);
       const secure = env.location.protocol === 'https:' ? '; Secure' : '';
       env.document.cookie =

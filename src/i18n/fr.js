@@ -61,6 +61,7 @@ export const fr = Object.freeze({
   'end.score': 'Score : {value}',
   'end.scoreDetailSize': 'Labyrinthe {width} × {height} : {value} points',
   'end.scoreDetailDifficulty': 'Difficulté {difficulty} : × {value}',
+  'end.scoreDetailMonsters': 'Monstres ({count}) : × {value}',
   'end.scoreDetailTime': 'Rapidité : × {value}',
   'end.scoreRank': 'Nouveau record : {rank}ᵉ place en {difficulty} !',
   'end.scoreRankFirst': 'Nouveau record : meilleur score en {difficulty} !',
@@ -168,5 +169,6 @@ export const fr = Object.freeze({
   'rules.shooterControlsTouch': 'Tactile : à gauche, ▲ ▼ pour avancer ou reculer, ↺ ↻ pour tourner. À droite, « Tirer » pour lancer une boule, « Pas de côté » change ↺ ↻ en pas de côté (◀ ▶), « Toujours courir » active ou coupe la course, puis « Carte » et « Pause ».',
   'rules.shooterGoal': 'La sortie est verrouillée. Elle s’ouvre quand tu as fait exploser autant de monstres que tu en as choisi, de 1 à 5, sur l’écran de choix du labyrinthe. Un monstre détruit revient, et compte à nouveau. Rejoins ensuite la porte lumineuse. Un contact avec un monstre te fait perdre.',
   'rules.shooterFire': 'Tire des boules avec Ctrl, le clic gauche (souris capturée) ou « Tirer » : une barre rouge en haut de la vue se vide entre deux tirs, plus ou moins vite selon la difficulté. Une boule file droit et s’éteint contre un mur ; un monstre touché explose.',
-  'rules.shooterRespawn': '2 secondes après, le monstre renaît loin de toi. Le compteur garde le nombre de monstres tués, sans score enregistré.',
+  'rules.shooterRespawn': '2 secondes après, le monstre renaît loin de toi. Le compteur garde le nombre de monstres tués.',
+  'rules.shooterScore': 'Le score d’une victoire combine la taille du labyrinthe, la difficulté, le nombre de monstres choisi (de × 1 à × 2) et ta rapidité : chaque seconde compte. Tuer plus de monstres que nécessaire ne rapporte rien. Les 5 meilleurs sont gardés par difficulté, à part de ceux de la Fuite, dans un cookie de ce navigateur.',
 });

@@ -1,66 +1,18 @@
 // Plan docs/design/version-tir.md §4 et §6.17 : vrai src/main.js sous un DOM factice construit
 // d'après src/index.html (identifiants et attribut hidden réels), avec un faux cookie.
 // Écran de version au chargement, Fuite / Chasse, « Changer de version », champ Monstres,
-// liens partagés, Espace, clic gauche verrouillé, HUD, victoire en Chasse sans score.
+// liens partagés, Espace, clic gauche verrouillé, HUD, victoire en Chasse (score détaillé dans score-chasse.test.js).
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateMaze } from '../../src/maze/maze.js';
-import { toTileGrid } from '../../src/maze/grid.js';
-import { findExit } from '../../src/game/exit.js';
-import { shortestPath } from '../../src/game/pathfinding.js';
-import { computeIntent, actionForCode } from '../../src/game/input.js';
-import { DEFAULT_DIFFICULTY } from '../../src/game/difficulty.js';
-import { createShooterRound, isExitLocked, stepShooterRound } from '../../src/game/shooter-round.js';
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
 import { PALETTE } from '../../src/render/palette.js';
-import { FRAME_MS, freshJar, loadMain, restoreGlobals, saveGlobals } from './main-dom.js';
+import { freshJar, loadMain, restoreGlobals, saveGlobals } from './main-dom.js';
+import { findShooterRun, playShooterRun } from './shooter-run.js';
 
 const SIZE = 3;
 
-/**
- * Première graine 3 x 3 où un parcours piloté gagne la Chasse à 1 monstre : tir en continu
- * sur place, face au couloir de départ, jusqu'à l'ouverture de la sortie, puis course.
- */
-function findWinningRun() {
-  for (let seed = 1; seed < 200; seed += 1) {
-    const grid = toTileGrid(generateMaze({ width: SIZE, height: SIZE, seed }));
-    const exit = findExit(grid);
-    let round = createShooterRound({ grid, seed, exit, difficulty: DEFAULT_DIFFICULTY, monsterCount: 1 });
-    const path = shortestPath(grid, 1, 1, exit.tx, exit.ty);
-    let waypoint = 1;
-    const frames = [];
-    let dt = 0;
-    let openedAt = -1;
-    while (frames.length < 2000 && round.state.status === 'playing') {
-      const { player } = round;
-      let tx = path[waypoint].tx + 0.5;
-      let ty = path[waypoint].ty + 0.5;
-      if (Math.hypot(tx - player.x, ty - player.y) < 0.2 && waypoint < path.length - 1) {
-        waypoint += 1;
-        tx = path[waypoint].tx + 0.5;
-        ty = path[waypoint].ty + 0.5;
-      }
-      const delta = Math.atan2(ty - player.y, tx - player.x) - player.angle;
-      const error = Math.atan2(Math.sin(delta), Math.cos(delta));
-      const keys = [];
-      if (error > 0.05) keys.push('ArrowRight');
-      if (error < -0.05) keys.push('ArrowLeft');
-      const locked = isExitLocked(round);
-      if (locked) keys.push('ControlLeft');
-      else if (openedAt < 0) openedAt = frames.length;
-      if (!locked && Math.abs(error) < 0.3) keys.push('ArrowUp', 'ShiftLeft');
-      frames.push(keys);
-      round = stepShooterRound(
-        round, computeIntent(keys.map(actionForCode), { alwaysRun: false }), dt, 0, locked,
-      ).round;
-      dt = FRAME_MS / 1000;
-    }
-    if (round.state.status === 'won') return { seed, frames, openedAt, kills: round.kills };
-  }
-  throw new Error('no winning seed');
-}
-const RUN = findWinningRun();
+const RUN = findShooterRun({ size: SIZE, monsterCount: 1 });
 
 describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () => {
   before(saveGlobals);
@@ -83,11 +35,11 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.equal(app.el('title-tagline').textContent, fr['title.tagline']);
   });
 
-  test('« Chasse » -> titre sans scores, tagline de la Chasse', async () => {
+  test('« Chasse » -> titre avec scores, tagline de la Chasse', async () => {
     const app = await loadMain('');
     app.click('version-shooter-button');
     assert.deepEqual(app.visible(), ['title']);
-    assert.equal(app.el('title-scores-button').hidden, true);
+    assert.equal(app.el('title-scores-button').hidden, false);
     assert.equal(app.el('title-tagline').textContent, fr['title.taglineShooter']);
     assert.equal(app.el('title-version-button').hidden, false);
   });
@@ -129,10 +81,11 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.equal(app.el('game-subtitle').textContent, fr['app.subtitleShooter']);
     app.click('setup-back-button');
     assert.deepEqual(app.visible(), ['title']);
-    assert.equal(app.el('title-scores-button').hidden, true, 'retour au titre de la Chasse');
+    assert.equal(app.el('title-scores-button').hidden, false);
+    assert.equal(app.el('title-tagline').textContent, fr['title.taglineShooter'], 'retour au titre de la Chasse');
   });
 
-  test('règles en Chasse : section Chasse visible, section Score masquée ; en Fuite l’inverse', async () => {
+  test('règles en Chasse : section Chasse visible, section Fuite masquée ; en Fuite l’inverse', async () => {
     const app = await loadMain('');
     app.click('version-shooter-button');
     app.click('title-rules-button');
@@ -156,7 +109,8 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     const link = app.el('share-link').value || app.el('share-link').textContent;
     assert.match(link, /[?&]v=shooter&m=3(?:&|$)/);
     app.click('setup-back-button');
-    assert.equal(app.el('title-scores-button').hidden, true, 'titre de la Chasse');
+    assert.equal(app.el('title-scores-button').hidden, false);
+    assert.equal(app.el('title-tagline').textContent, fr['title.taglineShooter'], 'titre de la Chasse');
   });
 
   test('lien Fuite actuel -> SETUP Fuite, champ Monstres absent, lien sans v ni m', async () => {
@@ -249,12 +203,11 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
     assert.doesNotMatch(app.captions(), /\[tir\]/);
   });
 
-  test(`victoire en Chasse (graine ${RUN.seed}) : cookie non écrit, #end-score masqué, #end-stat-kills visible`, async () => {
+  test(`victoire en Chasse (graine ${RUN.seed}) : cookie écrit une fois, #end-score et #end-stat-kills visibles`, async () => {
     const jar = freshJar();
     const app = await loadMain(`?seed=${RUN.seed}&w=${SIZE}&h=${SIZE}&v=shooter&m=1`, jar);
     app.click('fps-enter-button');
-    let held = [];
-    for (const [index, keys] of RUN.frames.entries()) {
+    playShooterRun(app, RUN, (index) => {
       if (index === RUN.openedAt) {
         // L'image précédente a détruit le monstre : porte ouverte, dite par le texte aussi.
         assert.equal(app.el('kill-counter').textContent, t('shooter.killsOpen', { count: 1 }));
@@ -265,22 +218,14 @@ describe('version Chasse : main.js sous DOM factice (plan version-tir §4)', () 
       } else if (index === RUN.openedAt + 1) {
         assert.equal(app.el('round-status').textContent, t('shooter.exitOpenAnnouncement', { count: 1 }));
       }
-      for (const code of held) if (!keys.includes(code)) app.key(code, 'keyup');
-      for (const code of keys) if (!held.includes(code)) app.key(code);
-      held = keys;
-      app.step();
-    }
-    for (const code of held) app.key(code, 'keyup');
-    app.key('ArrowUp');
-    app.key('ArrowUp', 'keyup');
-    for (let i = 0; i < 400 && app.el('end-screen').hidden; i++) app.step();
+    });
     assert.equal(app.el('end-screen').hidden, false, 'écran de fin');
     assert.equal(app.el('end-title').textContent, fr['end.wonTitle']);
-    assert.equal(app.el('end-score').hidden, true);
-    assert.equal(app.el('end-top').hidden, true);
+    assert.equal(app.el('end-score').hidden, false);
+    assert.equal(app.el('end-top').hidden, false);
     assert.equal(app.el('end-stat-kills').hidden, false);
     assert.equal(app.el('end-stat-kills').textContent, t('end.statKills', { value: RUN.kills }));
-    assert.deepEqual(jar.writes, [], 'aucun cookie écrit en Chasse');
+    assert.equal(jar.writes.length, 1, 'une seule écriture du cookie');
     assert.equal(app.el('kill-counter').hidden, false, 'compteur visible sur l’écran de fin');
     app.click('replay-button');
     assert.equal(app.el('fps-goal').textContent, fr['fps.goalShooter'], '« Rejouer » : porte verrouillée à nouveau');

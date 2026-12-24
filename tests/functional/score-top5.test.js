@@ -12,10 +12,13 @@ import { shortestPath } from '../../src/game/pathfinding.js';
 import { createRound, stepRound } from '../../src/game/round.js';
 import { computeIntent, actionForCode } from '../../src/game/input.js';
 import { DEFAULT_DIFFICULTY } from '../../src/game/difficulty.js';
-import { parseScoreTable, SCORE } from '../../src/game/score.js';
+import { parseScoreBook, SCORE } from '../../src/game/score.js';
 import { fr } from '../../src/i18n/fr.js';
 import { ja } from '../../src/i18n/ja.js';
 import { setLocale } from '../../src/i18n/i18n.js';
+
+/** Classement de la Fuite d'un texte de cookie, null si le texte est refusé. */
+const escapeTable = (text) => parseScoreBook(text)?.escape ?? null;
 
 const FRAME_MS = 16;
 const SIZE = 3;
@@ -225,18 +228,22 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
     const [write] = jar.writes;
     const m = /^labyrinthe_sombre_scores=([^;]+); Path=\/dark-maze-escape\/; Max-Age=31536000; SameSite=Strict; Secure$/.exec(write);
     assert.ok(m, write);
-    const table = parseScoreTable(m[1]);
-    assert.ok(table, 'valeur v1 valide');
+    const table = escapeTable(m[1]);
+    assert.ok(table, 'valeur v3 valide');
     assert.equal(table[DEFAULT_DIFFICULTY].length, 1);
     assert.deepEqual([table[DEFAULT_DIFFICULTY][0].width, table[DEFAULT_DIFFICULTY][0].height], [SIZE, SIZE]);
     assert.equal(table.easy.length + table.nightmare.length, 0);
+    assert.match(m[1], /^v3~e:~n:\d+_3_3~x:~E:~N:~X:$/, 'format v3, Chasse vide');
+    assert.equal(app.el('end-score-monsters').hidden, true, 'pas de ligne « Monstres » en Fuite');
+    assert.equal(app.el('end-top-monsters').hidden, true, 'pas de colonne « Monstres » en Fuite');
+    assert.equal(app.el('end-top-body').children[0].children.length, 3);
   });
 
   test('écran de fin : décompte de 0 au total, détail et rang 1, boucle arrêtée', async () => {
     const own = freshJar();
     const app = await loadMain(own);
     app.winRound();
-    const final = parseScoreTable(own.value.split('=')[1])[DEFAULT_DIFFICULTY][0].score;
+    const final = escapeTable(own.value.split('=')[1])[DEFAULT_DIFFICULTY][0].score;
     assert.equal(app.el('end-score').hidden, false, '#end-score visible');
     const values = [digits(app.el('end-score-total').textContent)];
     for (let i = 0; i < SCORE_STEPS; i += 1) {
@@ -292,7 +299,7 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
     assert.equal(app.el('title-screen').hidden, true);
     const rows = app.rows(DEFAULT_DIFFICULTY);
     assert.equal(rows.length, 1);
-    const stored = parseScoreTable(jar.value.split('=')[1])[DEFAULT_DIFFICULTY][0];
+    const stored = escapeTable(jar.value.split('=')[1])[DEFAULT_DIFFICULTY][0];
     assert.equal(rows[0][0], '1');
     assert.equal(digits(rows[0][1]), stored.score);
     assert.equal(rows[0][2], `${SIZE} × ${SIZE}`);
@@ -315,9 +322,20 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
   test('deuxième victoire : top 5 trié, deux lignes au même niveau', async () => {
     const app = await loadMain(jar);
     app.winRound();
-    const table = parseScoreTable(jar.value.split('=')[1]);
+    const table = escapeTable(jar.value.split('=')[1]);
     assert.equal(table[DEFAULT_DIFFICULTY].length, 2);
     assert.ok(table[DEFAULT_DIFFICULTY][0].score >= table[DEFAULT_DIFFICULTY][1].score);
+  });
+
+  test('victoire en Fuite : scores de Chasse du cookie v3 conservés à l’identique', async () => {
+    const hunt = '~E:7_4_4_2~N:3053_16_16_3.1920_16_16_1~X:';
+    const own = freshJar(`${COOKIE_NAME}=v3~e:~n:999999_64_64~x:${hunt}`);
+    const app = await loadMain(own);
+    app.winRound();
+    assert.equal(own.writes.length, 1);
+    const text = own.value.split('=')[1];
+    assert.ok(text.endsWith(hunt), text);
+    assert.equal(escapeTable(text)[DEFAULT_DIFFICULTY].length, 2);
   });
 
   test('cookie corrompu : « Aucun score » partout, sans erreur ; remplacé à la victoire', async () => {
@@ -330,7 +348,7 @@ describe('score et top 5 (T6) : main.js sous DOM factice avec cookie', () => {
     app.el('title-new-game-button').dispatch('click');
     app.winRound();
     assert.equal(bad.writes.length, 1);
-    assert.ok(parseScoreTable(/labyrinthe_sombre_scores=([^;]+)/.exec(bad.value)[1]));
+    assert.ok(escapeTable(/labyrinthe_sombre_scores=([^;]+)/.exec(bad.value)[1]));
   });
 
   test('défaite : aucune écriture, #end-score masqué', async () => {
@@ -355,12 +373,12 @@ describe('overlay de victoire : meilleurs scores (plan scores-overlay-victoire)'
   let S = 0;
   let d = 1;
 
-  /** Cookie v1 avec les scores du niveau jouable (ordre décroissant) et, en option, du niveau facile. */
+  /** Cookie v2 (repris en Fuite) avec les scores du niveau jouable (ordre décroissant) et, en option, du niveau facile. */
   const jarWith = (normal, easy = []) => freshJar(
     `${COOKIE_NAME}=v2~e:${easy.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}` +
     `~n:${normal.map((s) => `${s}_${SIZE}_${SIZE}`).join('.')}~x:`,
   );
-  const storedNormal = (jar) => parseScoreTable(/labyrinthe_sombre_scores=([^;]+)/.exec(jar.value)[1])[DEFAULT_DIFFICULTY];
+  const storedNormal = (jar) => escapeTable(/labyrinthe_sombre_scores=([^;]+)/.exec(jar.value)[1])[DEFAULT_DIFFICULTY];
 
   /** Lignes du tableau de victoire : rang, score, taille, surlignage, texte(s) sr-only. */
   const endRows = (app) => app.el('end-top-body').children.map((row) => ({

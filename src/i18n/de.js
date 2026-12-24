@@ -62,6 +62,7 @@ export const de = Object.freeze({
   'end.score': 'Punkte: {value}',
   'end.scoreDetailSize': 'Labyrinth {width} × {height}: {value} Punkte',
   'end.scoreDetailDifficulty': 'Schwierigkeit {difficulty}: × {value}',
+  'end.scoreDetailMonsters': 'Monster ({count}): × {value}',
   'end.scoreDetailTime': 'Schnelligkeit: × {value}',
   'end.scoreRank': 'Neuer Rekord: Platz {rank} in {difficulty}!',
   'end.scoreRankFirst': 'Neuer Rekord: beste Punktzahl in {difficulty}!',
@@ -169,5 +170,6 @@ export const de = Object.freeze({
   'rules.shooterControlsTouch': 'Touch: links ▲ ▼ zum Vor- und Zurückgehen, ↺ ↻ zum Drehen. Rechts „Schießen“ für eine Kugel, „Seitwärts“ macht aus ↺ ↻ Seitschritte (◀ ▶), „Immer rennen“ schaltet das Rennen ein oder aus, dann „Karte“ und „Pause“.',
   'rules.shooterGoal': 'Der Ausgang ist verriegelt. Er öffnet sich, sobald du so viele Monster gesprengt hast, wie du auf dem Bildschirm zur Labyrinth-Auswahl gewählt hast (1 bis 5). Ein zerstörtes Monster kommt zurück und zählt erneut. Erreiche dann die leuchtende Tür. Berührt dich ein Monster, verlierst du.',
   'rules.shooterFire': 'Schieß Kugeln mit Strg, dem Linksklick (Maus erfasst) oder „Schießen“: ein roter Balken oben im Bild leert sich zwischen zwei Schüssen, je nach Schwierigkeit schneller oder langsamer. Eine Kugel fliegt geradeaus und erlischt an einer Wand; ein getroffenes Monster explodiert.',
-  'rules.shooterRespawn': '2 Sekunden später kehrt das Monster weit von dir entfernt zurück. Der Zähler zeigt, wie viele Monster du getötet hast; es wird kein Punktestand gespeichert.',
+  'rules.shooterRespawn': '2 Sekunden später kehrt das Monster weit von dir entfernt zurück. Der Zähler zeigt, wie viele Monster du getötet hast.',
+  'rules.shooterScore': 'Die Punkte eines Sieges verbinden die Größe des Labyrinths, die Schwierigkeit, die gewählte Zahl der Monster (von × 1 bis × 2) und deine Schnelligkeit: Jede Sekunde zählt. Mehr Monster als nötig zu töten bringt nichts. Die 5 besten werden je Schwierigkeit, getrennt von denen der Flucht, in einem Cookie dieses Browsers gespeichert.',
 });

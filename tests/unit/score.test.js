@@ -1,11 +1,12 @@
-// Tests unitaires du score (T6, docs/design/score-top5.md §3, §6.1).
+// Tests unitaires du score (docs/design/score-top5.md §3, §6.1 ; score-chasse.md §2, §4, §8).
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  SCORE, computeScore, emptyScoreTable, insertScore,
-  serializeScoreTable, parseScoreTable, cookiePath, scoreCountUp,
+  SCORE, computeScore, computeShooterScore, emptyScoreTable, emptyScoreBook, insertScore,
+  serializeScoreBook, parseScoreBook, cookiePath, scoreCountUp,
 } from '../../src/game/score.js';
+import { difficultySettings } from '../../src/game/difficulty.js';
 import { MOVEMENT } from '../../src/game/movement.js';
 import { createRng } from '../../src/maze/random.js';
 
@@ -85,6 +86,127 @@ describe('computeScore', () => {
   });
 });
 
+describe('computeShooterScore', () => {
+  const hunt = { width: 16, height: 16, difficulty: 'normal', elapsed: 40, exitDistance: 45, monsterCount: 3 };
+  const LEVELS = ['easy', 'normal', 'nightmare'];
+
+  test('exemple du plan : 16 x 16 Normal, 3 monstres, 45 tuiles, 40 s -> 3053, gelé', () => {
+    const r = computeShooterScore(hunt);
+    assert.deepEqual({ ...r }, { base: 2560, difficultyFactor: 1.5, monsterFactor: 1.5, timeFactor: 0.53, total: 3053 });
+    assert.ok(Object.isFrozen(r));
+    const one = computeShooterScore({ ...hunt, monsterCount: 1 });
+    assert.equal(one.timeFactor, 0.5);
+    assert.equal(one.total, 1920);
+  });
+
+  test('N = 1 : même total et même rapidité que computeScore', () => {
+    for (const difficulty of LEVELS) {
+      for (const elapsed of [0, 5, 13, 40, 90, 1e6]) {
+        const input = { width: 12, height: 20, difficulty, elapsed, exitDistance: 45 };
+        const a = computeShooterScore({ ...input, monsterCount: 1 });
+        const b = computeScore(input);
+        assert.equal(a.total, b.total, `${difficulty} ${elapsed}`);
+        assert.equal(a.timeFactor, b.timeFactor);
+        assert.equal(a.monsterFactor, 1);
+      }
+    }
+  });
+
+  test('facteur monstres 1 / 1,25 / 1,5 / 1,75 / 2', () => {
+    assert.equal(SCORE.monsterStep, 0.25);
+    assert.deepEqual([1, 2, 3, 4, 5].map((monsterCount) => computeShooterScore({ ...hunt, monsterCount }).monsterFactor),
+      [1, 1.25, 1.5, 1.75, 2]);
+  });
+
+  test('référence : trajet en courant plus N - 1 délais de tir de la difficulté', () => {
+    for (const [difficulty, delay] of [['easy', 0.3], ['normal', 0.7], ['nightmare', 1.3]]) {
+      assert.equal(difficultySettings(difficulty).fireCooldown, delay, 'témoin');
+      for (const monsterCount of [1, 2, 5]) {
+        const par = 10 + (monsterCount - 1) * delay;
+        const at = (elapsed) => computeShooterScore({ ...hunt, difficulty, monsterCount, elapsed }).timeFactor;
+        assert.equal(at(par), 1, 'partie parfaite');
+        assert.equal(at(par * 4), 0.5);
+        assert.equal(at(par * 3), 0.58);
+      }
+    }
+  });
+
+  test('rapidité : jamais croissante avec le temps, bornée à [0,2 ; 1], elapsed 0 -> 1', () => {
+    let previous = 1;
+    for (let elapsed = 0; elapsed <= 600; elapsed += 1) {
+      const { timeFactor } = computeShooterScore({ ...hunt, elapsed });
+      assert.ok(timeFactor <= previous && timeFactor >= 0.2, String(elapsed));
+      previous = timeFactor;
+    }
+    assert.equal(previous, 0.2);
+    assert.equal(computeShooterScore({ ...hunt, elapsed: 0 }).timeFactor, 1);
+  });
+
+  test('plus gros total (64 x 64, Cauchemar, 5 monstres) sous maxScore', () => {
+    const { total } = computeShooterScore({ width: 64, height: 64, difficulty: 'nightmare', elapsed: 0, exitDistance: 4000, monsterCount: 5 });
+    assert.equal(total, 204800);
+    assert.ok(total <= SCORE.maxScore);
+  });
+
+  test('erreurs : monsterCount et entrées communes', () => {
+    for (const monsterCount of ['3', undefined, null]) {
+      assert.throws(() => computeShooterScore({ ...hunt, monsterCount }), TypeError, String(monsterCount));
+    }
+    for (const monsterCount of [0, 6, 1.5]) {
+      assert.throws(() => computeShooterScore({ ...hunt, monsterCount }), RangeError, String(monsterCount));
+    }
+    const typed = (e) => e instanceof TypeError || e instanceof RangeError;
+    assert.throws(() => computeShooterScore({ ...hunt, monsterCount: NaN }), typed);
+    for (const change of [{ width: 1 }, { height: 65 }, { difficulty: '__proto__' }, { elapsed: NaN }, { exitDistance: Infinity }]) {
+      assert.throws(() => computeShooterScore({ ...hunt, ...change }), typed, JSON.stringify(change));
+    }
+    assert.throws(() => computeShooterScore(null), typed);
+  });
+});
+
+describe('insertScore : Chasse', () => {
+  const e = (score, monsters = 3) => ({ score, width: 8, height: 8, monsters });
+
+  test('monsters conservé, égalité : l\'ancien reste devant, origine non modifiée', () => {
+    const entry = e(100, 2);
+    const first = insertScore(emptyScoreTable(), 'normal', entry, 'shooter');
+    assert.equal(first.rank, 1);
+    assert.deepEqual(first.table.normal, [e(100, 2)]);
+    const second = insertScore(first.table, 'normal', e(100, 5), 'shooter');
+    assert.equal(second.rank, 2);
+    assert.deepEqual(second.table.normal.map((x) => x.monsters), [2, 5]);
+    assert.equal(first.table.normal.length, 1);
+    assert.deepEqual(entry, e(100, 2));
+    assert.ok(Object.isFrozen(second.table) && Object.isFrozen(second.table.normal[0]));
+  });
+
+  test('6e score -> rang null, 5 entrées', () => {
+    let table = emptyScoreTable();
+    for (const s of [5, 4, 3, 2, 1]) ({ table } = insertScore(table, 'easy', e(s + 10), 'shooter'));
+    const r = insertScore(table, 'easy', e(1), 'shooter');
+    assert.equal(r.rank, null);
+    assert.equal(r.table.easy.length, 5);
+  });
+
+  test('monsters absent ou hors bornes, version inconnue : refusés', () => {
+    const typed = (err) => err instanceof TypeError || err instanceof RangeError;
+    const { monsters, ...without } = e(10);
+    assert.equal(monsters, 3);
+    assert.throws(() => insertScore(emptyScoreTable(), 'normal', without, 'shooter'), typed);
+    for (const m of [0, 6, 1.5, NaN, '3', null]) {
+      assert.throws(() => insertScore(emptyScoreTable(), 'normal', e(10, m), 'shooter'), typed, String(m));
+    }
+    for (const variant of ['boss', '__proto__', '']) {
+      assert.throws(() => insertScore(emptyScoreTable(), 'normal', e(10), variant), RangeError, variant);
+    }
+  });
+
+  test('Fuite par défaut : monsters jamais gardé', () => {
+    const { table } = insertScore(emptyScoreTable(), 'normal', { score: 10, width: 8, height: 8 });
+    assert.deepEqual(table.normal, [{ score: 10, width: 8, height: 8 }]);
+  });
+});
+
 describe('insertScore', () => {
   const e = (score, w = 8, h = 8) => ({ score, width: w, height: h });
 
@@ -105,14 +227,14 @@ describe('insertScore', () => {
     }
     assert.deepEqual(ranks, [1, 1, 3, 2, 4]);
     assert.deepEqual(table.normal.map((x) => x.score), [500, 400, 300, 200, 100]);
-    const before = serializeScoreTable(table);
+    const before = JSON.stringify(table);
     const r6 = insertScore(table, 'normal', e(50));
     assert.equal(r6.rank, null);
     assert.equal(r6.table.normal.length, 5);
     const r7 = insertScore(table, 'normal', e(250));
     assert.equal(r7.rank, 4);
     assert.deepEqual(r7.table.normal.map((x) => x.score), [500, 400, 300, 250, 200]);
-    assert.equal(serializeScoreTable(table), before, 'table d\'origine modifiée');
+    assert.equal(JSON.stringify(table), before, 'table d\'origine modifiée');
     assert.ok(Object.isFrozen(r7.table) && Object.isFrozen(r7.table.normal[0]));
   });
 
@@ -142,75 +264,107 @@ describe('insertScore', () => {
   });
 });
 
-describe('sérialisation et analyse stricte', () => {
-  test('format v2 exact et aller-retour', () => {
-    let table = emptyScoreTable();
-    table = insertScore(table, 'normal', { score: 3072, width: 16, height: 16 }).table;
-    table = insertScore(table, 'normal', { score: 900, width: 8, height: 8 }).table;
-    const text = serializeScoreTable(table);
-    assert.equal(text, 'v2~e:~n:3072_16_16.900_8_8~x:');
-    const parsed = parseScoreTable(text);
-    assert.deepEqual(JSON.parse(JSON.stringify(parsed)), JSON.parse(JSON.stringify(table)));
-    assert.ok(Object.isFrozen(parsed) && Object.isFrozen(parsed.normal));
+describe('sérialisation et analyse stricte (v3, reprise v2)', () => {
+  const EMPTY = 'v3~e:~n:~x:~E:~N:~X:';
+  const five = (entry) => Array(5).fill(entry).join('.');
+  const escapeOnly = (section) => `v3~e:${section}~n:~x:~E:~N:~X:`;
+  const shooterOnly = (section) => `v3~e:~n:~x:~E:~N:${section}~X:`;
+
+  test('livre vide gelé', () => {
+    const book = emptyScoreBook();
+    assert.deepEqual(book, { escape: emptyScoreTable(), shooter: emptyScoreTable() });
+    assert.ok(Object.isFrozen(book) && Object.isFrozen(book.shooter) && Object.isFrozen(book.shooter.easy));
+    assert.equal(serializeScoreBook(book), EMPTY);
+    assert.deepEqual(parseScoreBook(EMPTY), book);
   });
 
-  test('table vide', () => {
-    assert.equal(serializeScoreTable(emptyScoreTable()), 'v2~e:~n:~x:');
-    assert.deepEqual(JSON.parse(JSON.stringify(parseScoreTable('v2~e:~n:~x:'))), { easy: [], normal: [], nightmare: [] });
+  test('format v3 exact (exemple du plan) et aller-retour', () => {
+    let shooter = emptyScoreTable();
+    shooter = insertScore(shooter, 'normal', { score: 1920, width: 16, height: 16, monsters: 1 }, 'shooter').table;
+    shooter = insertScore(shooter, 'normal', { score: 3053, width: 16, height: 16, monsters: 3 }, 'shooter').table;
+    const escape = insertScore(emptyScoreTable(), 'normal', { score: 3072, width: 16, height: 16 }).table;
+    const text = serializeScoreBook({ escape, shooter });
+    assert.equal(text, 'v3~e:~n:3072_16_16~x:~E:~N:3053_16_16_3.1920_16_16_1~X:');
+    const parsed = parseScoreBook(text);
+    assert.deepEqual(parsed, { escape, shooter });
+    assert.ok(Object.isFrozen(parsed) && Object.isFrozen(parsed.shooter.normal) && Object.isFrozen(parsed.shooter.normal[0]));
   });
 
-  test('table pleine (5 x 3, scores max, 64 x 64) : aller-retour', () => {
-    let table = emptyScoreTable();
-    for (const d of ['easy', 'normal', 'nightmare']) {
-      for (let i = 0; i < 5; i += 1) table = insertScore(table, d, { score: 999999 - i, width: 64, height: 64 }).table;
+  test('livre plein : 434 caractères, accepté, aller-retour', () => {
+    const f = five('999999_64_64');
+    const c = five('999999_64_64_5');
+    const text = `v3~e:${f}~n:${f}~x:${f}~E:${c}~N:${c}~X:${c}`;
+    assert.equal(text.length, 434);
+    const book = parseScoreBook(text);
+    assert.notEqual(book, null);
+    assert.equal(serializeScoreBook(book), text);
+  });
+
+  test('v2 : Fuite conservée, Chasse vide ; v1 refusée', () => {
+    const book = parseScoreBook('v2~e:30_8_8~n:3072_16_16.900_8_8~x:12_2_2');
+    assert.equal(serializeScoreBook(book), 'v3~e:30_8_8~n:3072_16_16.900_8_8~x:12_2_2~E:~N:~X:');
+    assert.deepEqual(book.shooter, emptyScoreTable());
+    assert.equal(parseScoreBook('v1~e:~n:3072_16_16.900_8_8~x:'), null);
+  });
+
+  test('serializeScoreBook : livre invalide -> TypeError', () => {
+    for (const bad of [null, undefined, {}, emptyScoreTable(), { escape: emptyScoreTable() }]) {
+      assert.throws(() => serializeScoreBook(bad), TypeError);
     }
-    const text = serializeScoreTable(table);
-    assert.ok(text.length <= 400);
-    assert.equal(serializeScoreTable(parseScoreTable(text)), text);
   });
 
-  test('refus (null) des valeurs mal formées', () => {
+  test('refus (null) des valeurs v3 mal formées', () => {
     const bad = [
-      'v2~e:~n:~x:' + 'x'.repeat(400), 'v1~e:~n:~x:', 'v2~e:~n:', 'v2~n:~e:~x:', 'v2~e:~e:~n:~x:',
+      'v3~e:~n:~x:', 'v3~e:~n:~x:~E:~N:', 'v3~e:~x:~n:~E:~N:~X:', 'v3~E:~N:~X:~e:~n:~x:', 'v3~e:~n:~x:~E:~X:~N:',
+      'v2~e:~n:~x:~E:~N:~X:', 'v4~e:~n:~x:~E:~N:~X:', 'V3~e:~n:~x:~E:~N:~X:',
+      shooterOnly('700_16_16'), escapeOnly('700_16_16_3'), shooterOnly('700_16_16_0'), shooterOnly('700_16_16_6'),
+      shooterOnly('700_16_16_03'), shooterOnly('0700_16_16_3'), shooterOnly('700_016_16_3'),
+      shooterOnly('0_16_16_3'), shooterOnly('1000000_16_16_3'), shooterOnly('700_1_16_3'), shooterOnly('700_16_65_3'),
+      shooterOnly(Array(6).fill('5_8_8_1').join('.')), escapeOnly(Array(6).fill('5_8_8').join('.')),
+      shooterOnly('1_8_8_1.2_8_8_1'), escapeOnly('1_8_8.2_8_8'), shooterOnly('700_16_16_3.'), shooterOnly(' 700_16_16_3'),
+      `${EMPTY}\n`, `${EMPTY} `, ` ${EMPTY}`, EMPTY + 'x'.repeat(512), '__proto__', 'v3~__proto__:~n:~x:~E:~N:~X:', '',
+    ];
+    for (const text of bad) assert.equal(parseScoreBook(text), null, JSON.stringify(text));
+    for (const v of [undefined, null, 42, {}, [], [EMPTY], { toString: () => EMPTY }]) {
+      assert.equal(parseScoreBook(v), null);
+    }
+  });
+
+  test('refus (null) des valeurs v2 mal formées', () => {
+    const bad = [
+      'v2~e:~n:~x:' + 'x'.repeat(512), 'v1~e:~n:~x:', 'v2~e:~n:', 'v2~n:~e:~x:', 'v2~e:~e:~n:~x:',
       'v2~e:~x:~n:', 'v2~e:6_8_8.5_8_8.4_8_8.3_8_8.2_8_8.1_8_8~n:~x:', 'v2~e:1_8_8.2_8_8~n:~x:',
       'v2~e:0_8_8~n:~x:', 'v2~e:1000000_8_8~n:~x:', 'v2~e:012_8_8~n:~x:', 'v2~e:12_1_8~n:~x:',
       'v2~e:12_8_65~n:~x:', 'v2~e:12_08_8~n:~x:', 'v2~e:12_8_8;~n:~x:', 'v2~e:12_8_8,~n:~x:',
       'v2~e:12%5F8_8~n:~x:', 'v2~e: 12_8_8~n:~x:', 'v2~e:<12_8_8~n:~x:', 'v2~e:１2_8_8~n:~x:',
-      'v2~e:~n:~x:\u00e9', '__proto__', 'v2~__proto__:~n:~x:', '', ' v2~e:~n:~x:', 'v2~e:~n:~x: ',
+      'v2~e:~n:~x:\u00e9', 'v2~__proto__:~n:~x:', ' v2~e:~n:~x:', 'v2~e:~n:~x: ',
       'v2~e:12_8_8.~n:~x:', 'v2~e:.12_8_8~n:~x:', 'V2~e:~n:~x:', 'v2~e:~n:~x:\n',
     ];
-    for (const text of bad) assert.equal(parseScoreTable(text), null, JSON.stringify(text));
-    for (const v of [undefined, null, 42, {}, [], { toString: () => 'v2~e:~n:~x:' }]) {
-      assert.equal(parseScoreTable(v), null);
-    }
-  });
-
-  test('ancien format v1 bien formé : refusé (scores non comparables)', () => {
-    assert.equal(parseScoreTable('v1~e:~n:3072_16_16.900_8_8~x:'), null);
+    for (const text of bad) assert.equal(parseScoreBook(text), null, JSON.stringify(text));
   });
 
   test('égalités acceptées (tri décroissant non strict)', () => {
-    assert.notEqual(parseScoreTable('v2~e:5_8_8.5_9_9~n:~x:'), null);
+    assert.notEqual(parseScoreBook('v2~e:5_8_8.5_9_9~n:~x:'), null);
+    assert.notEqual(parseScoreBook(shooterOnly('5_8_8_1.5_9_9_4')), null);
   });
 
-  test('fuzz : jamais d\'exception, résultat null ou table valide', () => {
+  test('fuzz : jamais d\'exception, résultat null ou livre valide', () => {
     const rng = createRng(1234);
-    const alphabet = 'v12~enx:_.0123456789;, %<>\u00e9_';
-    const seedText = 'v2~e:30_8_8~n:3072_16_16.900_8_8~x:12_2_2';
+    const alphabet = 'v123~enxENX:_.0123456789;, %<>\u00e9_';
+    const seedText = 'v3~e:30_8_8~n:3072_16_16.900_8_8~x:12_2_2~E:~N:700_9_9_3~X:';
     for (let i = 0; i < 3000; i += 1) {
       let text;
       if (i % 2 === 0) {
         const chars = [...seedText];
-        const pos = Math.floor(rng() * chars.length);
-        chars[pos] = alphabet[Math.floor(rng() * alphabet.length)];
+        chars[Math.floor(rng() * chars.length)] = alphabet[Math.floor(rng() * alphabet.length)];
         text = chars.join('');
       } else {
         const len = Math.floor(rng() * 60);
         text = Array.from({ length: len }, () => alphabet[Math.floor(rng() * alphabet.length)]).join('');
       }
       let r;
-      assert.doesNotThrow(() => { r = parseScoreTable(text); }, text);
-      if (r !== null) assert.equal(serializeScoreTable(r), text, 'une chaîne acceptée se resérialise à l\'identique');
+      assert.doesNotThrow(() => { r = parseScoreBook(text); }, text);
+      if (r !== null) assert.equal(serializeScoreBook(r), text, 'une chaîne acceptée se resérialise à l\'identique');
     }
     assert.equal({}.polluted, undefined);
   });
@@ -256,6 +410,6 @@ describe('pureté de score.js', () => {
     const code = readFileSync(new URL('../../src/game/score.js', import.meta.url), 'utf8');
     assert.doesNotMatch(code, /\bdocument\b|\bwindow\b|cookie\s*=|\.cookie\b|localStorage|sessionStorage|indexedDB|\bfetch\b|XMLHttpRequest|requestAnimationFrame|\bperformance\b|console\./);
     const imports = [...code.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]).sort();
-    for (const i of imports) assert.ok(['./difficulty.js', './movement.js', '../maze/maze.js'].includes(i), i);
+    for (const i of imports) assert.ok(['./difficulty.js', './game-variant.js', './movement.js', '../maze/maze.js'].includes(i), i);
   });
 });

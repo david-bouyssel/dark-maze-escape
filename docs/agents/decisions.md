@@ -32,8 +32,8 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   sa propre manche pure (`src/game/shooter-round.js` : 1 à 5 monstres, boules, explosions,
   réapparition 2 s plus tard loin du joueur avec 1 s de grâce, compteur de tués, sortie
   verrouillée) ; la Fuite
-  garde `round.js` sans changement de code ni de graine. Pas de score en Chasse (le cookie
-  et le top 5 restent ceux de la Fuite). Nom affiché « Chasse » (identifiant `shooter`,
+  garde `round.js` sans changement de code ni de graine. Chaque version a son score et son
+  top 5 (voir « Score en Chasse »). Nom affiché « Chasse » (identifiant `shooter`,
   figé par les liens partagés `v=shooter&m=<n>`). Ctrl ne tire qu'en Chasse ; en
   Fuite elle reste une touche non liée.
 - **Porte verrouillée en Chasse** : la sortie s'ouvre quand le nombre de monstres tués atteint
@@ -48,6 +48,13 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
 - **Score** : la rapidité se mesure par rapport à une course parfaite, avec une racine
   carrée, pour que chaque seconde compte sans écraser les joueurs lents. Cookie passé en v2,
   anciens scores abandonnés (choix assumé : ils n'étaient plus comparables).
+- **Score en Chasse** (`docs/design/score-chasse.md`) : formule de la Fuite, multipliée par
+  1 + 0,25 par monstre au-delà du premier ; sans ce facteur, choisir 1 monstre serait toujours
+  le meilleur calcul. La référence de temps ajoute les délais de tir imposés. Les monstres tués en
+  plus ne rapportent rien (ils réapparaissent sans fin : les compter récompenserait l'attente) ;
+  les tirs manqués ne coûtent que leur délai. Classements séparés, car les règles diffèrent et
+  le facteur monstres peut doubler un total. Un seul cookie, en v3 : les scores v2 de la Fuite,
+  dont la formule ne change pas, sont repris. Équilibre fondé sur une hypothèse de temps, non mesuré.
 - **Écran de version en deux cartes** : même poids pour les deux versions, dessin fixe, effet au
   survol en CSS seulement. Écrans titre : même monstre et même finition, compositions
   différentes des cartes. Les cartes montrent la scène de côté, l'écran titre met le joueur
@@ -79,3 +86,4 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
 7. Plan entier avant la partie (remplace le plan masqué), confirmation avant de quitter une
    manche (`docs/design/plan-avant-partie.md`).
 8. Chinois, japonais et coréen (`docs/design/langues-zh-ja-ko.md`).
+9. Score et top 5 en Chasse, cookie v3 (`docs/design/score-chasse.md`).

@@ -1,9 +1,12 @@
-// Score d'une victoire, top 5 par niveau, format texte v2 du tableau et décompte animé.
-// Format v2 : même structure que v1, mais scores calculés avec la rapidité « course parfaite ».
-// Un texte v1 est refusé (tableau vide) : ses scores ne sont pas comparables.
+// Score d'une victoire (Fuite et Chasse), top 5 par version et par niveau, format texte v3 des
+// classements et décompte animé.
+// Format v3 : les classements de la Fuite (même contenu que v2) et ceux de la Chasse. Un texte v2
+// est lu : ses scores de Fuite restent comparables, la Chasse est vide.
+// Un texte v1 est refusé (classements vides) : ses scores ne sont pas comparables.
 // Pur, sans DOM ni stockage : la lecture/écriture du cookie est dans src/storage/score-store.js.
 
-import { DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './difficulty.js';
+import { DIFFICULTY, DIFFICULTY_IDS, difficultySettings, isDifficulty } from './difficulty.js';
+import { GAME_VARIANT, GAME_VARIANT_IDS, isMonsterCount } from './game-variant.js';
 import { MOVEMENT } from './movement.js';
 import { MAZE_LIMITS } from '../maze/maze.js';
 
@@ -11,6 +14,7 @@ import { MAZE_LIMITS } from '../maze/maze.js';
 export const SCORE = Object.freeze({
   pointsPerCell: 10,
   difficultyFactor: Object.freeze({ easy: 1, normal: 1.5, nightmare: 2.5 }),
+  monsterStep: 0.25, // Chasse : facteur ajouté par monstre au-delà du premier
   minTimeFactor: 0.2,
   maxScore: 999999,
   tableSize: 5,
@@ -18,18 +22,35 @@ export const SCORE = Object.freeze({
 });
 
 /** Longueur maximale du texte sérialisé accepté à la lecture. */
-const MAX_TEXT_LENGTH = 400;
+const MAX_TEXT_LENGTH = 512;
 
-/** Lettre de chaque niveau dans le format v2, dans l'ordre fixe e, n, x. */
-const LEVEL_KEYS = Object.freeze([
-  Object.freeze({ id: DIFFICULTY.EASY, key: 'e' }),
-  Object.freeze({ id: DIFFICULTY.NORMAL, key: 'n' }),
-  Object.freeze({ id: DIFFICULTY.NIGHTMARE, key: 'x' }),
+/**
+ * Sections du format v3, dans l'ordre fixe : e, n, x (Fuite), puis E, N, X (Chasse). Le format v2
+ * ne contient que les trois premières.
+ */
+const SECTIONS = Object.freeze([
+  Object.freeze({ variant: GAME_VARIANT.ESCAPE, id: DIFFICULTY.EASY, key: 'e' }),
+  Object.freeze({ variant: GAME_VARIANT.ESCAPE, id: DIFFICULTY.NORMAL, key: 'n' }),
+  Object.freeze({ variant: GAME_VARIANT.ESCAPE, id: DIFFICULTY.NIGHTMARE, key: 'x' }),
+  Object.freeze({ variant: GAME_VARIANT.SHOOTER, id: DIFFICULTY.EASY, key: 'E' }),
+  Object.freeze({ variant: GAME_VARIANT.SHOOTER, id: DIFFICULTY.NORMAL, key: 'N' }),
+  Object.freeze({ variant: GAME_VARIANT.SHOOTER, id: DIFFICULTY.NIGHTMARE, key: 'X' }),
 ]);
 
 const ENTRY_PATTERN = '[1-9]\\d{0,5}_[1-9]\\d?_[1-9]\\d?';
-const LIST_PATTERN = `(${ENTRY_PATTERN}(?:\\.${ENTRY_PATTERN}){0,4})?`;
-const TABLE_REGEX = new RegExp(`^v2~e:${LIST_PATTERN}~n:${LIST_PATTERN}~x:${LIST_PATTERN}$`);
+const SHOOTER_ENTRY_PATTERN = `${ENTRY_PATTERN}_[1-9]`;
+
+/** Motif des sections d'une version : `<clé>:<0 à 5 entrées>`, une capture par section. */
+function sectionsPattern(variant, entryPattern) {
+  return SECTIONS.filter((section) => section.variant === variant)
+    .map(({ key }) => `${key}:(${entryPattern}(?:\\.${entryPattern}){0,4})?`)
+    .join('~');
+}
+
+const ESCAPE_SECTIONS = sectionsPattern(GAME_VARIANT.ESCAPE, ENTRY_PATTERN);
+const SHOOTER_SECTIONS = sectionsPattern(GAME_VARIANT.SHOOTER, SHOOTER_ENTRY_PATTERN);
+const V3_REGEX = new RegExp(`^v3~${ESCAPE_SECTIONS}~${SHOOTER_SECTIONS}$`);
+const V2_REGEX = new RegExp(`^v2~${ESCAPE_SECTIONS}$`);
 const PATH_REGEX = /^\/[A-Za-z0-9._~/-]*$/;
 
 function clamp(value, min, max) {
@@ -58,17 +79,8 @@ function checkDifficulty(difficulty) {
   }
 }
 
-/**
- * Score d'une victoire. Rapidité : racine de (temps de référence / temps mis), où la référence
- * est le plus court chemin jusqu'à la sortie parcouru en courant ; chaque seconde compte.
- * @param {{ width: number, height: number, difficulty: string, elapsed: number, exitDistance: number }} input
- *   exitDistance : distance de la sortie en tuiles (currentExit.distance),
- *   elapsed : durée de la manche en secondes (round.stats.elapsed)
- * @returns {{ base: number, difficultyFactor: number, timeFactor: number, total: number }} gelé
- * @throws {TypeError} input non objet, valeur du mauvais type
- * @throws {RangeError} taille hors MAZE_LIMITS, difficulté inconnue, nombre non fini ou négatif
- */
-export function computeScore(input) {
+/** Vérifie les valeurs communes aux deux formules. Mêmes erreurs que computeScore. */
+function checkScoreInput(input) {
   if (input === null || typeof input !== 'object') {
     throw new TypeError('input must be an object');
   }
@@ -82,23 +94,83 @@ export function computeScore(input) {
   if (!Number.isFinite(elapsed) || !Number.isFinite(exitDistance) || exitDistance < 0) {
     throw new RangeError('elapsed must be finite, exitDistance finite and >= 0');
   }
+}
+
+/** Durée (s) du plus court chemin jusqu'à la sortie, parcouru en courant. */
+function runTime(exitDistance) {
+  return exitDistance / (MOVEMENT.walkSpeed * MOVEMENT.runFactor);
+}
+
+/** Rapidité : racine de (référence / temps), bornée et arrondie au centième ; 1 si elapsed <= 0. */
+function timeFactorFor(par, elapsed) {
+  if (elapsed <= 0) {
+    return 1;
+  }
+  return Math.round(clamp(Math.sqrt(par / elapsed), SCORE.minTimeFactor, 1) * 100) / 100;
+}
+
+function clampTotal(value) {
+  return clamp(Math.round(value), 1, SCORE.maxScore);
+}
+
+/**
+ * Score d'une victoire en Fuite. Rapidité : racine de (temps de référence / temps mis), où la référence
+ * est le plus court chemin jusqu'à la sortie parcouru en courant ; chaque seconde compte.
+ * @param {{ width: number, height: number, difficulty: string, elapsed: number, exitDistance: number }} input
+ *   exitDistance : distance de la sortie en tuiles (currentExit.distance),
+ *   elapsed : durée de la manche en secondes (round.stats.elapsed)
+ * @returns {{ base: number, difficultyFactor: number, timeFactor: number, total: number }} gelé
+ * @throws {TypeError} input non objet, valeur du mauvais type
+ * @throws {RangeError} taille hors MAZE_LIMITS, difficulté inconnue, nombre non fini ou négatif
+ */
+export function computeScore(input) {
+  checkScoreInput(input);
+  const { width, height, difficulty, elapsed, exitDistance } = input;
   const base = width * height * SCORE.pointsPerCell;
   const difficultyFactor = SCORE.difficultyFactor[difficulty];
-  let timeFactor = 1;
-  if (elapsed > 0) {
-    const par = exitDistance / (MOVEMENT.walkSpeed * MOVEMENT.runFactor);
-    timeFactor = Math.round(clamp(Math.sqrt(par / elapsed), SCORE.minTimeFactor, 1) * 100) / 100;
-  }
-  const total = clamp(Math.round(base * difficultyFactor * timeFactor), 1, SCORE.maxScore);
+  const timeFactor = timeFactorFor(runTime(exitDistance), elapsed);
+  const total = clampTotal(base * difficultyFactor * timeFactor);
   return Object.freeze({ base, difficultyFactor, timeFactor, total });
 }
 
 /**
- * true si entry est une entrée valide { score, width, height }. Ne lève jamais.
+ * Score d'une victoire en Chasse : formule de la Fuite, plus un facteur selon le nombre de
+ * monstres choisi. La référence ajoute les N - 1 délais de tir imposés pour détruire N monstres.
+ * Les monstres tués au-delà de N et les tirs manqués ne comptent pas.
+ * @param {{ width: number, height: number, difficulty: string, elapsed: number,
+ *   exitDistance: number, monsterCount: number }} input
+ *   monsterCount : nombre de monstres à détruire pour ouvrir la sortie (round.killsRequired)
+ * @returns {{ base: number, difficultyFactor: number, monsterFactor: number, timeFactor: number,
+ *   total: number }} gelé
+ * @throws {TypeError} comme computeScore, ou monsterCount non numérique
+ * @throws {RangeError} comme computeScore, ou monsterCount hors MONSTER_COUNT
+ */
+export function computeShooterScore(input) {
+  checkScoreInput(input);
+  const { width, height, difficulty, elapsed, exitDistance, monsterCount } = input;
+  if (typeof monsterCount !== 'number') {
+    throw new TypeError('monsterCount must be a number');
+  }
+  if (!isMonsterCount(monsterCount)) {
+    throw new RangeError('monsterCount must be an integer in MONSTER_COUNT');
+  }
+  const base = width * height * SCORE.pointsPerCell;
+  const difficultyFactor = SCORE.difficultyFactor[difficulty];
+  const monsterFactor = 1 + SCORE.monsterStep * (monsterCount - 1);
+  const par = runTime(exitDistance) + (monsterCount - 1) * difficultySettings(difficulty).fireCooldown;
+  const timeFactor = timeFactorFor(par, elapsed);
+  const total = clampTotal(base * difficultyFactor * monsterFactor * timeFactor);
+  return Object.freeze({ base, difficultyFactor, monsterFactor, timeFactor, total });
+}
+
+/**
+ * true si entry est une entrée valide de la version : { score, width, height }, plus monsters en
+ * Chasse. Ne lève jamais.
  * @param {unknown} entry
+ * @param {string} variant valeur de GAME_VARIANT
  * @returns {boolean}
  */
-function isScoreEntry(entry) {
+function isScoreEntry(entry, variant) {
   return (
     entry !== null &&
     typeof entry === 'object' &&
@@ -106,12 +178,15 @@ function isScoreEntry(entry) {
     entry.score >= 1 &&
     entry.score <= SCORE.maxScore &&
     isMazeSize(entry.width) &&
-    isMazeSize(entry.height)
+    isMazeSize(entry.height) &&
+    (variant !== GAME_VARIANT.SHOOTER || isMonsterCount(entry.monsters))
   );
 }
 
-function freezeEntry(entry) {
-  return Object.freeze({ score: entry.score, width: entry.width, height: entry.height });
+function freezeEntry({ score, width, height, monsters }, variant) {
+  return Object.freeze(
+    variant === GAME_VARIANT.SHOOTER ? { score, width, height, monsters } : { score, width, height },
+  );
 }
 
 function freezeTable(lists) {
@@ -131,32 +206,46 @@ function isSortedDescending(list) {
   return true;
 }
 
+/** true si list est un classement valide de la version (≤ 5 entrées valides triées). */
+function isScoreList(list, variant) {
+  return (
+    Array.isArray(list) &&
+    list.length <= SCORE.tableSize &&
+    list.every((entry) => isScoreEntry(entry, variant)) &&
+    isSortedDescending(list)
+  );
+}
+
 /**
- * true si table est un ScoreTable valide (3 niveaux, ≤ 5 entrées valides triées). Ne lève jamais.
+ * true si table est un ScoreTable valide de la version (3 niveaux, classements valides).
  * @param {unknown} table
+ * @param {string} variant valeur de GAME_VARIANT
  * @returns {boolean}
  */
-function isScoreTable(table) {
+function isScoreTable(table, variant) {
   if (table === null || typeof table !== 'object') {
     return false;
   }
   for (const id of DIFFICULTY_IDS) {
-    if (!Object.hasOwn(table, id)) {
-      return false;
-    }
-    const list = table[id];
-    if (!Array.isArray(list) || list.length > SCORE.tableSize) {
-      return false;
-    }
-    if (!list.every(isScoreEntry) || !isSortedDescending(list)) {
+    if (!Object.hasOwn(table, id) || !isScoreList(table[id], variant)) {
       return false;
     }
   }
   return true;
 }
 
+/** true si book est un ScoreBook valide (un ScoreTable valide par version). */
+function isScoreBook(book) {
+  return (
+    book !== null &&
+    typeof book === 'object' &&
+    GAME_VARIANT_IDS.every((variant) => Object.hasOwn(book, variant) && isScoreTable(book[variant], variant))
+  );
+}
+
 /**
- * Tableau des scores vide. ScoreEntry gelé : { score: int 1..maxScore, width: int, height: int }.
+ * Tableau des scores vide. ScoreEntry gelé : { score: int 1..maxScore, width: int, height: int },
+ * plus monsters (int, MONSTER_COUNT) en Chasse.
  * @returns {{ easy: object[], normal: object[], nightmare: object[] }} gelé (gel profond)
  */
 export function emptyScoreTable() {
@@ -168,52 +257,72 @@ export function emptyScoreTable() {
  * reste devant. Le tableau d'origine n'est pas modifié.
  * @param {object} table ScoreTable
  * @param {string} difficulty valeur de DIFFICULTY
- * @param {{ score: number, width: number, height: number }} entry
+ * @param {{ score: number, width: number, height: number, monsters?: number }} entry
+ *   monsters : obligatoire et gardé en Chasse, ignoré en Fuite
+ * @param {string} [variant] valeur de GAME_VARIANT (Fuite par défaut)
  * @returns {{ table: object, rank: number|null }} gelé ; rank 1..5, null si hors top 5
  * @throws {TypeError} table invalide, entry non objet, difficulty non chaîne
- * @throws {RangeError} difficulté inconnue, entrée hors bornes
+ * @throws {RangeError} version ou difficulté inconnue, entrée hors bornes
  */
-export function insertScore(table, difficulty, entry) {
-  if (!isScoreTable(table)) {
+export function insertScore(table, difficulty, entry, variant = GAME_VARIANT.ESCAPE) {
+  if (!GAME_VARIANT_IDS.includes(variant)) {
+    throw new RangeError('unknown variant');
+  }
+  if (!isScoreTable(table, variant)) {
     throw new TypeError('table must be a valid score table');
   }
   checkDifficulty(difficulty);
   if (entry === null || typeof entry !== 'object') {
     throw new TypeError('entry must be an object');
   }
-  if (!isScoreEntry(entry)) {
-    throw new RangeError('entry must have an integer score in 1..maxScore and a valid size');
+  if (!isScoreEntry(entry, variant)) {
+    throw new RangeError('entry must have an integer score in 1..maxScore, a valid size and monster count');
   }
-  const list = table[difficulty].map(freezeEntry);
+  const freeze = (item) => freezeEntry(item, variant);
+  const list = table[difficulty].map(freeze);
   let index = list.length;
   while (index > 0 && list[index - 1].score < entry.score) {
     index -= 1;
   }
-  list.splice(index, 0, freezeEntry(entry));
+  list.splice(index, 0, freeze(entry));
   const lists = {};
   for (const id of DIFFICULTY_IDS) {
-    lists[id] = id === difficulty ? list.slice(0, SCORE.tableSize) : table[id].map(freezeEntry);
+    lists[id] = id === difficulty ? list.slice(0, SCORE.tableSize) : table[id].map(freeze);
   }
   const rank = index < SCORE.tableSize ? index + 1 : null;
   return Object.freeze({ table: freezeTable(lists), rank });
 }
 
 /**
- * Texte v2 du tableau : `v2~e:<entrées>~n:<entrées>~x:<entrées>`, entrée `<score>_<w>_<h>`,
- * entrées séparées par `.`.
- * @param {object} table ScoreTable
- * @returns {string}
- * @throws {TypeError} table invalide
+ * Classements vides des deux versions.
+ * @returns {{ escape: object, shooter: object }} ScoreBook gelé (gel profond)
  */
-export function serializeScoreTable(table) {
-  if (!isScoreTable(table)) {
-    throw new TypeError('table must be a valid score table');
+export function emptyScoreBook() {
+  return Object.freeze({
+    [GAME_VARIANT.ESCAPE]: emptyScoreTable(),
+    [GAME_VARIANT.SHOOTER]: emptyScoreTable(),
+  });
+}
+
+/**
+ * Texte v3 des classements : `v3~e:<F>~n:<F>~x:<F>~E:<C>~N:<C>~X:<C>`. Entrée Fuite
+ * `<score>_<w>_<h>`, entrée Chasse `<score>_<w>_<h>_<monstres>`, séparées par `.`.
+ * @param {object} book ScoreBook
+ * @returns {string}
+ * @throws {TypeError} book invalide
+ */
+export function serializeScoreBook(book) {
+  if (!isScoreBook(book)) {
+    throw new TypeError('book must be a valid score book');
   }
-  const parts = LEVEL_KEYS.map(({ id, key }) => {
-    const entries = table[id].map((e) => `${e.score}_${e.width}_${e.height}`);
+  const parts = SECTIONS.map(({ variant, id, key }) => {
+    const entries = book[variant][id].map(({ score, width, height, monsters }) => {
+      const text = `${score}_${width}_${height}`;
+      return variant === GAME_VARIANT.SHOOTER ? `${text}_${monsters}` : text;
+    });
     return `${key}:${entries.join('.')}`;
   });
-  return `v2~${parts.join('~')}`;
+  return `v3~${parts.join('~')}`;
 }
 
 function parseList(text) {
@@ -221,33 +330,39 @@ function parseList(text) {
     return [];
   }
   return text.split('.').map((item) => {
-    const [score, width, height] = item.split('_').map(Number);
-    return { score, width, height };
+    const [score, width, height, monsters] = item.split('_').map(Number);
+    return { score, width, height, monsters };
   });
 }
 
 /**
- * Analyse stricte (tout ou rien) d'un texte v2. Ne lève jamais.
+ * Analyse stricte (tout ou rien) d'un texte v3, ou v2 (Fuite conservée, Chasse vide).
+ * Ne lève jamais.
  * @param {unknown} text
- * @returns {object|null} ScoreTable gelé, ou null si le texte est invalide
+ * @returns {object|null} ScoreBook gelé, ou null si le texte est invalide
  */
-export function parseScoreTable(text) {
+export function parseScoreBook(text) {
   if (typeof text !== 'string' || text.length > MAX_TEXT_LENGTH) {
     return null;
   }
-  const match = TABLE_REGEX.exec(text);
+  const match = V3_REGEX.exec(text) ?? V2_REGEX.exec(text);
   if (match === null) {
     return null;
   }
-  const lists = {};
-  for (let i = 0; i < LEVEL_KEYS.length; i += 1) {
+  const lists = { [GAME_VARIANT.ESCAPE]: {}, [GAME_VARIANT.SHOOTER]: {} };
+  for (let i = 0; i < SECTIONS.length; i += 1) {
+    const { variant, id } = SECTIONS[i];
+    // v2: no capture for the Hunt sections, hence empty lists.
     const list = parseList(match[i + 1]);
-    if (list.length > SCORE.tableSize || !list.every(isScoreEntry) || !isSortedDescending(list)) {
+    if (!isScoreList(list, variant)) {
       return null;
     }
-    lists[LEVEL_KEYS[i].id] = list.map(freezeEntry);
+    lists[variant][id] = list.map((entry) => freezeEntry(entry, variant));
   }
-  return freezeTable(lists);
+  return Object.freeze({
+    [GAME_VARIANT.ESCAPE]: freezeTable(lists[GAME_VARIANT.ESCAPE]),
+    [GAME_VARIANT.SHOOTER]: freezeTable(lists[GAME_VARIANT.SHOOTER]),
+  });
 }
 
 /**

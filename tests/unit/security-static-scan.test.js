@@ -299,6 +299,12 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
     return { env: { document, location: { pathname, protocol } }, writes };
   }
 
+  /** Gel profond : aucune valeur relue ne peut être modifiée après validation. */
+  function assertBookFrozen(value) {
+    assert.ok(Object.isFrozen(value), 'valeur relue non gelée');
+    for (const child of Object.values(value)) if (typeof child === 'object') assertBookFrozen(child);
+  }
+
   test('score-store.js : aucun accès global, ni réseau, ni log, ni écriture de location', () => {
     assert.doesNotMatch(store, /\b(window|globalThis|self|navigator|history)\b/);
     assert.doesNotMatch(store, /(^|[^.\w])(document|location)\b/m, 'document/location doivent venir de env');
@@ -319,12 +325,22 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
     assert.match(body, /replaceChildren\(/);
     assert.doesNotMatch(body, /innerHTML|outerHTML|insertAdjacent|innerText|\.append\(\s*['"`]/);
     assert.match(main, /function createCell[\s\S]{0,120}\.textContent\s*=\s*text/);
+    // Fonctions d'affichage des valeurs relues du cookie, monstres compris.
+    for (const name of ['createEntryCells', 'renderEndScoreMonsters', 'renderEndTop', 'renderEndScoreTexts']) {
+      const start = main.indexOf(`function ${name}(`);
+      assert.notEqual(start, -1, `${name} introuvable`);
+      const code = main.slice(start, main.indexOf('\nfunction ', start + 1));
+      assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacent|innerText|createContextualFragment/, name);
+    }
   });
 
-  test('cookie hostile, falsifié ou énorme : load() rend un tableau vide gelé, sans lever', async () => {
+  test('cookie hostile, falsifié ou énorme : load() rend deux classements vides gelés, sans lever', async () => {
     const { createScoreStore, SCORE_COOKIE } = await import('../../src/storage/score-store.js');
     const name = SCORE_COOKIE.name;
+    const { emptyScoreBook } = await import('../../src/game/score.js');
     const valid = 'v2~e:500_10_10~n:~x:';
+    const validV3 = 'v3~e:500_10_10~n:~x:~E:~N:700_16_16_3~X:';
+    const hunt = (entries) => `${name}=v3~e:500_10_10~n:~x:~E:~N:${entries}~X:`;
     const hostile = [
       `${name}=<img src=x onerror=alert(1)>`,
       `${name}=v2~e:<script>alert(1)</script>_10_10~n:~x:`,
@@ -348,6 +364,39 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
       `${name}=v2~e:${'1_10_10.'.repeat(80)}1_10_10~n:~x:`,
       `${name}=${'9'.repeat(200000)}`,
       `${name}=v2~e:${'1'.repeat(100000)}_10_10~n:~x:`,
+      // Format v3 : section de la Chasse falsifiée, la Fuite valide ne doit pas passer seule.
+      hunt('<img src=x onerror=alert(1)>_10_10_1'),
+      hunt('700_16_16_<b>'),
+      hunt('700_16_16'),
+      hunt('700_16_16_0'),
+      hunt('700_16_16_6'),
+      hunt('700_16_16_9'),
+      hunt('700_16_16_10'),
+      hunt('700_16_16_-1'),
+      hunt('700_16_16_3_3'),
+      hunt('0_16_16_3'),
+      hunt('0700_16_16_3'),
+      hunt('1000000_16_16_3'),
+      hunt('700_1_16_3'),
+      hunt('700_16_99_3'),
+      hunt('700_16_16_\u0663'),
+      hunt('100_16_16_1.700_16_16_1'),
+      hunt(Array(6).fill('5_10_10_1').join('.')),
+      hunt('700_16_16_3.'),
+      hunt(`${'1_10_10_1.'.repeat(80)}1_10_10_1`),
+      hunt('1'.repeat(100000)),
+      `${name}=v3~e:500_10_10_3~n:~x:~E:~N:~X:`,
+      `${name}=v3~e:500_10_10~n:~x:`,
+      `${name}=v3~e:500_10_10~n:~x:~E:~N:`,
+      `${name}=v3~E:~N:~X:~e:~n:~x:`,
+      `${name}=v2~e:500_10_10~n:~x:~E:~N:700_16_16_3~X:`,
+      `${name}=v4~e:500_10_10~n:~x:~E:~N:~X:`,
+      `${name}=${encodeURIComponent(validV3).replaceAll('~', '%7E')}`,
+      `${name}=${validV3}\n~`,
+      `${name}=${validV3}\u0000`,
+      `${name}=${validV3}~__proto__:`,
+      `${name}=${validV3}; ${name}=${validV3}`,
+      `${name}=${valid}; ${name}=${validV3}`,
       `${name}=`,
       `${name}`,
       '',
@@ -358,50 +407,85 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
     ];
     for (const [index, cookie] of hostile.entries()) {
       const label = `#${index} ${typeof cookie === 'string' ? cookie.slice(0, 60) : typeof cookie}`;
-      const { env } = fakeEnv({ cookie });
+      const { env, writes } = fakeEnv({ cookie });
       const start = process.hrtime.bigint();
-      const table = createScoreStore(env).load();
+      const book = createScoreStore(env).load();
       const ms = Number(process.hrtime.bigint() - start) / 1e6;
       assert.ok(ms < 200, `analyse trop lente (${ms} ms) : ${label}`);
-      assert.deepEqual({ ...table }, { easy: [], normal: [], nightmare: [] }, `accepté : ${label}`);
-      assert.ok(Object.isFrozen(table) && Object.isFrozen(table.easy));
+      assert.deepEqual(book, emptyScoreBook(), `accepté : ${label}`);
+      assert.deepEqual(writes, [], `écriture pendant la lecture : ${label}`);
+      assertBookFrozen(book);
     }
     assert.equal({}.polluted, undefined, 'prototype pollué');
     // Lecture qui lève (cookies bloqués) : tableau vide, pas d'exception.
-    assert.deepEqual({ ...createScoreStore(fakeEnv({ throwOnRead: true }).env).load() },
-      { easy: [], normal: [], nightmare: [] });
+    assert.deepEqual(createScoreStore(fakeEnv({ throwOnRead: true }).env).load(), emptyScoreBook());
     // Cookie d'un autre nom qui contient le nom recherché : ignoré.
-    const other = createScoreStore(fakeEnv({ cookie: `x${name}=${valid}; ${name}x=${valid}` }).env).load();
-    assert.deepEqual(other.easy, []);
+    const other = createScoreStore(fakeEnv({ cookie: `x${name}=${validV3}; ${name}x=${validV3}` }).env).load();
+    assert.deepEqual(other, emptyScoreBook());
     // Témoin : la valeur valide est bien relue, au milieu d'autres cookies.
     const ok = createScoreStore(fakeEnv({ cookie: `a=1; ${name}=${valid}; b=<x>` }).env).load();
-    assert.deepEqual(ok.easy.map((e) => ({ ...e })), [{ score: 500, width: 10, height: 10 }]);
-    assert.ok(Object.isFrozen(ok.easy[0]));
+    assert.deepEqual(ok.escape.easy, [{ score: 500, width: 10, height: 10 }]);
+    assert.deepEqual(ok.shooter, emptyScoreBook().shooter, 'v2 : Chasse vide');
+    assertBookFrozen(ok);
+    const okV3 = createScoreStore(fakeEnv({ cookie: `a=1; ${name}=${validV3}; b=<x>` }).env).load();
+    assert.deepEqual(okV3.escape.easy, [{ score: 500, width: 10, height: 10 }]);
+    assert.deepEqual(okV3.shooter.normal, [{ score: 700, width: 16, height: 16, monsters: 3 }]);
+    assertBookFrozen(okV3);
+  });
+
+  test('parseScoreBook : tout texte v3 accepté est canonique (mutations d\'un caractère), taille bornée', async () => {
+    const { parseScoreBook, serializeScoreBook } = await import('../../src/game/score.js');
+    const list = (entry) => Array(5).fill(entry).join('.');
+    const full = `v3~e:${list('999999_64_64')}~n:${list('999999_64_64')}~x:${list('999999_64_64')}`
+      + `~E:${list('999999_64_64_5')}~N:${list('999999_64_64_5')}~X:${list('999999_64_64_5')}`;
+    assert.equal(serializeScoreBook(parseScoreBook(full)), full, 'livre plein relu');
+    assert.ok(full.length <= 512);
+    const seed = 'v3~e:500_10_10~n:~x:~E:~N:700_16_16_3.90_9_9_1~X:';
+    let accepted = 0;
+    for (let i = 0; i <= seed.length; i += 1) {
+      for (const char of ['', '0', '1', '9', '_', '.', '~', ':', '-', '+', 'e', 'E', ' ', '\n', '<', '%', ';']) {
+        for (const text of [seed.slice(0, i) + char + seed.slice(i + 1), seed.slice(0, i) + char + seed.slice(i)]) {
+          const book = parseScoreBook(text);
+          if (book === null) continue;
+          accepted += 1;
+          assert.equal(serializeScoreBook(book), text, `texte non canonique accepté : ${JSON.stringify(text)}`);
+        }
+      }
+    }
+    assert.ok(accepted > 0, 'témoin : des mutations restent valides');
+    for (const text of [`${full}\n`, full.padEnd(512, '9'), full.padEnd(513, '9'), [full], new String(full), { toString: () => full }]) {
+      assert.equal(parseScoreBook(text), null);
+    }
   });
 
   test('save() : attributs Path/Max-Age/SameSite=Strict/Secure, valeur sans donnée personnelle', async () => {
     const { createScoreStore, SCORE_COOKIE } = await import('../../src/storage/score-store.js');
     const { emptyScoreTable, insertScore } = await import('../../src/game/score.js');
-    const table = insertScore(emptyScoreTable(), 'normal', { score: 1234, width: 21, height: 15 }).table;
+    // Champs en trop (nom, date) : jamais écrits.
+    const extra = { name: 'Alice', date: '2026-01-01' };
+    const book = {
+      escape: insertScore(emptyScoreTable(), 'normal', { score: 1234, width: 21, height: 15, ...extra }).table,
+      shooter: { ...emptyScoreTable(), easy: [{ score: 987, width: 16, height: 16, monsters: 3, ...extra }] },
+    };
 
     const https = fakeEnv({ pathname: '/dark-maze-escape/index.html', protocol: 'https:' });
-    assert.equal(createScoreStore(https.env).save(table), true);
+    assert.equal(createScoreStore(https.env).save(book), true);
     assert.equal(https.writes.length, 1);
     const [pair, ...attrs] = https.writes[0].split('; ');
-    assert.equal(pair, `${SCORE_COOKIE.name}=v2~e:~n:1234_21_15~x:`);
-    assert.match(pair.split('=')[1], /^[v0-9_.~:enx]+$/, 'caractère hors format v1');
+    assert.equal(pair, `${SCORE_COOKIE.name}=v3~e:~n:1234_21_15~x:~E:987_16_16_3~N:~X:`);
+    assert.match(pair.split('=')[1], /^[v0-9_.~:enxENX]+$/, 'caractère hors format v3');
     assert.deepEqual(attrs, ['Path=/dark-maze-escape/', 'Max-Age=31536000', 'SameSite=Strict', 'Secure']);
     assert.doesNotMatch(https.writes[0], /Domain=|Expires=|HttpOnly|SameSite=None|SameSite=Lax/i);
 
     // http (local) : pas de Secure (sinon le navigateur refuse l'écriture), le reste identique.
     const http = fakeEnv({ pathname: '/', protocol: 'http:' });
-    createScoreStore(http.env).save(table);
+    createScoreStore(http.env).save(book);
     assert.deepEqual(http.writes[0].split('; ').slice(1), ['Path=/', 'Max-Age=31536000', 'SameSite=Strict']);
 
     // Chemin hostile : jamais injecté dans les attributs.
     for (const pathname of ['/a;Domain=evil.example/x', '/a b/', '/%3B/', '//evil/', 'evil/', '/a\r\nSet-Cookie:x/']) {
       const env = fakeEnv({ pathname, protocol: 'https:' });
-      createScoreStore(env.env).save(table);
+      createScoreStore(env.env).save(book);
       const attrsHostile = env.writes[0].split('; ').slice(1);
       assert.equal(attrsHostile.length, 4, `attributs injectés via ${JSON.stringify(pathname)}`);
       assert.match(attrsHostile[0], /^Path=\/[A-Za-z0-9._~/-]*$/);
@@ -410,10 +494,11 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
     }
   });
 
-  test('save() : tableau falsifié refusé (false, aucune écriture), écriture bloquée sans exception', async () => {
+  test('save() : classements falsifiés refusés (false, aucune écriture), écriture bloquée sans exception', async () => {
     const { createScoreStore } = await import('../../src/storage/score-store.js');
-    const { emptyScoreTable } = await import('../../src/game/score.js');
-    const forged = [
+    const { emptyScoreBook, emptyScoreTable } = await import('../../src/game/score.js');
+    const empty = emptyScoreTable();
+    const forgedTables = [
       null,
       { easy: [{ score: '1; Domain=evil', width: 10, height: 10 }], normal: [], nightmare: [] },
       { easy: [{ score: 5, width: 10, height: '10; Path=/' }], normal: [], nightmare: [] },
@@ -421,14 +506,29 @@ describe('sécurité : cookie des meilleurs scores (T6)', () => {
       { easy: [], normal: [] },
       { easy: Array(6).fill({ score: 1, width: 10, height: 10 }), normal: [], nightmare: [] },
     ];
-    for (const table of forged) {
+    const huntEntry = (fields) => ({ easy: [{ score: 5, width: 10, height: 10, monsters: 1, ...fields }], normal: [], nightmare: [] });
+    assert.equal(createScoreStore(fakeEnv().env).save({ escape: empty, shooter: huntEntry({}) }), true, 'témoin');
+    const forged = [
+      null,
+      undefined,
+      'v3~e:~n:~x:~E:~N:~X:',
+      empty,
+      { escape: empty },
+      { shooter: empty },
+      Object.create(emptyScoreBook()),
+      ...forgedTables.flatMap((table) => [{ escape: table, shooter: empty }, { escape: empty, shooter: table }]),
+      ...['1; Domain=evil', '1', 0, 6, 1.5, NaN, null, undefined, [1]]
+        .map((monsters) => ({ escape: empty, shooter: huntEntry({ monsters }) })),
+      { escape: empty, shooter: huntEntry({ score: '5; Path=/' }) },
+    ];
+    for (const book of forged) {
       const { env, writes } = fakeEnv();
-      assert.equal(createScoreStore(env).save(table), false);
+      assert.equal(createScoreStore(env).save(book), false);
       assert.deepEqual(writes, []);
     }
     const blocked = fakeEnv({ throwOnWrite: true });
-    assert.equal(createScoreStore(blocked.env).save(emptyScoreTable()), false);
+    assert.equal(createScoreStore(blocked.env).save(emptyScoreBook()), false);
     const noLocation = { document: fakeEnv().env.document, location: null };
-    assert.equal(createScoreStore(noLocation).save(emptyScoreTable()), false);
+    assert.equal(createScoreStore(noLocation).save(emptyScoreBook()), false);
   });
 });

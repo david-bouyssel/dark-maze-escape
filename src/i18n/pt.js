@@ -62,6 +62,7 @@ export const pt = Object.freeze({
   'end.score': 'Pontuação: {value}',
   'end.scoreDetailSize': 'Labirinto {width} × {height}: {value} pontos',
   'end.scoreDetailDifficulty': 'Dificuldade {difficulty}: × {value}',
+  'end.scoreDetailMonsters': 'Monstros ({count}): × {value}',
   'end.scoreDetailTime': 'Rapidez: × {value}',
   'end.scoreRank': 'Novo recorde: {rank}.º lugar em {difficulty}!',
   'end.scoreRankFirst': 'Novo recorde: melhor pontuação em {difficulty}!',
@@ -169,5 +170,6 @@ export const pt = Object.freeze({
   'rules.shooterControlsTouch': 'Toque: à esquerda, ▲ ▼ para avançar ou recuar, ↺ ↻ para rodar. À direita, «Disparar» para lançar uma bola, «Passo lateral» transforma ↺ ↻ em passos laterais (◀ ▶), «Correr sempre» liga ou desliga a corrida, depois «Mapa» e «Pausa».',
   'rules.shooterGoal': 'A saída está trancada. Ela abre quando você tiver feito explodir tantos monstros quantos escolheu, de 1 a 5, na tela de escolha do labirinto. Um monstro destruído volta, e conta de novo. Depois, alcance a porta luminosa. Se um monstro tocar em você, você perde.',
   'rules.shooterFire': 'Dispare bolas com Ctrl, o clique esquerdo (rato capturado) ou «Disparar»: uma barra vermelha no topo da vista esvazia-se entre dois disparos, mais ou menos depressa conforme a dificuldade. Uma bola segue a direito e apaga-se contra uma parede; um monstro atingido explode.',
-  'rules.shooterRespawn': '2 segundos depois, o monstro renasce longe de si. O contador guarda o número de monstros abatidos, sem pontuação guardada.',
+  'rules.shooterRespawn': '2 segundos depois, o monstro renasce longe de si. O contador guarda o número de monstros abatidos.',
+  'rules.shooterScore': 'A pontuação de uma vitória combina o tamanho do labirinto, a dificuldade, o número de monstros escolhido (de × 1 a × 2) e a sua rapidez: cada segundo conta. Abater mais monstros do que o necessário não rende nada. As 5 melhores são guardadas por dificuldade, à parte das da Fuga, num cookie deste navegador.',
 });

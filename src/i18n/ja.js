@@ -61,6 +61,7 @@ export const ja = Object.freeze({
   'end.score': 'スコア：{value}',
   'end.scoreDetailSize': '{width} × {height}の迷路：{value}点',
   'end.scoreDetailDifficulty': '難易度「{difficulty}」：× {value}',
+  'end.scoreDetailMonsters': 'モンスター数（{count}）：× {value}',
   'end.scoreDetailTime': 'スピード：× {value}',
   'end.scoreRank': '新記録：「{difficulty}」で{rank}位！',
   'end.scoreRankFirst': '新記録：「{difficulty}」の最高スコア！',
@@ -168,5 +169,6 @@ export const ja = Object.freeze({
   'rules.shooterControlsTouch': 'タッチ操作：左側の▲ ▼で前進・後退、↺ ↻で旋回します。右側の「撃つ」でエネルギー弾を放ちます。「横移動」を使うと↺ ↻が横移動（◀ ▶）になり、「常に走る」で走りのオン・オフを切り替えます。ほかに「マップ」と「ポーズ」があります。',
   'rules.shooterGoal': '出口はロックされています。迷路選択画面で選んだ数（1～5）だけモンスターを爆破すると開きます。倒したモンスターは復活し、また倒せば数に加わります。出口が開いたら、光る扉へ向かいましょう。モンスターに触れると負けです。',
   'rules.shooterFire': 'Ctrl、左クリック（マウス固定中）、または「撃つ」でエネルギー弾を放ちます。画面上部の赤いバーは次の発射までの間に減っていき、その速さは難易度で変わります。弾はまっすぐ飛び、壁に当たると消えます。当たったモンスターは爆発します。',
-  'rules.shooterRespawn': '2秒後、モンスターは離れた場所で復活します。カウンターは撃破数を示します。スコアは保存されません。',
+  'rules.shooterRespawn': '2秒後、モンスターは離れた場所で復活します。カウンターは撃破数を示します。',
+  'rules.shooterScore': 'クリア時のスコアは、迷路の大きさ、難易度、選んだモンスター数（× 1～× 2）、速さで決まります。1秒が勝負です。必要な数より多く倒しても加点されません。難易度ごとに上位5件が、「脱出」とは別に、このブラウザーのCookieに保存されます。',
 });

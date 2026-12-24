@@ -13,7 +13,7 @@ import { shortestPath } from '../../src/game/pathfinding.js';
 import { createRound, stepRound } from '../../src/game/round.js';
 import { computeIntent, actionForCode } from '../../src/game/input.js';
 import { DIFFICULTY } from '../../src/game/difficulty.js';
-import { parseScoreTable } from '../../src/game/score.js';
+import { parseScoreBook } from '../../src/game/score.js';
 import { fr } from '../../src/i18n/fr.js';
 import { FRAME_MS, freshJar, loadMain, restoreGlobals, saveGlobals } from './main-dom.js';
 
@@ -64,9 +64,13 @@ function playWinningRun(app, atImage = {}) {
   });
 }
 
+/** Classement de la Fuite écrit en dernier ; celui de la Chasse doit rester vide. */
 function savedTable(jar) {
   const value = jar.writes.at(-1).split(';')[0];
-  return parseScoreTable(decodeURIComponent(value.slice(value.indexOf('=') + 1)));
+  const book = parseScoreBook(value.slice(value.indexOf('=') + 1));
+  assert.notEqual(book, null, 'texte écrit relisible sans décodage');
+  assert.deepEqual(Object.values(book.shooter).flat(), [], 'victoire en Fuite rangée en Chasse');
+  return book.escape;
 }
 
 /** Images demandées par pas d'horloge : 1 par boucle active. */

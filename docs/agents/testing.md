@@ -53,7 +53,9 @@ DOM se vérifient manuellement (voir plus bas).
 - Scores : une victoire écrit le cookie `labyrinthe_sombre_scores`, gardé après
   rechargement. Pour repartir d'un tableau vide avant des captures, `javascript_tool` :
   `document.cookie = 'labyrinthe_sombre_scores=; Path=/; Max-Age=0'`. Écran des scores :
-  `#title-scores-button` sur l'écran titre.
+  `#title-scores-button` sur l'écran titre, dans les deux versions. Exemple avec des scores de
+  Fuite et de Chasse, à poser à la racine du serveur puis recharger :
+  `document.cookie = 'labyrinthe_sombre_scores=v3~e:~n:3072_16_16~x:~E:~N:3053_16_16_3.1920_16_16_1~X:; Path=/'`.
 
 ## Écrire un test
 - Emplacement : `tests/unit/` (logique pure : `src/maze/`, `src/game/`,
@@ -123,8 +125,8 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/functional/plan-avant-partie.test.js` | `main.js` sous faux DOM : plan entier sans sortie ni joueur (chargement, génération, abandon, défaite), jamais dessiné en FPS, pause ou popin, abandon sans score ni replay puis manche neuve |
 | `tests/functional/quitter-partie.test.js` | popin « Quitter la partie ? » : ouverture, annulation, confirmation, clavier, souris capturée, perte de focus, tactile, langue, attributs ARIA, popin absente |
 | `tests/functional/replay-victoire.test.js` | simulation jusqu'à la victoire avec enregistrement (premier échantillon au départ, dernier dans la sortie, monstre identique) ; `main.js` sous faux DOM : bouton présent après victoire comme après défaite (titre « défaite » pour la seconde), entrée et sortie du replay, Échap -> écran de fin, « Rejouer » efface le replay |
-| `tests/unit/score.test.js` | `computeScore` (exemple du plan, facteurs, bornes, erreurs), `insertScore`, format v2 (v1 refusée, aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
-| `tests/unit/score-store.test.js` | faux `document` / `location` : `load` (absent, voisins, doublon, valeur invalide, getter qui lève), `save` (chaîne exacte, `Secure` en https, setter qui lève) |
+| `tests/unit/score.test.js` | `computeScore` et `computeShooterScore` (exemples des plans, facteurs, bornes, erreurs), `insertScore` (Fuite et Chasse), format v3 (v2 reprise, v1 refusée, aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
+| `tests/unit/score-store.test.js` | faux `document` / `location` : `load` (v3, v2, absent, voisins, doublon, valeur invalide, getter qui lève), `save` (chaîne exacte, `Secure` en https, setter qui lève) |
 | `tests/functional/fps-score.test.js` | `main.js` sous faux DOM et faux cookie : victoire -> écriture, relecture, écran des scores, cookie corrompu, défaite sans écriture |
 
 Dans `fps-renderer.js`, seul l'état `globalAlpha` du dessin des murs texturés est

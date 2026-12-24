@@ -131,6 +131,7 @@
             <p id="end-score-total" class="end-score-total" aria-hidden="true"></p>
             <p id="end-score-size"></p>
             <p id="end-score-difficulty"></p>
+            <p id="end-score-monsters" hidden></p>
             <p id="end-score-time"></p>
             <p id="end-score-rank" class="end-score-rank" hidden></p>
           </div>
@@ -146,6 +147,7 @@
                 <th scope="col" data-i18n="scores.rank"></th>
                 <th scope="col" data-i18n="scores.score"></th>
                 <th scope="col" data-i18n="scores.size"></th>
+                <th id="end-top-monsters" scope="col" data-i18n="form.monsters" hidden></th>
               </tr>
             </thead>
             <tbody id="end-top-body"></tbody>
@@ -187,6 +189,7 @@
 
       <section id="scores-screen" class="screen screen-scores" aria-labelledby="scores-title" hidden>
         <h1 id="scores-title" data-i18n="scores.title"></h1>
+        <p id="scores-variant" class="help" data-i18n="version.escape"></p>
         <table class="score-table">
           <caption data-i18n="difficulty.nightmare"></caption>
           <thead>
@@ -194,6 +197,7 @@
               <th scope="col" data-i18n="scores.rank"></th>
               <th scope="col" data-i18n="scores.score"></th>
               <th scope="col" data-i18n="scores.size"></th>
+              <th id="scores-monsters-nightmare" scope="col" data-i18n="form.monsters" hidden></th>
             </tr>
           </thead>
           <tbody id="scores-body-nightmare"></tbody>
@@ -205,6 +209,7 @@
               <th scope="col" data-i18n="scores.rank"></th>
               <th scope="col" data-i18n="scores.score"></th>
               <th scope="col" data-i18n="scores.size"></th>
+              <th id="scores-monsters-normal" scope="col" data-i18n="form.monsters" hidden></th>
             </tr>
           </thead>
           <tbody id="scores-body-normal"></tbody>
@@ -216,6 +221,7 @@
               <th scope="col" data-i18n="scores.rank"></th>
               <th scope="col" data-i18n="scores.score"></th>
               <th scope="col" data-i18n="scores.size"></th>
+              <th id="scores-monsters-easy" scope="col" data-i18n="form.monsters" hidden></th>
             </tr>
           </thead>
           <tbody id="scores-body-easy"></tbody>
@@ -271,6 +277,8 @@
               <li data-i18n="rules.difficultyNormal"></li>
               <li data-i18n="rules.difficultyNightmare"></li>
             </ul>
+            <h3 data-i18n="rules.scoreTitle"></h3>
+            <p data-i18n="rules.shooterScore"></p>
           </div>
           <h3 data-i18n="rules.shareTitle"></h3>
           <p data-i18n="rules.share"></p>

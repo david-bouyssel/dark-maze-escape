@@ -51,6 +51,18 @@ describe('parité des 9 locales avec fr', () => {
     assert.equal(fr['quit.cancel'], 'Continuer la partie');
     assert.equal(fr['quit.confirm'], 'Quitter');
   });
+  test('score de la Chasse : clés présentes et paramètres dans les 9 langues, plus de « sans score »', () => {
+    const noScore = {
+      fr: /score/i, en: /score/i, es: /puntuaci/i, it: /punteggi/i, de: /punkt|score/i,
+      pt: /pontua/i, zh: /分数|得分|计分/, ja: /スコア/, ko: /점수/,
+    };
+    for (const [code, loc] of Object.entries(ALL)) {
+      assert.deepEqual(params(loc['end.scoreDetailMonsters']), ['count', 'value'], code);
+      assert.deepEqual(params(loc['rules.shooterScore']), [], code);
+      assert.doesNotMatch(loc['rules.shooterRespawn'], noScore[code], code);
+    }
+    assert.equal(new Set(Object.values(ALL).map((loc) => loc['rules.shooterScore'])).size, LOCALE_CODES.length);
+  });
   test('aide « plan masqué » retirée : ni clé, ni élément, ni usage dans le code', () => {
     for (const [code, loc] of Object.entries(ALL)) assert.equal('setup.hiddenMap' in loc, false, code);
     for (const file of ['index.html', 'main.js']) {

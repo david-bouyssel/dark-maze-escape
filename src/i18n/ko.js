@@ -62,6 +62,7 @@ export const ko = Object.freeze({
   'end.score': '점수: {value}',
   'end.scoreDetailSize': '{width} × {height} 미로: {value}점',
   'end.scoreDetailDifficulty': '{difficulty} 난이도: × {value}',
+  'end.scoreDetailMonsters': '괴물 수({count}): × {value}',
   'end.scoreDetailTime': '속도: × {value}',
   'end.scoreRank': '신기록! {difficulty} 난이도 {rank}위!',
   'end.scoreRankFirst': '신기록! {difficulty} 난이도 최고 점수!',
@@ -169,5 +170,6 @@ export const ko = Object.freeze({
   'rules.shooterControlsTouch': '터치: 왼쪽의 ▲ ▼ 버튼으로 전진·후진하고, ↺ ↻ 버튼으로 회전합니다. 오른쪽의 “발사”로 에너지 구체를 쏩니다. “옆걸음”을 켜면 ↺ ↻ 버튼이 옆걸음(◀ ▶)으로 바뀝니다. “항상 달리기”는 달리기를 켜고 끄며, 그 밖에 “지도”와 “일시정지” 버튼이 있습니다.',
   'rules.shooterGoal': '출구는 잠겨 있습니다. 미로 선택 화면에서 고른 수(1~5)만큼 괴물을 터뜨리면 열립니다. 처치한 괴물은 되살아나며, 다시 처치하면 또 셉니다. 출구가 열리면 빛나는 문으로 가세요. 괴물에게 닿으면 패배합니다.',
   'rules.shooterFire': 'Ctrl 키, 왼쪽 클릭(마우스 고정 상태), “발사” 버튼으로 에너지 구체를 쏩니다. 화면 위쪽의 빨간 막대는 다음 발사까지 줄어들며, 그 속도는 난이도에 따라 다릅니다. 구체는 직선으로 날아가 벽에 닿으면 사라지고, 괴물에게 맞으면 괴물이 폭발합니다.',
-  'rules.shooterRespawn': '2초 후 괴물은 당신에게서 먼 곳에서 되살아납니다. 카운터에는 처치한 괴물 수가 표시되며, 점수는 저장되지 않습니다.',
+  'rules.shooterRespawn': '2초 후 괴물은 당신에게서 먼 곳에서 되살아납니다. 카운터에는 처치한 괴물 수가 표시됩니다.',
+  'rules.shooterScore': '탈출에 성공하면 미로 크기, 난이도, 선택한 괴물 수(× 1~× 2), 속도에 따라 점수가 매겨집니다. 1초 1초가 중요합니다. 필요한 수보다 더 많이 처치해도 점수는 오르지 않습니다. 난이도별 상위 5개 기록이 ‘탈출’ 모드와 별도로 이 브라우저의 쿠키에 저장됩니다.',
 });

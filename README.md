@@ -40,10 +40,10 @@ navigateur, et les drapeaux du pied de page en changent (sans stockage).
 Le champ « Lien de cette partie » donne une URL (`?seed=&w=&h=&d=`, plus `v` et `m` en Chasse) qui rouvre le même
 labyrinthe, avec la même sortie, le même monstre et la même difficulté.
 
-Chaque victoire en Fuite donne un score (taille du labyrinthe, difficulté, rapidité par rapport à
-une course parfaite jusqu'à la sortie). Les cinq
-meilleurs scores de chaque difficulté sont consultables depuis l'écran titre, avec la taille du
-labyrinthe. Ils sont gardés dans un cookie de ce navigateur (`labyrinthe_sombre_scores`),
+Chaque victoire donne un score (taille du labyrinthe, difficulté, rapidité par rapport à
+une course parfaite jusqu'à la sortie ; en Chasse, le nombre de monstres choisi compte aussi). Les cinq
+meilleurs scores de chaque difficulté, séparés entre Fuite et Chasse, sont consultables depuis
+l'écran titre, avec la taille du labyrinthe et, en Chasse, le nombre de monstres. Ils sont gardés dans un cookie de ce navigateur (`labyrinthe_sombre_scores`),
 limité au chemin de l'application : c'est le seul stockage du jeu.
 
 - Stack : HTML + JavaScript ES modules vanilla, sans bundler ni dépendance npm.

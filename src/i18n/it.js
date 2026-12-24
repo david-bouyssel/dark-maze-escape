@@ -62,6 +62,7 @@ export const it = Object.freeze({
   'end.score': 'Punteggio: {value}',
   'end.scoreDetailSize': 'Labirinto {width} × {height}: {value} punti',
   'end.scoreDetailDifficulty': 'Difficoltà {difficulty}: × {value}',
+  'end.scoreDetailMonsters': 'Mostri ({count}): × {value}',
   'end.scoreDetailTime': 'Rapidità: × {value}',
   'end.scoreRank': 'Nuovo record: {rank}º posto in {difficulty}!',
   'end.scoreRankFirst': 'Nuovo record: miglior punteggio in {difficulty}!',
@@ -169,5 +170,6 @@ export const it = Object.freeze({
   'rules.shooterControlsTouch': 'Tattile: a sinistra, ▲ ▼ per avanzare o indietreggiare, ↺ ↻ per girare. A destra, «Spara» per lanciare una sfera, «Passo laterale» trasforma ↺ ↻ in passi laterali (◀ ▶), «Corri sempre» attiva o disattiva la corsa, poi «Mappa» e «Pausa».',
   'rules.shooterGoal': 'L’uscita è chiusa. Si apre quando hai fatto esplodere tanti mostri quanti ne hai scelti, da 1 a 5, nella schermata di scelta del labirinto. Un mostro distrutto ritorna, e conta di nuovo. Poi raggiungi la porta luminosa. Se un mostro ti tocca, perdi.',
   'rules.shooterFire': 'Spara sfere con Ctrl, il clic sinistro (mouse catturato) o «Spara»: una barra rossa in alto nella vista si svuota tra due colpi, più o meno in fretta a seconda della difficoltà. Una sfera va dritta e si spegne contro un muro; un mostro colpito esplode.',
-  'rules.shooterRespawn': '2 secondi dopo, il mostro rinasce lontano da te. Il contatore tiene il numero di mostri uccisi, senza punteggio salvato.',
+  'rules.shooterRespawn': '2 secondi dopo, il mostro rinasce lontano da te. Il contatore tiene il numero di mostri uccisi.',
+  'rules.shooterScore': 'Il punteggio di una vittoria combina la dimensione del labirinto, la difficoltà, il numero di mostri scelto (da × 1 a × 2) e la tua rapidità: ogni secondo conta. Uccidere più mostri del necessario non dà nulla. I 5 migliori sono salvati per difficoltà, a parte da quelli della Fuga, in un cookie di questo browser.',
 });

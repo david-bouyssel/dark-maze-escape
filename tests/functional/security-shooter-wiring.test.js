@@ -3,7 +3,7 @@
 // cours, sans Ctrl/Meta/Alt ; keyup Espace bloqué seulement en partie (exception documentée) ;
 // mousedown/mouseup sur document jamais bloqués et robustes aux événements forgés ; bouton
 // tactile « fire » pris seulement en Chasse ; fin de partie : seule la répétition d'Espace
-// est bloquée ; aucun cookie écrit (score de la Chasse non stocké), aucun réseau, stockage
+// est bloquée ; aucun cookie écrit sans victoire (défaite, sortie), aucun réseau, stockage
 // navigateur ni écriture HTML.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -321,8 +321,8 @@ describe('sécurité du câblage de la Chasse dans main.js (DOM factice)', () =>
       assert.equal(key('keydown', 'Space').defaultPrevented, false, 'nouvel appui : bouton focalisé natif');
       assert.equal(key('keyup', 'Space').defaultPrevented, false, 'keyup natif en fin de partie');
       for (const fields of HOSTILE_MOUSE) assert.doesNotThrow(() => mouseButton('mousedown', fields));
-      assert.equal(elements.get('end-score').hidden !== false, true, 'aucun score affiché en Chasse');
-      assert.deepEqual(cookieWrites, [], 'Chasse : aucun cookie écrit');
+      assert.equal(elements.get('end-score').hidden !== false, true, 'aucun score affiché après une défaite');
+      assert.deepEqual(cookieWrites, [], 'défaite en Chasse : aucun cookie écrit');
     });
 
     test('Échap : sortie de FPS, plus aucun blocage d\'Espace', () => {

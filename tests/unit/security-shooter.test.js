@@ -54,12 +54,20 @@ describe('sécurité statique : nouveaux modules de la Chasse', () => {
     });
   }
 
-  test('main.js : un seul appel à recordScore, jamais en Chasse (cookie des scores inchangé)', () => {
+  test('main.js : un seul appel à recordScore, gardé par la victoire ; monstres pris dans la manche', () => {
     const code = stripComments(readFileSync(path.join(srcDir, 'main.js'), 'utf8'));
     const calls = code.match(/(?<!function\s)recordScore\(\)/g) ?? [];
     assert.equal(calls.length, 1, 'un seul site d\'appel de recordScore()');
-    assert.match(code, /won\s*&&\s*!isShooterRound\(round\)\s*\?\s*recordScore\(\)/,
-      'recordScore() doit rester gardé par !isShooterRound(round)');
+    assert.match(code, /lastScore\s*=\s*won\s*\?\s*recordScore\(\)\s*:\s*null/,
+      'recordScore() doit rester gardé par won');
+    const start = code.indexOf('function recordScore');
+    const body = code.slice(start, code.indexOf('\nfunction ', start + 1));
+    assert.match(body, /shooter\s*=\s*isShooterRound\(round\)/, 'version prise dans la manche');
+    assert.match(body, /shooter\s*\?\s*round\.killsRequired\s*:\s*null/, 'monstres pris dans la manche');
+    assert.doesNotMatch(body, /Input\b|\.value\b|currentVariant|isShooterVariant|getElementById/,
+      'valeur du formulaire ou de l\'interface dans le score');
+    assert.equal((code.match(/scoreStore\.save\(/g) ?? []).length, 1, 'une seule écriture des scores');
+    assert.equal((body.match(/scoreStore\.save\(/g) ?? []).length, 1, 'écriture hors de recordScore()');
   });
 
   test('main.js : écouteurs de tir sur document limités à mousedown/mouseup, sans capture ni passive forcés', () => {

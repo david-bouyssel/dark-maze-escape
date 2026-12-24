@@ -62,6 +62,7 @@ export const es = Object.freeze({
   'end.score': 'Puntuación: {value}',
   'end.scoreDetailSize': 'Laberinto {width} × {height}: {value} puntos',
   'end.scoreDetailDifficulty': 'Dificultad {difficulty}: × {value}',
+  'end.scoreDetailMonsters': 'Monstruos ({count}): × {value}',
   'end.scoreDetailTime': 'Rapidez: × {value}',
   'end.scoreRank': '¡Nuevo récord: puesto n.º {rank} en {difficulty}!',
   'end.scoreRankFirst': '¡Nuevo récord: mejor puntuación en {difficulty}!',
@@ -169,5 +170,6 @@ export const es = Object.freeze({
   'rules.shooterControlsTouch': 'Táctil: a la izquierda, ▲ ▼ para avanzar o retroceder, ↺ ↻ para girar. A la derecha, «Disparar» para lanzar una bola, «Paso lateral» convierte ↺ ↻ en pasos laterales (◀ ▶), «Correr siempre» activa o desactiva la carrera, y después «Mapa» y «Pausa».',
   'rules.shooterGoal': 'La salida está cerrada. Se abre cuando has hecho explotar tantos monstruos como elegiste, de 1 a 5, en la pantalla de elección de laberinto. Un monstruo destruido vuelve, y cuenta otra vez. Después, alcanza la puerta luminosa. Si un monstruo te toca, pierdes.',
   'rules.shooterFire': 'Dispara bolas con Ctrl, el clic izquierdo (ratón capturado) o «Disparar»: una barra roja en la parte superior de la vista se vacía entre dos disparos, más o menos rápido según la dificultad. Una bola avanza recta y se apaga contra un muro; un monstruo alcanzado explota.',
-  'rules.shooterRespawn': '2 segundos después, el monstruo renace lejos de ti. El contador guarda el número de monstruos abatidos, sin puntuación guardada.',
+  'rules.shooterRespawn': '2 segundos después, el monstruo renace lejos de ti. El contador guarda el número de monstruos abatidos.',
+  'rules.shooterScore': 'La puntuación de una victoria combina el tamaño del laberinto, la dificultad, el número de monstruos elegido (de × 1 a × 2) y tu rapidez: cada segundo cuenta. Abatir más monstruos de los necesarios no da nada. Las 5 mejores se guardan por dificultad, aparte de las de la Huida, en una cookie de este navegador.',
 });

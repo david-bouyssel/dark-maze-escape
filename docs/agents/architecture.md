@@ -25,7 +25,7 @@ src/                             # racine servie au navigateur (et seulement ell
     flags.js                     # FLAGS, createFlagSvg(doc, code) : drapeaux SVG dessinés en code
     i18n.js                      # t(key, params), applyTranslations(root), setLocale/getLocale/detectLocale/localeTag (attribut `lang`)
   storage/
-    score-store.js               # SCORE_COOKIE, createScoreStore({ document, location }) : load() / save(table), seul accès au cookie, ne lève jamais
+    score-store.js               # SCORE_COOKIE, createScoreStore({ document, location }) : load() / save(book) d'un ScoreBook (Fuite et Chasse), seul accès au cookie, ne lève jamais
   maze/
     random.js                    # PRNG déterministe mulberry32
     maze.js                      # génération, accès aux murs, constantes
@@ -50,7 +50,7 @@ src/                             # racine servie au navigateur (et seulement ell
     shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isExitLocked (porte fermée tant que kills < killsRequired), isShooterRoundOver, shooterRoundDanger, liveMonsters, fireCooldownFraction (part 0..1 du délai de tir restant, pour la barre)
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
     replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording (monsterSlots), recordReplaySample, recordReplayExplosion, finishReplay, replaySampleAt, replayExplosionsAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
-    score.js                     # score (pur) : SCORE, computeScore, emptyScoreTable, insertScore, serializeScoreTable, parseScoreTable (format v2, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./movement.js et ../maze/maze.js
+    score.js                     # score (pur) : SCORE, computeScore (Fuite), computeShooterScore (Chasse), emptyScoreTable, insertScore, emptyScoreBook, serializeScoreBook, parseScoreBook (format v3, lit aussi v2, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./game-variant.js, ./movement.js et ../maze/maze.js
     screens.js                   # écrans (pur, n'importe rien) : SCREEN (version, title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=&v=&m=, tout ou rien), buildShareUrl
   render/
@@ -113,15 +113,21 @@ Sens des dépendances : `main.js` -> `game/`, `render/`, `maze/`, `i18n/`, `audi
 
 Une seule persistance : le **cookie des meilleurs scores** (`labyrinthe_sombre_scores`,
 `Path` = répertoire de la page, `Max-Age` d'un an, `SameSite=Strict`, `Secure` en https, sans
-`Domain`). Format v2 : `v2~e:<entrées>~n:<entrées>~x:<entrées>` (facile, normal, cauchemar),
-entrée `<score>_<largeur>_<hauteur>`, entrées séparées par `.`, au plus 5 par niveau, triées.
-Lecture stricte, tout ou rien (400 caractères au plus) : valeur invalide ou version inconnue ->
-tableau vide. La v1 avait la même structure, mais une rapidité moins exigeante : ses scores ne
-sont pas comparables, donc elle est lue comme un tableau vide puis remplacée à la première
-victoire. Changer la formule du score impose de changer de version.
+`Domain`). Il contient un `ScoreBook` `{ escape, shooter }` : un classement par version. Format
+v3 : `v3~e:<F>~n:<F>~x:<F>~E:<C>~N:<C>~X:<C>` (facile, normal, cauchemar ; minuscules pour la
+Fuite, majuscules pour la Chasse), entrée Fuite `<score>_<largeur>_<hauteur>`, entrée Chasse
+`<score>_<largeur>_<hauteur>_<monstres>`, entrées séparées par `.`, au plus 5 par niveau, triées.
+Lecture stricte, tout ou rien (512 caractères au plus) : valeur invalide ou version inconnue ->
+deux classements vides. Une v2 valide (`v2~e:<F>~n:<F>~x:<F>`) est reprise : scores de Fuite
+conservés, Chasse vide ; la lecture n'écrit rien, le passage en v3 se fait à la première victoire.
+La v1 avait une rapidité moins exigeante : ses scores ne sont pas comparables, donc elle est lue
+comme vide. Changer une formule de score impose de changer de version.
 
 Rapidité : `timeFactor = sqrt(référence / temps)`, bornée à [0,2 ; 1], arrondie au centième.
 Référence : `exitDistance / (walkSpeed × runFactor)`, le plus court chemin en courant.
+Chasse (`computeShooterScore`, N = `round.killsRequired`) : même formule, multipliée par
+`1 + 0,25 × (N − 1)` ; la référence ajoute `(N − 1) × fireCooldown` du niveau. Les monstres
+tués au-delà de N et les tirs manqués ne comptent pas.
 
 Coordonnées `(x, y)` : `x` colonnes vers la
 droite, `y` lignes vers le bas, index de cellule `y * width + x`.
@@ -323,8 +329,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    courante, Fuite au chargement) ; un choix fixe `currentVariant` (aucune manche n'existe
    sur cet écran, labyrinthe gardé) puis ouvre TITLE ; « Changer de version » (`#title-version-button`) ramène à
    VERSION. `applyVariant()` paramètre les écrans selon la version (Chasse : phrase du titre,
-   « Meilleurs scores » masqué, sous-titre, champ « Monstres », règles `#rules-shooter` au lieu du
-   score, objectif FPS, légende du replay, bouton tactile « Tirer »). Écran titre TITLE
+   version affichée et colonne « Monstres » de l'écran des scores, sous-titre, champ
+   « Monstres », règles `#rules-shooter` au lieu de `#rules-escape`, objectif FPS, légende du replay, bouton tactile « Tirer »). Écran titre TITLE
    (`#title-screen`, illustration `drawTitleArt` en pixel art fixe (grille `TITLE_ART`, scène `shooter` en
    Chasse, `escape` en Fuite, libellé accessible basculé par `applyVariant()`), redessinée
    au `resize` tant que l'écran est visible), ou SETUP si l'URL contient un lien de partage
@@ -528,14 +534,16 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     Seule exception : la légende `captions.victory`, posée directement pendant l'animation
     de victoire et vidée à l'affichage de l'écran de fin.
 
-15. Scores : `main.js` charge le tableau au démarrage (`scoreStore.load()`) et le garde en
-    mémoire. À la victoire, `endRound()` appelle `computeScore` (niveau figé par
-    `startRound()`), `insertScore` puis `save` ; `showEndScreen()` affiche `#end-score`
+15. Scores : `main.js` charge le `ScoreBook` au démarrage (`scoreStore.load()`) et le garde en
+    mémoire. À la victoire, `endRound()` appelle `recordScore()` : `computeScore` en Fuite,
+    `computeShooterScore` en Chasse (niveau figé par `startRound()`, nombre de monstres
+    `round.killsRequired`), `insertScore` dans le classement de la version, puis `save` ; `showEndScreen()` affiche `#end-score`
     (décompte par une boucle dédiée `scoreLoop`, total direct avec
     `prefers-reduced-motion` ou au retour du replay, valeur finale annoncée par
     `#round-status`). Défaite : bloc masqué. Écran SCORES (bouton du titre ; retour par
-    bouton ou Échap) : trois tableaux (cauchemar, normal, facile) remplis par
-    `createElement` et `textContent`.
+    bouton ou Échap) : trois tableaux (cauchemar, normal, facile) de la version courante
+    (`#scores-variant`), remplis par `createElement` et `textContent` ; quatrième colonne
+    « Monstres » en Chasse seulement, comme dans `#end-top`.
 16. Version Chasse (`currentVariant === 'shooter'`, plan `docs/design/version-tir.md`) :
     `startRound()` crée `createShooterRound({ ..., monsterCount })` (champ `#maze-monsters`,
     liste blanche `isMonsterCount`, 1 par défaut) au lieu de `createRound`, et un
@@ -555,9 +563,9 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     sons (bong, alerte, cri : `selectLoudestEvent` pour le panoramique ; `playShot` au centre ;
     `playExplosion(explosionGain(d), pan)` ; `playRespawn`), légendes de tous les événements.
     Rendu : monstres vivants, boules (`elevation` 0,39, `emissive`) et explosions
-    (`explosionFrameSprite`), danger `shooterRoundDanger`. Fin : pas de score ni d'écriture
-    du tableau des scores (`lastScore = null`), ligne `#end-stat-kills`, message
-    `end.lostMessageShooter`. Replay : `monsters` (liste) et `explosions` passés à `drawMaze`.
+    (`explosionFrameSprite`), danger `shooterRoundDanger`. Fin : score comme en
+    Fuite (point 15), avec la ligne `#end-score-monsters` ; ligne `#end-stat-kills` ; défaite :
+    ni score ni écriture, message `end.lostMessageShooter`. Replay : `monsters` (liste) et `explosions` passés à `drawMaze`.
     Ctrl : en Fuite, `FIRE` est filtré (`boundKeyDownAction` renvoie null : touche non
     liée). Espace n'est plus liée mais, partie en cours et hors pause (les deux versions),
     `preventDefault()` sur `keydown` **et** `keyup` d'Espace (`isSpaceBlocked`, exception

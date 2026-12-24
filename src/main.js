@@ -56,7 +56,7 @@ import { DEFAULT_DIFFICULTY, DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './
 import { buildShareUrl, parseNonNegativeInteger, parseShareParams, SHARE_STATUS } from './game/share-link.js';
 import { exploredRatio, formatDistance, formatDuration } from './game/round-stats.js';
 import { SCREEN, navigate } from './game/screens.js';
-import { SCORE, computeScore, insertScore, scoreCountUp } from './game/score.js';
+import { SCORE, computeScore, computeShooterScore, insertScore, scoreCountUp } from './game/score.js';
 import { createScoreStore } from './storage/score-store.js';
 import {
   REPLAY,
@@ -169,6 +169,10 @@ const endScore = document.getElementById('end-score');
 const endScoreTotal = document.getElementById('end-score-total');
 const endScoreSize = document.getElementById('end-score-size');
 const endScoreDifficulty = document.getElementById('end-score-difficulty');
+/** Chasse : ligne et colonnes « Monstres » (facultatives, masquées en Fuite). */
+const endScoreMonsters = document.getElementById('end-score-monsters');
+const endTopMonsters = document.getElementById('end-top-monsters');
+const scoreMonsterHeaders = SCORE_TABLE_ORDER.map((id) => document.getElementById(`scores-monsters-${id}`));
 const endScoreTime = document.getElementById('end-score-time');
 const endScoreRank = document.getElementById('end-score-rank');
 const endTop = document.getElementById('end-top');
@@ -195,6 +199,7 @@ const versionEscapeCanvas = document.getElementById('version-escape-canvas');
 const versionShooterCanvas = document.getElementById('version-shooter-canvas');
 const titleNewGameButton = document.getElementById('title-new-game-button');
 const titleScoresButton = document.getElementById('title-scores-button');
+const scoresVariant = document.getElementById('scores-variant');
 const scoresBackButton = document.getElementById('scores-back-button');
 const scoreBodies = new Map(SCORE_TABLE_ORDER.map((id) => [id, document.getElementById(`scores-body-${id}`)]));
 const gameScreen = document.getElementById('game-screen');
@@ -312,13 +317,16 @@ const scoreStore = createScoreStore({
   // No location (non-browser host): a neutral one.
   location: globalThis.location ?? { pathname: '/', protocol: 'file:' },
 });
-/** Meilleurs scores (ScoreTable gelé) : lus au démarrage, gardés en mémoire même si l'écriture échoue. */
-let scoreTable = scoreStore.load();
+/**
+ * Meilleurs scores (ScoreBook gelé, un classement par version) : lus au démarrage, gardés en
+ * mémoire même si l'écriture échoue.
+ */
+let scoreBook = scoreStore.load();
 /** Niveau de la manche courante, figé par startRound(). */
 let roundDifficulty = DEFAULT_DIFFICULTY;
 /**
- * Score de la dernière manche gagnée ({ result, rank, difficulty, width, height, counted }) ;
- * null après une défaite. `counted` : le décompte a déjà été montré (retour du replay).
+ * Score de la dernière manche gagnée ({ result, rank, variant, difficulty, width, height,
+ * monsters, counted }) ; monsters : null en Fuite. null après une défaite. `counted` : le décompte a déjà été montré (retour du replay).
  */
 let lastScore = null;
 /** Temps écoulé du décompte du score (s). */
@@ -530,17 +538,20 @@ function setI18nAriaKey(element, key) {
 }
 
 /**
- * Applique la version courante aux écrans : titre (phrase, scores), choix du labyrinthe
+ * Applique la version courante aux écrans : titre (phrase), scores, choix du labyrinthe
  * (sous-titre, champ « Monstres »), règles, objectif FPS, légende du replay, bouton tactile.
  */
 function applyVariant() {
   const shooter = isShooterVariant();
-  titleScoresButton.hidden = shooter;
   setI18nKey(titleTagline, shooter ? 'title.taglineShooter' : 'title.tagline');
   setI18nKey(gameSubtitle, shooter ? 'app.subtitleShooter' : 'app.subtitle');
   renderFpsGoal();
   setI18nKey(replayLegend, shooter ? 'replay.legendShooter' : 'replay.legend');
   setI18nAriaKey(titleCanvas, shooter ? 'title.artLabelShooter' : 'title.artLabel');
+  setI18nKey(scoresVariant, shooter ? 'version.shooter' : 'version.escape');
+  for (const header of scoreMonsterHeaders) {
+    setHidden(header, !shooter);
+  }
   setHidden(monstersField, !shooter);
   setHidden(rulesShooter, !shooter);
   setHidden(rulesEscape, shooter);
@@ -1130,25 +1141,31 @@ function renderScoreTotal(value) {
 }
 
 /**
- * Calcule le score de la manche gagnée, l'insère dans le tableau et enregistre celui-ci.
+ * Calcule le score de la manche gagnée, l'insère dans le classement de sa version et enregistre
+ * les classements. Chasse : le nombre de monstres est celui de la manche, jamais du formulaire.
  * Une seule fois par victoire (endRound), même si l'écran de fin n'est jamais affiché.
  * @returns {object | null} valeur de lastScore ; null si le score n'a pas pu être calculé
  */
 function recordScore() {
   const { width, height } = currentMaze;
   const difficulty = roundDifficulty;
+  const shooter = isShooterRound(round);
+  const variant = shooter ? GAME_VARIANT.SHOOTER : GAME_VARIANT.ESCAPE;
+  const monsters = shooter ? round.killsRequired : null;
   try {
-    const result = computeScore({
+    const input = {
       width,
       height,
       difficulty,
       elapsed: round.stats.elapsed,
       exitDistance: currentExit.distance,
-    });
-    const { table, rank } = insertScore(scoreTable, difficulty, { score: result.total, width, height });
-    scoreTable = table;
-    scoreStore.save(table);
-    return { result, rank, difficulty, width, height, counted: false };
+    };
+    const result = shooter ? computeShooterScore({ ...input, monsterCount: monsters }) : computeScore(input);
+    const entry = { score: result.total, width, height, monsters };
+    const { table, rank } = insertScore(scoreBook[variant], difficulty, entry, variant);
+    scoreBook = Object.freeze({ ...scoreBook, [variant]: table });
+    scoreStore.save(scoreBook);
+    return { result, rank, variant, difficulty, width, height, monsters, counted: false };
   } catch {
     // Unexpected values: the end screen is shown without a score.
     return null;
@@ -1164,9 +1181,11 @@ function renderEndTop() {
   if (lastScore === null) {
     return;
   }
+  const shooter = lastScore.variant === GAME_VARIANT.SHOOTER;
+  setHidden(endTopMonsters, !shooter);
   endTopTitle.textContent = t('end.topTitle', { difficulty: t(`difficulty.${lastScore.difficulty}`) });
   const currentIndex = lastScore.rank === null ? -1 : lastScore.rank - 1;
-  const rows = scoreTable[lastScore.difficulty].map(({ score, width, height }, index) => {
+  const rows = scoreBook[lastScore.variant][lastScore.difficulty].map((entry, index) => {
     const rankCell = createCell('td', String(index + 1));
     const row = document.createElement('tr');
     if (index === currentIndex) {
@@ -1175,11 +1194,7 @@ function renderEndTop() {
       marker.className = 'sr-only';
       rankCell.append(' ', marker);
     }
-    row.replaceChildren(
-      rankCell,
-      createCell('td', formatNumber(score)),
-      createCell('td', t('scores.sizeValue', { width, height })),
-    );
+    row.replaceChildren(rankCell, ...createEntryCells(entry, shooter));
     return row;
   });
   endTopBody.replaceChildren(...rows);
@@ -1221,18 +1236,30 @@ function renderEndScoreTexts() {
   if (lastScore === null) {
     return;
   }
-  const { result, rank, width, height } = lastScore;
+  const { result, rank, width, height, monsters } = lastScore;
   const difficulty = t(`difficulty.${lastScore.difficulty}`);
   endScoreSize.textContent = t('end.scoreDetailSize', { width, height, value: formatNumber(result.base) });
   endScoreDifficulty.textContent = t('end.scoreDetailDifficulty', {
     difficulty,
     value: formatNumber(result.difficultyFactor),
   });
+  renderEndScoreMonsters(result, monsters);
   endScoreTime.textContent = t('end.scoreDetailTime', { value: formatNumber(result.timeFactor) });
   endScoreRank.hidden = rank === null;
   endScoreRank.textContent = rank === null
     ? ''
     : t(rank === 1 ? 'end.scoreRankFirst' : 'end.scoreRank', { rank, difficulty });
+}
+
+/** Ligne « Monstres » du détail : Chasse seulement (monsters null en Fuite). */
+function renderEndScoreMonsters(result, monsters) {
+  if (endScoreMonsters === null) {
+    return;
+  }
+  endScoreMonsters.hidden = monsters === null;
+  endScoreMonsters.textContent = monsters === null
+    ? ''
+    : t('end.scoreDetailMonsters', { count: monsters, value: formatNumber(result.monsterFactor) });
 }
 
 function createCell(tag, text) {
@@ -1241,21 +1268,30 @@ function createCell(tag, text) {
   return cell;
 }
 
-/** Remplit les trois tableaux des meilleurs scores (textContent uniquement). */
+/** Cellules d'un score après le rang : score, taille, et nombre de monstres en Chasse. */
+function createEntryCells({ score, width, height, monsters }, shooter) {
+  const cells = [
+    createCell('td', formatNumber(score)),
+    createCell('td', t('scores.sizeValue', { width, height })),
+  ];
+  if (shooter) {
+    cells.push(createCell('td', String(monsters)));
+  }
+  return cells;
+}
+
+/** Remplit les trois tableaux des meilleurs scores de la version courante (textContent uniquement). */
 function renderScoreTables() {
+  const shooter = isShooterVariant();
   for (const [difficulty, body] of scoreBodies) {
-    const rows = scoreTable[difficulty].map(({ score, width, height }, index) => {
+    const rows = scoreBook[currentVariant][difficulty].map((entry, index) => {
       const row = document.createElement('tr');
-      row.replaceChildren(
-        createCell('td', String(index + 1)),
-        createCell('td', formatNumber(score)),
-        createCell('td', t('scores.sizeValue', { width, height })),
-      );
+      row.replaceChildren(createCell('td', String(index + 1)), ...createEntryCells(entry, shooter));
       return row;
     });
     if (rows.length === 0) {
       const cell = createCell('td', t('scores.empty'));
-      cell.colSpan = 3;
+      cell.colSpan = shooter ? 4 : 3;
       const row = document.createElement('tr');
       row.replaceChildren(cell);
       rows.push(row);
@@ -1453,8 +1489,7 @@ function endRound() {
   // the round can be replayed.
   recordReplay(true);
   lastReplay = replayRecording !== null ? finishReplay(replayRecording) : null;
-  // Hunt: no score computed nor saved (the best scores stay those of the Escape version).
-  lastScore = won && !isShooterRound(round) ? recordScore() : null;
+  lastScore = won ? recordScore() : null;
   // Victory: the fanfare, defeat: the slurp; each plays over the end screen and cuts every
   // other sound. Refused (muted, no audio): sounds suspended.
   const finalePlayed = won ? monsterAudio.playVictory() : monsterAudio.playSlurp();
