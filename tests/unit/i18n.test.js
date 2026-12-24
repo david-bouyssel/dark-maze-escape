@@ -13,7 +13,7 @@ const EXPECTED = {
   'form.width': 'Largeur',
   'form.height': 'Hauteur',
   'form.seed': 'Graine (optionnelle)',
-  'form.generate': 'Générer',
+  'form.generate': 'Changer le plan',
   'info.current': 'Graine : {seed} — {width} × {height}',
   'canvas.label': 'Vue de dessus du labyrinthe',
   'errors.size': 'La largeur et la hauteur doivent être des nombres entiers entre {min} et {max}.',
@@ -49,7 +49,7 @@ test('textes conformes au plan (section 5)', () => {
 
 test('form.newMaze retiré : le bouton de l\'écran de choix n\'existe plus, end.newMaze reste', () => {
   assert.equal(Object.hasOwn(fr, 'form.newMaze'), false);
-  assert.equal(fr['end.newMaze'], 'Nouveau labyrinthe');
+  assert.equal(fr['end.newMaze'], 'Jouer un autre labyrinthe');
 });
 
 test('t sans paramètre renvoie le texte', () => {
@@ -88,8 +88,8 @@ test('index.html : aucun texte alphabétique visible en dur', () => {
 // --- Vue FPS (plan docs/design/vue-fps.md §5) ---
 
 const EXPECTED_FPS = {
-  'fps.enter': 'Jouer',
-  'fps.exit': 'Retour au choix de labyrinthe',
+  'fps.enter': 'Jouer ce labyrinthe',
+  'fps.exit': 'Quitter la partie',
   'canvas.labelFps': 'Vue à la première personne dans le labyrinthe',
   'canvas.labelFpsMap': 'Carte des zones explorées du labyrinthe',
 };
@@ -146,8 +146,8 @@ const EXPECTED_END = {
   'end.wonMessage': 'Tu as trouvé la sortie du labyrinthe.',
   'end.lostTitle': 'Attrapé !',
   'end.lostMessage': 'Le monstre t’a rattrapé avant la sortie.',
-  'end.replay': 'Rejouer',
-  'end.newMaze': 'Nouveau labyrinthe',
+  'end.replay': 'Rejouer ce labyrinthe',
+  'end.newMaze': 'Jouer un autre labyrinthe',
 };
 
 test('sortie : clés fps.goal et end.* présentes, non vides, textes du plan', () => {
@@ -208,10 +208,10 @@ test('tactile : index.html, chaque data-i18n et data-i18n-aria-label a sa clé',
 
 // Couper le son (T9, plan docs/design/couper-son.md, section Textes) : libellés du bouton.
 test('couper le son : sound.mute et sound.unmute au texte du plan, bouton en data-i18n', () => {
-  assert.equal(fr['sound.mute'], 'Couper le son (X)');
-  assert.equal(fr['sound.unmute'], 'Rétablir le son (X)');
-  assert.equal(t('sound.mute'), 'Couper le son (X)');
-  assert.equal(t('sound.unmute'), 'Rétablir le son (X)');
+  assert.equal(fr['sound.mute'], 'Couper le son (touche X)');
+  assert.equal(fr['sound.unmute'], 'Rétablir le son (touche X)');
+  assert.equal(t('sound.mute'), 'Couper le son (touche X)');
+  assert.equal(t('sound.unmute'), 'Rétablir le son (touche X)');
   const html = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
   assert.match(html, /id=["']sound-toggle-button["'][^>]*data-i18n=["']sound\.mute["']/);
 });
@@ -387,9 +387,9 @@ const EXPECTED_SCREENS = {
   'title.rules': 'Règles du jeu',
   'title.artLabel': 'Un labyrinthe plongé dans le noir, où rôde le monstre',
   'title.tagline': 'Trouve la sortie. Ne te fais pas attraper.',
-  'setup.back': 'Retour à l’écran titre',
-  'fps.enter': 'Jouer',
-  'fps.exit': 'Retour au choix de labyrinthe',
+  'setup.back': 'Écran titre',
+  'fps.enter': 'Jouer ce labyrinthe',
+  'fps.exit': 'Quitter la partie',
 };
 
 test('écrans : clés title.* et setup.back avec les textes du plan', () => {

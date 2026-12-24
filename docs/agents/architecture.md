@@ -338,14 +338,14 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    si absent ou lien invalide ; `m` choisit le nombre de monstres). `showScreen(next)` applique
    `navigate(currentScreen, next)` (transition refusée -> rien), masque les sections
    (`#title-screen`, `#scores-screen`, `#rules-screen` ; `#game-screen` visible pour SETUP,
-   PLAY, REPLAY) et place le focus (TITLE -> « Nouvelle partie », SETUP -> « Jouer »).
+   PLAY, REPLAY) et place le focus (TITLE -> « Nouvelle partie », SETUP -> « Jouer ce labyrinthe »).
    « Nouvelle partie » -> SETUP (aucune régénération), « Retour à l'écran titre »
    (`#setup-back-button`) -> TITLE (aucune manche à conserver). `viewMode === 'fps'` si et seulement
    si `currentScreen === PLAY` : `enterFps()` / `exitFps()` posent PLAY / SETUP eux-mêmes,
    leurs gardes ne testent que `viewMode`. Pas d'Échap sur l'écran de choix. « Règles du jeu » (`#title-rules-button`) -> RULES : boîte modale
    (`#rules-screen`, voile, panneau `.rules-dialog` qui défile seul) par-dessus l'écran titre, rendu
    inerte (`titleScreen.inert`) et laissé visible derrière. Fermeture (« Fermer », Échap, clic sur le voile) -> TITLE.
-3. Soumission (clic « Générer » ou Entrée) : si le champ graine est vide ou égal à la graine du
+3. Soumission (clic « Changer le plan » ou Entrée) : si le champ graine est vide ou égal à la graine du
    labyrinthe affiché, `main.js` tire une graine au hasard (`forceRandomSeed`) ; sinon il reproduit
    la graine saisie. `main.js` valide les champs (entiers, `MAZE_LIMITS`, `MAX_SEED`) ; si invalide,
    affiche un texte de ressource dans la zone `role="alert"` et conserve le labyrinthe précédent.
@@ -360,7 +360,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    dessus (`drawTopView()`) dessine le labyrinthe entier par `drawMaze(canvas, maze)` sans
    option : jamais la sortie, le départ, le joueur ni le monstre, même après une manche. Le
    plan n'est jamais dessiné pendant une manche.
-7. « Jouer » (`#fps-enter-button`) : toujours une manche neuve par `startRound()` (échec de
+7. « Jouer ce labyrinthe » (`#fps-enter-button`) : toujours une manche neuve par `startRound()` (échec de
    `createRound` -> `errors.round`, on reste en vue de dessus), `viewMode = 'fps'`, formulaire et
    bouton d'entrée masqués (`hidden`), bouton de sortie, aide et objectif (`#fps-goal`)
    affichés, `aria-label` du canvas -> `canvas.labelFps`, ensemble des actions vidé,

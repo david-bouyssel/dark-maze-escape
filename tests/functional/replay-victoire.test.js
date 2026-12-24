@@ -280,8 +280,8 @@ function openReplay() {
 
 describe('main.js : accès au replay', () => {
   test('textes du plan (fr.js)', () => {
-    assert.equal(fr['end.replayGame'], 'Revoir la partie');
-    assert.equal(fr['replay.close'], 'Retour au bilan');
+    assert.equal(fr['end.replayGame'], 'Voir le film de la partie');
+    assert.equal(fr['replay.close'], 'Retour au résultat');
     assert.equal(fr['replay.speed'], 'Vitesse ×{value}');
     assert.equal(fr['replay.time'], '{current} / {total}');
     assert.equal(fr['replay.titleLost'], 'Replay de ta défaite');
@@ -373,6 +373,19 @@ describe('main.js : accès au replay', () => {
     assert.equal(el('pause-screen').hidden, true);
     el('replay-close-button').emit('click');
     assert.equal(endVisible(), true);
+  });
+
+  test('bouton du haut : « Retour au plan » en fin de manche, « Quitter la partie » en jeu', () => {
+    const exit = el('fps-exit-button');
+    assert.equal(exit.textContent, fr['fps.exitOver']);
+    assert.equal(exit.attributes['data-icon'], 'map');
+    el('replay-button').emit('click');
+    assert.equal(exit.textContent, fr['fps.exit']);
+    assert.equal(exit.attributes['data-icon'], 'door');
+    winRound();
+    assert.equal(exit.textContent, fr['fps.exitOver']);
+    openReplay();
+    el('replay-close-button').emit('click');
   });
 
   test('« Rejouer » efface le replay : pendant la nouvelle manche, « Revoir la partie » sans effet', () => {

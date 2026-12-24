@@ -5,8 +5,8 @@ fichiers liés dans `docs/agents/`.
 
 ## Résumé du projet
 FPS « sombre » qui s'exécute dans le navigateur (version sombre). Deux versions au choix sur un écran de version ouvert au chargement (non mémorisé) : **Fuite** (le jeu décrit ci-dessous) et **Chasse** (mêmes écrans, 1 à 5 monstres, tir de boules avec Ctrl, clic gauche souris capturée ou bouton tactile « Tirer », un monstre touché explose puis réapparaît loin 2 s plus tard, compteur de tués, sons tir/explosion/réapparition synthétisés et sous-titrés, sortie verrouillée (porte rouge) tant que le nombre de monstres tués n'atteint pas le nombre choisi ; manche pure `src/game/shooter-round.js`, lien `v=shooter&m=<n>`). Parcours en écrans (`src/game/screens.js`) : écran titre
-(illustration pixel art générée en code : couloir en fausse 3D, monstre qui se penche d'un angle en Fuite, monstre entier touché par une boule qui explose en Chasse, « Nouvelle partie » ; l'écran de version présente deux cartes illustrées, Fuite et Chasse), écran de choix du labyrinthe (« Jouer »,
-« Retour à l'écran titre » ; le plan y est entier, sans sortie ni départ), puis la partie (« Retour au choix de labyrinthe ») ; un lien partagé ouvre directement l'écran de choix.
+(illustration pixel art générée en code : couloir en fausse 3D, monstre qui se penche d'un angle en Fuite, monstre entier touché par une boule qui explose en Chasse, « Nouvelle partie » ; l'écran de version présente deux cartes illustrées, Fuite et Chasse), écran de choix du labyrinthe (« Jouer ce labyrinthe »,
+« Écran titre » ; le plan y est entier, sans sortie ni départ), puis la partie (« Quitter la partie », puis « Retour au plan » une fois la manche finie) ; un lien partagé ouvre directement l'écran de choix.
 Génération et affichage (vue de dessus, canvas 2D, palette sombre)
 d'un labyrinthe aléatoire à boucles (plusieurs chemins pour semer le monstre), reproductible par graine. Balade en vue à la première
 personne (raycasting sur canvas 2D, commandes au clavier façon Doom (flèches seules : ↑ ↓ avancer/reculer, ← → tourner, Alt + ← → pas de côté, Ctrl tirer en Chasse, Maj courir), rotation à la souris après un clic dans la vue (Échap libère la souris), et boutons tactiles à l'écran pour mobile)
@@ -16,7 +16,7 @@ procéduralement (motifs générés en code, sans fichier image), sol carrelé e
 plein écran avec la touche Tab, zones explorées seulement). Sortie déterministe par
 graine (cul-de-sac le plus éloigné du départ, porte lumineuse en FPS, marqueur en vue de
 dessus et sur l'automap) : y entrer en FPS donne la victoire et un écran de fin
-(« Rejouer », « Nouveau labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
+(« Rejouer ce labyrinthe », « Jouer un autre labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
 focus), fenêtre de règles, bilan de fin (temps, part explorée, distance), replay de la
 partie vu de dessus, sous-titres des sons et bascule du son (touche X), « toujours courir » (Verr Maj). Interface
 en 9 langues (français, anglais, espagnol, italien, allemand, portugais, chinois simplifié, japonais, coréen ; `src/i18n/fr.js`, `en.js`, `es.js`, `it.js`, `de.js`, `pt.js`, `zh.js`, `ja.js`, `ko.js`), langue choisie d'après le navigateur et

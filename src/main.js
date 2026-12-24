@@ -513,6 +513,17 @@ function setHidden(element, hidden) {
   }
 }
 
+/** Pictogramme d'un bouton (attribut data-icon, dessiné par styles.css). */
+function setIcon(button, icon) {
+  button.setAttribute('data-icon', icon);
+}
+
+/** Bouton du haut : « Quitter la partie » en cours de manche, « Retour au plan » après la fin. */
+function renderExitButton(over) {
+  setI18nKey(fpsExitButton, over ? 'fps.exitOver' : 'fps.exit');
+  setIcon(fpsExitButton, over ? 'map' : 'door');
+}
+
 /**
  * Change la clé de traduction d'un élément facultatif (attribut data-i18n, relu par
  * applyTranslations au changement de langue) et affiche son texte.
@@ -1475,6 +1486,7 @@ function startRound() {
   renderFpsGoal();
   renderKillCounter();
   renderFireCooldown();
+  renderExitButton(false);
   return true;
 }
 
@@ -1484,6 +1496,7 @@ function startRound() {
  */
 function endRound() {
   gameLoop.stop();
+  renderExitButton(true);
   const won = round.state.status === GAME_STATUS.WON;
   // Final position (inside the exit on a victory, at the monster on a defeat); won or lost,
   // the round can be replayed.
@@ -1678,6 +1691,7 @@ function updateReplayControls() {
   const duration = lastReplay === null ? 0 : lastReplay.duration;
   replayPlayButton.textContent = t(playing ? 'replay.pause' : 'replay.play');
   replayPlayButton.setAttribute('aria-pressed', String(playing));
+  setIcon(replayPlayButton, playing ? 'pause' : 'play');
   replaySpeedButton.textContent = t('replay.speed', { value: REPLAY.speeds[speedIndex] });
   replayTime.textContent = t('replay.time', {
     current: formatDuration(Math.min(time, duration)),
@@ -2077,6 +2091,7 @@ function toggleSound() {
   const muted = monsterAudio.isMuted();
   soundToggleButton.textContent = t(muted ? 'sound.unmute' : 'sound.mute');
   soundToggleButton.setAttribute('aria-pressed', String(muted));
+  setIcon(soundToggleButton, muted ? 'sound-off' : 'sound-on');
 }
 
 /** aria-pressed du bouton tactile « Toujours courir » suit le mode : pressé = activé. */

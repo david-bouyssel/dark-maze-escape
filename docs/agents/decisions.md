@@ -87,3 +87,5 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
    manche (`docs/design/plan-avant-partie.md`).
 8. Chinois, japonais et coréen (`docs/design/langues-zh-ja-ko.md`).
 9. Score et top 5 en Chasse, cookie v3 (`docs/design/score-chasse.md`).
+10. Boutons : pictogramme (polygones CSS, sans `url(`) et libellé explicite, après un test par
+    une personne qui ne comprenait pas le sens de certains boutons.

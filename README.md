@@ -15,7 +15,7 @@ traverse toute la chaîne d'agents, de la conception au commit.
 ## Le jeu
 
 Parcours : choix de la version sur deux cartes illustrées, écran titre (« Nouvelle partie »),
-écran de choix du labyrinthe, puis la partie (« Jouer »).
+écran de choix du labyrinthe, puis la partie (« Jouer ce labyrinthe »).
 
 Deux versions :
 
@@ -64,7 +64,7 @@ Commandes en vue FPS (schéma Doom, flèches seules, mêmes touches sur tous les
 | Carte plein écran (zones explorées) | Tab |
 | Pause / reprise | P (ou le bouton « Reprendre ») |
 | Couper / rétablir le son | X |
-| Quitter la partie (confirmation demandée, la partie en cours est perdue) | Échap (ou le bouton « Retour au choix de labyrinthe ») |
+| Quitter la partie (confirmation demandée, la partie en cours est perdue) | Échap (ou le bouton « Quitter la partie ») |
 
 Sur écran tactile, des boutons à l'écran reprennent ces actions : ▲ ▼ (avancer, reculer),
 ↺ ↻ (tourner), « Pas de côté » (↺ ↻ font alors un pas de côté), « Toujours courir », « Carte »,

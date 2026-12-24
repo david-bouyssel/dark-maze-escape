@@ -49,7 +49,7 @@ describe('parité des 9 locales avec fr', () => {
     }
     assert.equal(fr['quit.title'], 'Quitter la partie ?');
     assert.equal(fr['quit.cancel'], 'Continuer la partie');
-    assert.equal(fr['quit.confirm'], 'Quitter');
+    assert.equal(fr['quit.confirm'], 'Quitter la partie');
   });
   test('score de la Chasse : clés présentes et paramètres dans les 9 langues, plus de « sans score »', () => {
     const noScore = {

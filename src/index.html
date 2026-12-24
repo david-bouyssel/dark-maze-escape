@@ -37,10 +37,10 @@
           <canvas id="title-canvas" role="img" data-i18n-aria-label="title.artLabel"></canvas>
         </div>
         <div class="title-buttons">
-          <button id="title-new-game-button" type="button" class="button button-primary" data-i18n="title.newGame"></button>
-          <button id="title-scores-button" type="button" class="button button-secondary" data-i18n="title.scores"></button>
-          <button id="title-rules-button" type="button" class="button button-secondary" data-i18n="title.rules"></button>
-          <button id="title-version-button" type="button" class="button button-secondary" data-i18n="title.changeVersion"></button>
+          <button id="title-new-game-button" type="button" class="button button-primary" data-icon="play" data-i18n="title.newGame"></button>
+          <button id="title-scores-button" type="button" class="button button-secondary" data-icon="trophy" data-i18n="title.scores"></button>
+          <button id="title-rules-button" type="button" class="button button-secondary" data-icon="book" data-i18n="title.rules"></button>
+          <button id="title-version-button" type="button" class="button button-secondary" data-icon="swap" data-i18n="title.changeVersion"></button>
         </div>
       </section>
 
@@ -82,7 +82,7 @@
           </select>
         </div>
         <div class="buttons">
-          <button id="generate-button" type="submit" class="button button-primary" data-i18n="form.generate"></button>
+          <button id="generate-button" type="submit" class="button button-secondary" data-icon="dice" data-i18n="form.generate"></button>
         </div>
       </form>
 
@@ -93,16 +93,16 @@
         <label for="share-link" data-i18n="share.label"></label>
         <div class="share-row">
           <input id="share-link" type="text" readonly spellcheck="false" autocomplete="off">
-          <button id="share-copy-button" type="button" class="button button-secondary" data-i18n="share.copy"></button>
+          <button id="share-copy-button" type="button" class="button button-secondary" data-icon="copy" data-i18n="share.copy"></button>
         </div>
         <p id="share-status" class="info" aria-live="polite"></p>
       </div>
 
       <div class="view-controls">
-        <button id="fps-enter-button" type="button" class="button button-primary" data-i18n="fps.enter"></button>
-        <button id="setup-back-button" type="button" class="button button-secondary" data-i18n="setup.back"></button>
-        <button id="fps-exit-button" type="button" class="button button-secondary" data-i18n="fps.exit" hidden></button>
-        <button id="sound-toggle-button" type="button" class="button button-secondary" aria-pressed="false" data-i18n="sound.mute" hidden></button>
+        <button id="fps-enter-button" type="button" class="button button-primary" data-icon="play" data-i18n="fps.enter"></button>
+        <button id="setup-back-button" type="button" class="button button-secondary" data-icon="home" data-i18n="setup.back"></button>
+        <button id="fps-exit-button" type="button" class="button button-secondary" data-icon="door" data-i18n="fps.exit" hidden></button>
+        <button id="sound-toggle-button" type="button" class="button button-secondary" data-icon="sound-on" aria-pressed="false" data-i18n="sound.mute" hidden></button>
       </div>
       <p id="fps-goal" class="help" data-i18n="fps.goal" hidden></p>
       <div id="sound-captions" class="sound-captions" aria-hidden="true" hidden></div>
@@ -136,9 +136,9 @@
             <p id="end-score-rank" class="end-score-rank" hidden></p>
           </div>
           <div class="buttons end-buttons">
-            <button id="replay-button" type="button" class="button button-primary" data-i18n="end.replay"></button>
-            <button id="end-new-maze-button" type="button" class="button button-secondary" data-i18n="end.newMaze"></button>
-            <button id="end-replay-button" type="button" class="button button-secondary" data-i18n="end.replayGame" hidden></button>
+            <button id="replay-button" type="button" class="button button-primary" data-icon="loop" data-i18n="end.replay"></button>
+            <button id="end-new-maze-button" type="button" class="button button-secondary" data-icon="dice" data-i18n="end.newMaze"></button>
+            <button id="end-replay-button" type="button" class="button button-secondary" data-icon="camera" data-i18n="end.replayGame" hidden></button>
           </div>
           <table id="end-top" class="score-table end-top" hidden>
             <caption id="end-top-title"></caption>
@@ -157,7 +157,7 @@
           <h2 id="pause-title" class="end-title" data-i18n="pause.title"></h2>
           <p id="pause-message" class="end-message"></p>
           <div class="buttons end-buttons">
-            <button id="resume-button" type="button" class="button button-primary" data-i18n="pause.resume"></button>
+            <button id="resume-button" type="button" class="button button-primary" data-icon="play" data-i18n="pause.resume"></button>
           </div>
         </div>
         <p id="victory-hint" class="victory-hint" aria-hidden="true" data-i18n="victory.skipHint" hidden></p>
@@ -175,10 +175,10 @@
         <h2 id="replay-title" class="replay-title" data-i18n="replay.title"></h2>
         <p id="replay-legend" class="help replay-legend" data-i18n="replay.legend"></p>
         <div class="buttons replay-buttons">
-          <button id="replay-play-button" type="button" class="button button-primary" aria-pressed="false" data-i18n="replay.play"></button>
-          <button id="replay-speed-button" type="button" class="button button-secondary"></button>
-          <button id="replay-restart-button" type="button" class="button button-secondary" data-i18n="replay.restart"></button>
-          <button id="replay-close-button" type="button" class="button button-secondary" data-i18n="replay.close"></button>
+          <button id="replay-play-button" type="button" class="button button-primary" data-icon="play" aria-pressed="false" data-i18n="replay.play"></button>
+          <button id="replay-speed-button" type="button" class="button button-secondary" data-icon="speed"></button>
+          <button id="replay-restart-button" type="button" class="button button-secondary" data-icon="rewind" data-i18n="replay.restart"></button>
+          <button id="replay-close-button" type="button" class="button button-secondary" data-icon="back" data-i18n="replay.close"></button>
         </div>
         <div class="replay-timeline">
           <progress id="replay-progress" max="1" value="0" aria-labelledby="replay-time"></progress>
@@ -227,7 +227,7 @@
           <tbody id="scores-body-easy"></tbody>
         </table>
         <p class="help" data-i18n="scores.storageNote"></p>
-        <button id="scores-back-button" type="button" class="button button-secondary" data-i18n="scores.back"></button>
+        <button id="scores-back-button" type="button" class="button button-secondary" data-icon="home" data-i18n="scores.back"></button>
       </section>
       <section id="rules-screen" class="screen screen-rules" aria-labelledby="rules-title" hidden>
         <div class="rules-dialog" role="dialog" aria-modal="true" aria-labelledby="rules-title">
@@ -284,7 +284,7 @@
           <p data-i18n="rules.share"></p>
           </div>
           <div class="rules-footer">
-            <button id="rules-back-button" type="button" class="button button-secondary" data-i18n="rules.back"></button>
+            <button id="rules-back-button" type="button" class="button button-secondary" data-icon="close" data-i18n="rules.back"></button>
           </div>
         </div>
       </section>
@@ -293,8 +293,8 @@
           <h2 id="quit-title" class="end-title" data-i18n="quit.title"></h2>
           <p id="quit-message" class="end-message" data-i18n="quit.message"></p>
           <div class="buttons end-buttons">
-            <button id="quit-cancel-button" type="button" class="button button-primary" data-i18n="quit.cancel"></button>
-            <button id="quit-confirm-button" type="button" class="button button-secondary" data-i18n="quit.confirm"></button>
+            <button id="quit-cancel-button" type="button" class="button button-primary" data-icon="play" data-i18n="quit.cancel"></button>
+            <button id="quit-confirm-button" type="button" class="button button-secondary" data-icon="door" data-i18n="quit.confirm"></button>
           </div>
         </div>
       </div>
