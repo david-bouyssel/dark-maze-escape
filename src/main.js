@@ -1759,6 +1759,7 @@ function openReplay() {
   hideEndScreen();
   fpsExitButton.hidden = true;
   fpsGoal.hidden = true;
+  soundToggleButton.hidden = true;
   setTouchPadsHidden(true);
   clearCaptions();
   soundCaptions.hidden = true;
@@ -1784,6 +1785,7 @@ function closeReplay() {
   showScreen(SCREEN.PLAY);
   fpsExitButton.hidden = false;
   fpsGoal.hidden = false;
+  soundToggleButton.hidden = false;
   setTouchPadsHidden(false);
   renderKillCounter();
   renderFireCooldown();
