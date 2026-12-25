@@ -216,7 +216,7 @@ describe('replay sans bouton « Couper le son »', () => {
     assert.equal(soundHidden(), true, 'bouton son masqué en replay');
   });
 
-  test('retour par « Retour au résultat » : bouton son visible', () => {
+  test('retour par « Quitter le replay » : bouton son visible', () => {
     el('replay-close-button').emit('click');
     assert.equal(endVisible(), true);
     assert.equal(soundHidden(), false, 'bouton son revenu');

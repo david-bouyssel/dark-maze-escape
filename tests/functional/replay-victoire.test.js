@@ -281,7 +281,7 @@ function openReplay() {
 describe('main.js : accès au replay', () => {
   test('textes du plan (fr.js)', () => {
     assert.equal(fr['end.replayGame'], 'Voir le film de la partie');
-    assert.equal(fr['replay.close'], 'Retour au résultat');
+    assert.equal(fr['replay.close'], 'Quitter le replay');
     assert.equal(fr['replay.speed'], 'Vitesse ×{value}');
     assert.equal(fr['replay.time'], '{current} / {total}');
     assert.equal(fr['replay.titleLost'], 'Replay de ta défaite');

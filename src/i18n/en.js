@@ -106,7 +106,7 @@ export const en = Object.freeze({
   'replay.pause': 'Pause',
   'replay.speed': 'Speed ×{value}',
   'replay.restart': 'Watch from the start',
-  'replay.close': 'Back to the result',
+  'replay.close': 'Exit the replay',
   'replay.time': '{current} / {total}',
   'replay.canvasLabel': 'Top-down replay of the game: you in light, the monster in red',
   'replay.legend': 'You: light dot — Monster: red dot — Line: your path',

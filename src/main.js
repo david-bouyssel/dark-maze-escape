@@ -1773,7 +1773,7 @@ function openReplay() {
 }
 
 /**
- * « Retour au bilan » ou Échap : fin du replay, retour à l'écran de fin par-dessus la
+ * « Quitter le replay » ou Échap : fin du replay, retour à l'écran de fin par-dessus la
  * dernière image FPS, focus sur « Revoir la partie ».
  */
 function closeReplay() {

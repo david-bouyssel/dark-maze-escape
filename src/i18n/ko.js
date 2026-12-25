@@ -106,7 +106,7 @@ export const ko = Object.freeze({
   'replay.pause': '일시정지',
   'replay.speed': '속도 ×{value}',
   'replay.restart': '처음부터 보기',
-  'replay.close': '결과로 돌아가기',
+  'replay.close': '리플레이 종료',
   'replay.time': '{current} / {total}',
   'replay.canvasLabel': '위에서 내려다본 게임 리플레이: 밝은 점은 당신, 빨간 점은 괴물',
   'replay.legend': '당신: 밝은 점 — 괴물: 빨간 점 — 선: 이동 경로',

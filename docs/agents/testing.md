@@ -259,12 +259,12 @@ sans erreur.
 
 Replay : après une victoire ou une défaite, « Revoir la partie » sur l'écran de fin (titre
 « Replay de ta victoire » ou « Replay de ta défaite »). Défaite : écran « Attrapé ! » sans
-score, « Retour au bilan » ramène sur la dernière image FPS. Vue de dessus du labyrinthe entier avec la sortie, point clair au départ et
+score, « Quitter le replay » ramène sur la dernière image FPS. Vue de dessus du labyrinthe entier avec la sortie, point clair au départ et
 triangle d'orientation, point rouge du monstre, trait du chemin derrière le point clair,
 barre de contrôle sous la vue (Lecture / Pause, Vitesse ×1 -> ×2 -> ×4, Recommencer,
 temps « 0:12 / 1:03 » et barre de progression). Fin de lecture : point clair sur la
 sortie, temps « t / t », dernière image conservée ; Lecture repart du début. Échap ou
-« Retour au bilan » : écran de fin sur l'image dorée, focus sur « Revoir la partie ».
+« Quitter le replay » : écran de fin sur l'image dorée, focus sur « Revoir la partie ».
 Changement d'onglet : lecture en pause. Aucun son. « Rejouer » ou « Nouveau labyrinthe »
 effacent le replay. Console sans erreur.
 

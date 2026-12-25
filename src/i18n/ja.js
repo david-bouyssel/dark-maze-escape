@@ -105,7 +105,7 @@ export const ja = Object.freeze({
   'replay.pause': '一時停止',
   'replay.speed': '速度 ×{value}',
   'replay.restart': '最初から見る',
-  'replay.close': '結果に戻る',
+  'replay.close': 'リプレイを終了',
   'replay.time': '{current} / {total}',
   'replay.canvasLabel': '上から見たゲームのリプレイ：明るい色が自分、赤がモンスター',
   'replay.legend': '自分：明るい点 — モンスター：赤い点 — 線：通った道',

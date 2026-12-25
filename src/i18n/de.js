@@ -106,7 +106,7 @@ export const de = Object.freeze({
   'replay.pause': 'Pause',
   'replay.speed': 'Tempo ×{value}',
   'replay.restart': 'Von vorn ansehen',
-  'replay.close': 'Zurück zum Ergebnis',
+  'replay.close': 'Wiederholung beenden',
   'replay.time': '{current} / {total}',
   'replay.canvasLabel': 'Wiederholung des Spiels in Draufsicht: du in Hell, das Monster in Rot',
   'replay.legend': 'Du: heller Punkt — Monster: roter Punkt — Linie: dein Weg',

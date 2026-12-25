@@ -484,7 +484,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     converties par `tileToCellPoint` (trace dans un tampon réutilisé) ; arrêt quand la
     lecture s'arrête (dernière image conservée). Contrôles : Lecture / Pause
     (`aria-pressed`), vitesse ×1 -> ×2 -> ×4, « Recommencer », temps `formatDuration` et
-    `<progress>`. Échap (seule touche traitée) ou « Retour au bilan » : boucle arrêtée,
+    `<progress>`. Échap (seule touche traitée) ou « Quitter le replay » : boucle arrêtée,
     retour à `PLAY`, image finale redessinée sous l'écran de fin, focus sur « Revoir la
     partie ». `blur` et page cachée mettent la lecture en pause (pas d'écran de pause) ;
     `resize` redessine l'image courante. Aucun son pendant le replay.

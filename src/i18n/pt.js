@@ -106,7 +106,7 @@ export const pt = Object.freeze({
   'replay.pause': 'Pausa',
   'replay.speed': 'Velocidade ×{value}',
   'replay.restart': 'Ver desde o início',
-  'replay.close': 'Voltar ao resultado',
+  'replay.close': 'Sair da repetição',
   'replay.time': '{current} / {total}',
   'replay.canvasLabel': 'Repetição do jogo vista de cima: você a claro, o monstro a vermelho',
   'replay.legend': 'Você: ponto claro — Monstro: ponto vermelho — Linha: o seu percurso',

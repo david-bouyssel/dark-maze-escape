@@ -105,7 +105,7 @@ export const zh = Object.freeze({
   'replay.pause': '暂停',
   'replay.speed': '速度 ×{value}',
   'replay.restart': '从头观看',
-  'replay.close': '返回结果',
+  'replay.close': '退出回放',
   'replay.time': '{current} / {total}',
   'replay.canvasLabel': '本局俯视回放：亮色是你，红色是怪物',
   'replay.legend': '你：亮点 — 怪物：红点 — 线条：你的路线',
