@@ -59,7 +59,7 @@ export const fr = Object.freeze({
   'end.lostTitle': 'Attrapé !',
   'end.lostMessage': 'Le monstre t’a rattrapé avant la sortie.',
   'end.replay': 'Rejouer ce labyrinthe',
-  'end.newMaze': 'Jouer un autre labyrinthe',
+  'end.newMaze': 'Nouveau labyrinthe, mêmes réglages',
   'end.replayGame': 'Voir le film de la partie',
   'end.score': 'Score : {value}',
   'end.scoreDetailSize': 'Labyrinthe {width} × {height} : {value} points',

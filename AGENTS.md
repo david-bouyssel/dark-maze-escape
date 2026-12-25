@@ -16,7 +16,7 @@ procéduralement (motifs générés en code, sans fichier image), sol carrelé e
 plein écran avec la touche Tab, zones explorées seulement). Sortie déterministe par
 graine (cul-de-sac le plus éloigné du départ, porte lumineuse en FPS, marqueur en vue de
 dessus et sur l'automap) : y entrer en FPS donne la victoire et un écran de fin
-(« Rejouer ce labyrinthe », « Jouer un autre labyrinthe »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
+(« Rejouer ce labyrinthe », « Nouveau labyrinthe, mêmes réglages »). Trois difficultés (Facile, Normal, Cauchemar), pause (touche P, automatique à la perte du
 focus), fenêtre de règles, bilan de fin (temps, part explorée, distance), replay de la
 partie vu de dessus, sous-titres des sons et bascule du son (touche X), « toujours courir » (Verr Maj). Interface
 en 9 langues (français, anglais, espagnol, italien, allemand, portugais, chinois simplifié, japonais, coréen ; `src/i18n/fr.js`, `en.js`, `es.js`, `it.js`, `de.js`, `pt.js`, `zh.js`, `ja.js`, `ko.js`), langue choisie d'après le navigateur et

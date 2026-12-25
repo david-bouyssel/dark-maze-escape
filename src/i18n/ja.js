@@ -59,7 +59,7 @@ export const ja = Object.freeze({
   'end.lostTitle': '捕まった！',
   'end.lostMessage': '出口にたどり着く前に、モンスターに捕まりました。',
   'end.replay': 'この迷路をもう一度',
-  'end.newMaze': '別の迷路で遊ぶ',
+  'end.newMaze': '同じ設定で新しい迷路',
   'end.replayGame': 'プレイ映像を見る',
   'end.score': 'スコア：{value}',
   'end.scoreDetailSize': '{width} × {height}の迷路：{value}点',

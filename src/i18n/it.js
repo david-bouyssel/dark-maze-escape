@@ -60,7 +60,7 @@ export const it = Object.freeze({
   'end.lostTitle': 'Preso!',
   'end.lostMessage': 'Il mostro ti ha raggiunto prima dell’uscita.',
   'end.replay': 'Rigioca questo labirinto',
-  'end.newMaze': 'Gioca un altro labirinto',
+  'end.newMaze': 'Nuovo labirinto, stesse impostazioni',
   'end.replayGame': 'Guarda il filmato della partita',
   'end.score': 'Punteggio: {value}',
   'end.scoreDetailSize': 'Labirinto {width} × {height}: {value} punti',

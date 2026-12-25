@@ -60,7 +60,7 @@ export const en = Object.freeze({
   'end.lostTitle': 'Caught!',
   'end.lostMessage': 'The monster caught you before the exit.',
   'end.replay': 'Play this maze again',
-  'end.newMaze': 'Play another maze',
+  'end.newMaze': 'New maze, same settings',
   'end.replayGame': 'Watch the game replay',
   'end.score': 'Score: {value}',
   'end.scoreDetailSize': '{width} × {height} maze: {value} points',

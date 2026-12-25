@@ -60,7 +60,7 @@ export const ko = Object.freeze({
   'end.lostTitle': '붙잡혔다!',
   'end.lostMessage': '출구에 닿기 전에 괴물에게 붙잡혔습니다.',
   'end.replay': '이 미로 다시 하기',
-  'end.newMaze': '다른 미로 플레이',
+  'end.newMaze': '같은 설정으로 새 미로',
   'end.replayGame': '플레이 영상 보기',
   'end.score': '점수: {value}',
   'end.scoreDetailSize': '{width} × {height} 미로: {value}점',

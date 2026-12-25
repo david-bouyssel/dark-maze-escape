@@ -49,7 +49,7 @@ test('textes conformes au plan (section 5)', () => {
 
 test('form.newMaze retiré : le bouton de l\'écran de choix n\'existe plus, end.newMaze reste', () => {
   assert.equal(Object.hasOwn(fr, 'form.newMaze'), false);
-  assert.equal(fr['end.newMaze'], 'Jouer un autre labyrinthe');
+  assert.equal(fr['end.newMaze'], 'Nouveau labyrinthe, mêmes réglages');
 });
 
 test('t sans paramètre renvoie le texte', () => {
@@ -147,7 +147,7 @@ const EXPECTED_END = {
   'end.lostTitle': 'Attrapé !',
   'end.lostMessage': 'Le monstre t’a rattrapé avant la sortie.',
   'end.replay': 'Rejouer ce labyrinthe',
-  'end.newMaze': 'Jouer un autre labyrinthe',
+  'end.newMaze': 'Nouveau labyrinthe, mêmes réglages',
 };
 
 test('sortie : clés fps.goal et end.* présentes, non vides, textes du plan', () => {

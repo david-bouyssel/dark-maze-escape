@@ -59,7 +59,7 @@ export const zh = Object.freeze({
   'end.lostTitle': '被抓住了！',
   'end.lostMessage': '你还没到出口，就被怪物抓住了。',
   'end.replay': '再玩这个迷宫',
-  'end.newMaze': '玩另一个迷宫',
+  'end.newMaze': '新迷宫，相同设置',
   'end.replayGame': '观看本局录像',
   'end.score': '得分：{value}',
   'end.scoreDetailSize': '{width} × {height} 迷宫：{value} 分',

@@ -60,7 +60,7 @@ export const es = Object.freeze({
   'end.lostTitle': '¡Atrapado!',
   'end.lostMessage': 'El monstruo te alcanzó antes de la salida.',
   'end.replay': 'Volver a jugar este laberinto',
-  'end.newMaze': 'Jugar otro laberinto',
+  'end.newMaze': 'Nuevo laberinto, mismos ajustes',
   'end.replayGame': 'Ver el vídeo de la partida',
   'end.score': 'Puntuación: {value}',
   'end.scoreDetailSize': 'Laberinto {width} × {height}: {value} puntos',
