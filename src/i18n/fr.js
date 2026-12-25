@@ -29,6 +29,8 @@ export const fr = Object.freeze({
   'fps.exitOver': 'Retour au plan',
   'sound.mute': 'Couper le son (touche X)',
   'sound.unmute': 'Rétablir le son (touche X)',
+  'sound.muteTouch': 'Couper le son',
+  'sound.unmuteTouch': 'Rétablir le son',
   'touch.moveGroup': 'Déplacement',
   'touch.actionGroup': 'Actions',
   'touch.forward': '▲',

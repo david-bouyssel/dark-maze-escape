@@ -29,6 +29,8 @@ export const ja = Object.freeze({
   'fps.exitOver': '地図に戻る',
   'sound.mute': '消音（Xキー）',
   'sound.unmute': '消音を解除（Xキー）',
+  'sound.muteTouch': '消音',
+  'sound.unmuteTouch': '消音を解除',
   'touch.moveGroup': '移動',
   'touch.actionGroup': 'アクション',
   'touch.forward': '▲',

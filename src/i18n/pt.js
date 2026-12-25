@@ -30,6 +30,8 @@ export const pt = Object.freeze({
   'fps.exitOver': 'Voltar à planta',
   'sound.mute': 'Silenciar o som (tecla X)',
   'sound.unmute': 'Reativar o som (tecla X)',
+  'sound.muteTouch': 'Silenciar o som',
+  'sound.unmuteTouch': 'Reativar o som',
   'touch.moveGroup': 'Movimento',
   'touch.actionGroup': 'Ações',
   'touch.forward': '▲',

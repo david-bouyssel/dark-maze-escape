@@ -1031,6 +1031,37 @@ function prefersReducedMotion() {
   }
 }
 
+/** Requête du mode tactile : même condition que la mise en page tactile de styles.css. */
+const TOUCH_MODE_QUERY = '(pointer: coarse), (max-width: 600px)';
+
+/** @returns {boolean} vrai en mode tactile (matchMedia absent ou en erreur -> faux) */
+function isTouchMode() {
+  if (typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  try {
+    return window.matchMedia(TOUCH_MODE_QUERY).matches === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Relance `onChange` quand la requête du mode tactile change (rotation, fenêtre redimensionnée).
+ * Sans matchMedia ou sans écoute possible, rien ne se passe.
+ */
+function watchTouchMode(onChange) {
+  if (typeof window.matchMedia !== 'function') {
+    return;
+  }
+  try {
+    const query = window.matchMedia(TOUCH_MODE_QUERY);
+    query.addEventListener?.('change', onChange);
+  } catch {
+    // Pas d'écoute : les libellés restent ceux du chargement.
+  }
+}
+
 function render() {
   if (currentScreen === SCREEN.REPLAY) {
     // Replay (resize, pause): the current image of the playback is drawn again.
@@ -2089,9 +2120,25 @@ function canvasLabelKey() {
 function toggleSound() {
   monsterAudio.setMuted(!monsterAudio.isMuted());
   const muted = monsterAudio.isMuted();
-  soundToggleButton.textContent = t(muted ? 'sound.unmute' : 'sound.mute');
+  refreshSoundLabel();
   soundToggleButton.setAttribute('aria-pressed', String(muted));
   setIcon(soundToggleButton, muted ? 'sound-off' : 'sound-on');
+}
+
+/**
+ * Libellé du bouton son : la mention « touche X » est retirée en mode tactile. La clé est
+ * posée avec setI18nKey pour que applyTranslations la relise au changement de langue.
+ */
+function refreshSoundLabel() {
+  const muted = monsterAudio.isMuted();
+  const touch = isTouchMode();
+  let key = 'sound.mute';
+  if (muted) {
+    key = touch ? 'sound.unmuteTouch' : 'sound.unmute';
+  } else if (touch) {
+    key = 'sound.muteTouch';
+  }
+  setI18nKey(soundToggleButton, key);
 }
 
 /** aria-pressed du bouton tactile « Toujours courir » suit le mode : pressé = activé. */
@@ -2615,7 +2662,7 @@ function selectLocale(code) {
   setLocale(code);
   applyLocale();
   // Dynamic texts already on screen (texts built later use the new language by themselves).
-  soundToggleButton.textContent = t(monsterAudio.isMuted() ? 'sound.unmute' : 'sound.mute');
+  refreshSoundLabel();
   clearError();
   shareStatus.textContent = '';
   if (currentMaze !== null) {
@@ -2666,6 +2713,8 @@ function init() {
   setLocale(detectLocale(readBrowserLanguages()));
   buildFlagButtons();
   applyLocale();
+  refreshSoundLabel();
+  watchTouchMode(refreshSoundLabel);
 
   widthInput.min = heightInput.min = String(MAZE_LIMITS.minSize);
   widthInput.max = heightInput.max = String(MAZE_LIMITS.maxSize);

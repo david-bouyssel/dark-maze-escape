@@ -30,6 +30,8 @@ export const de = Object.freeze({
   'fps.exitOver': 'Zurück zum Grundriss',
   'sound.mute': 'Ton ausschalten (Taste X)',
   'sound.unmute': 'Ton einschalten (Taste X)',
+  'sound.muteTouch': 'Ton ausschalten',
+  'sound.unmuteTouch': 'Ton einschalten',
   'touch.moveGroup': 'Bewegung',
   'touch.actionGroup': 'Aktionen',
   'touch.forward': '▲',

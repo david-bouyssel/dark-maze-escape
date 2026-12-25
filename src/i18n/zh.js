@@ -29,6 +29,8 @@ export const zh = Object.freeze({
   'fps.exitOver': '返回地图',
   'sound.mute': '静音（X 键）',
   'sound.unmute': '开启声音（X 键）',
+  'sound.muteTouch': '静音',
+  'sound.unmuteTouch': '开启声音',
   'touch.moveGroup': '移动',
   'touch.actionGroup': '操作',
   'touch.forward': '▲',

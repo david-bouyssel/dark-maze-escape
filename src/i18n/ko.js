@@ -30,6 +30,8 @@ export const ko = Object.freeze({
   'fps.exitOver': '지도로 돌아가기',
   'sound.mute': '소리 끄기 (X 키)',
   'sound.unmute': '소리 켜기 (X 키)',
+  'sound.muteTouch': '소리 끄기',
+  'sound.unmuteTouch': '소리 켜기',
   'touch.moveGroup': '이동',
   'touch.actionGroup': '행동',
   'touch.forward': '▲',

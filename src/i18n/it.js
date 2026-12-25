@@ -30,6 +30,8 @@ export const it = Object.freeze({
   'fps.exitOver': 'Torna alla pianta',
   'sound.mute': 'Disattiva l’audio (tasto X)',
   'sound.unmute': 'Riattiva l’audio (tasto X)',
+  'sound.muteTouch': 'Disattiva l’audio',
+  'sound.unmuteTouch': 'Riattiva l’audio',
   'touch.moveGroup': 'Movimento',
   'touch.actionGroup': 'Azioni',
   'touch.forward': '▲',

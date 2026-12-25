@@ -30,6 +30,8 @@ export const en = Object.freeze({
   'fps.exitOver': 'Back to the maze map',
   'sound.mute': 'Mute sound (X key)',
   'sound.unmute': 'Unmute sound (X key)',
+  'sound.muteTouch': 'Mute sound',
+  'sound.unmuteTouch': 'Unmute sound',
   'touch.moveGroup': 'Movement',
   'touch.actionGroup': 'Actions',
   'touch.forward': '▲',
