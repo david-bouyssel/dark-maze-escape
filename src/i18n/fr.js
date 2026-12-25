@@ -115,6 +115,8 @@ export const fr = Object.freeze({
   'pause.title': 'En pause',
   'pause.message': 'Appuie sur P ou sur « Reprendre » pour continuer.',
   'pause.messageAuto': 'La partie s’est mise en pause quand la fenêtre a perdu le focus. Appuie sur P ou sur « Reprendre » pour continuer.',
+  'pause.messageTouch': 'Appuie sur « Reprendre » pour continuer.',
+  'pause.messageAutoTouch': 'La partie s’est mise en pause quand la fenêtre a perdu le focus. Appuie sur « Reprendre » pour continuer.',
   'pause.resume': 'Reprendre',
   'quit.title': 'Quitter la partie ?',
   'quit.message': 'La partie en cours sera perdue. Tu pourras rejouer ce labyrinthe depuis le début.',

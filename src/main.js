@@ -1852,11 +1852,26 @@ function pauseRound(reason) {
   resumeButton.focus();
 }
 
-/** Message de l'écran de pause selon la raison de la pause (affichage et changement de langue). */
+/**
+ * Message de l'écran de pause selon la raison de la pause et le mode tactile (affichage,
+ * changement de langue et changement de mode). En tactile, la touche P n'est pas citée.
+ */
 function renderPauseMessage() {
-  pauseMessage.textContent = t(
-    pauseState.reason === PAUSE_REASON.MANUAL ? 'pause.message' : 'pause.messageAuto',
-  );
+  const manual = pauseState.reason === PAUSE_REASON.MANUAL;
+  const touch = isTouchMode();
+  let key = manual ? 'pause.message' : 'pause.messageAuto';
+  if (touch) {
+    key = manual ? 'pause.messageTouch' : 'pause.messageAutoTouch';
+  }
+  pauseMessage.textContent = t(key);
+}
+
+/** Écouteur du mode tactile : libellés du bouton son et message de pause (si en pause). */
+function onTouchModeChange() {
+  refreshSoundLabel();
+  if (isPaused(pauseState)) {
+    renderPauseMessage();
+  }
 }
 
 /**
@@ -2714,7 +2729,7 @@ function init() {
   buildFlagButtons();
   applyLocale();
   refreshSoundLabel();
-  watchTouchMode(refreshSoundLabel);
+  watchTouchMode(onTouchModeChange);
 
   widthInput.min = heightInput.min = String(MAZE_LIMITS.minSize);
   widthInput.max = heightInput.max = String(MAZE_LIMITS.maxSize);

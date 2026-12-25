@@ -116,6 +116,8 @@ export const it = Object.freeze({
   'pause.title': 'In pausa',
   'pause.message': 'Premi P o «Riprendi» per continuare.',
   'pause.messageAuto': 'La partita è stata messa in pausa perché la finestra ha perso il focus. Premi P o «Riprendi» per continuare.',
+  'pause.messageTouch': 'Premi «Riprendi» per continuare.',
+  'pause.messageAutoTouch': 'La partita è stata messa in pausa perché la finestra ha perso il focus. Premi «Riprendi» per continuare.',
   'pause.resume': 'Riprendi',
   'quit.title': 'Uscire dalla partita?',
   'quit.message': 'La partita in corso andrà persa. Potrai rigiocare questo labirinto dall’inizio.',

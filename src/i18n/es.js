@@ -116,6 +116,8 @@ export const es = Object.freeze({
   'pause.title': 'En pausa',
   'pause.message': 'Pulsa P o «Reanudar» para continuar.',
   'pause.messageAuto': 'La partida se pausó porque la ventana perdió el foco. Pulsa P o «Reanudar» para continuar.',
+  'pause.messageTouch': 'Pulsa «Reanudar» para continuar.',
+  'pause.messageAutoTouch': 'La partida se pausó porque la ventana perdió el foco. Pulsa «Reanudar» para continuar.',
   'pause.resume': 'Reanudar',
   'quit.title': '¿Salir de la partida?',
   'quit.message': 'La partida en curso se perderá. Podrás volver a jugar este laberinto desde el principio.',

@@ -116,6 +116,8 @@ export const de = Object.freeze({
   'pause.title': 'Pausiert',
   'pause.message': 'Drücke P oder „Fortsetzen“, um weiterzuspielen.',
   'pause.messageAuto': 'Das Spiel wurde pausiert, weil das Fenster den Fokus verloren hat. Drücke P oder „Fortsetzen“, um weiterzuspielen.',
+  'pause.messageTouch': 'Drücke „Fortsetzen“, um weiterzuspielen.',
+  'pause.messageAutoTouch': 'Das Spiel wurde pausiert, weil das Fenster den Fokus verloren hat. Drücke „Fortsetzen“, um weiterzuspielen.',
   'pause.resume': 'Fortsetzen',
   'quit.title': 'Spiel beenden?',
   'quit.message': 'Das laufende Spiel geht verloren. Du kannst dieses Labyrinth von vorn spielen.',

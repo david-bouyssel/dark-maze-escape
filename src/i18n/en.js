@@ -116,6 +116,8 @@ export const en = Object.freeze({
   'pause.title': 'Paused',
   'pause.message': 'Press P or “Resume” to continue.',
   'pause.messageAuto': 'The game paused when the window lost focus. Press P or “Resume” to continue.',
+  'pause.messageTouch': 'Press “Resume” to continue.',
+  'pause.messageAutoTouch': 'The game paused when the window lost focus. Press “Resume” to continue.',
   'pause.resume': 'Resume',
   'quit.title': 'Quit this game?',
   'quit.message': 'The current game will be lost. You can replay this maze from the start.',

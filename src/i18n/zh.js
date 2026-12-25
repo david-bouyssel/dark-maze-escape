@@ -115,6 +115,8 @@ export const zh = Object.freeze({
   'pause.title': '已暂停',
   'pause.message': '按 P 或点“继续”返回游戏。',
   'pause.messageAuto': '窗口失去焦点，游戏已自动暂停。按 P 或点“继续”返回游戏。',
+  'pause.messageTouch': '点“继续”返回游戏。',
+  'pause.messageAutoTouch': '窗口失去焦点，游戏已自动暂停。点“继续”返回游戏。',
   'pause.resume': '继续',
   'quit.title': '要退出本局吗？',
   'quit.message': '本局进度将会丢失。之后可以从头重玩这座迷宫。',

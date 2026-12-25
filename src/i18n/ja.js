@@ -115,6 +115,8 @@ export const ja = Object.freeze({
   'pause.title': 'ポーズ中',
   'pause.message': 'Pキーか「再開」でゲームに戻ります。',
   'pause.messageAuto': 'ウィンドウがフォーカスを失ったため、ポーズしました。Pキーか「再開」でゲームに戻ります。',
+  'pause.messageTouch': '「再開」でゲームに戻ります。',
+  'pause.messageAutoTouch': 'ウィンドウがフォーカスを失ったため、ポーズしました。「再開」でゲームに戻ります。',
   'pause.resume': '再開',
   'quit.title': 'ゲームをやめますか？',
   'quit.message': '今のゲームは失われます。この迷路は最初から遊び直せます。',

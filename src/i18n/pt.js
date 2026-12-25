@@ -116,6 +116,8 @@ export const pt = Object.freeze({
   'pause.title': 'Em pausa',
   'pause.message': 'Prima P ou «Retomar» para continuar.',
   'pause.messageAuto': 'O jogo foi pausado porque a janela perdeu o foco. Prima P ou «Retomar» para continuar.',
+  'pause.messageTouch': 'Prima «Retomar» para continuar.',
+  'pause.messageAutoTouch': 'O jogo foi pausado porque a janela perdeu o foco. Prima «Retomar» para continuar.',
   'pause.resume': 'Retomar',
   'quit.title': 'Sair da partida?',
   'quit.message': 'A partida em curso será perdida. Pode voltar a jogar este labirinto desde o início.',

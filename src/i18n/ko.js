@@ -116,6 +116,8 @@ export const ko = Object.freeze({
   'pause.title': '일시정지',
   'pause.message': '계속하려면 P 키를 누르거나 “계속하기”를 선택하세요.',
   'pause.messageAuto': '창이 포커스를 잃어 게임이 일시정지되었습니다. 계속하려면 P 키를 누르거나 “계속하기”를 선택하세요.',
+  'pause.messageTouch': '계속하려면 “계속하기”를 선택하세요.',
+  'pause.messageAutoTouch': '창이 포커스를 잃어 게임이 일시정지되었습니다. 계속하려면 “계속하기”를 선택하세요.',
   'pause.resume': '계속하기',
   'quit.title': '게임을 그만둘까요?',
   'quit.message': '지금 게임은 사라집니다. 이 미로는 처음부터 다시 할 수 있습니다.',
