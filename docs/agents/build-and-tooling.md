@@ -1,7 +1,8 @@
 # Build et outillage
 
 ## Prérequis
-- Node.js >= 20 (`"engines": { "node": ">=20" }` ; CI en Node 20). Rien d'autre.
+- Node.js >= 20 (`"engines": { "node": ">=20" }` ; publication en Node 20, tests des pull
+  requests en Node 20 et 24 par `.github/workflows/tests.yml`). Rien d'autre.
 - Aucune dépendance npm : pas de `npm install` nécessaire, pas de `package-lock.json`
   attendu (ou un lock vide si npm en crée un).
 - Un navigateur récent (ES modules, canvas 2D) pour la vérification manuelle.

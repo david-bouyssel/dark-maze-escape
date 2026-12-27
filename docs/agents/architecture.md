@@ -89,6 +89,7 @@ tests/
 .github/workflows/
   check-agents-sync.yml          # CI : synchro des agents
   pages.yml                      # CI : npm test puis publication de src/ sur GitHub Pages
+  tests.yml                      # CI : npm test sur les pull requests (Node 20 et 24)
 ```
 
 ### Couches et règles de dépendance

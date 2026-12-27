@@ -155,7 +155,8 @@ DOM) se vérifient manuellement.
   `wall-textures.js`, `surface-textures.js`, `automap.js`, `sprites.js`, `monster-sprite.js`, `src/audio/` et `src/i18n/` doivent rester importables sous Node ; un accès au DOM, à
   `requestAnimationFrame` ou à `performance` y casse les tests unitaires.
 - **Fermeture du serveur** : oublier `server.close()` laisse le processus de test ouvert.
-- **Node 20 vs plus récent** : la CI tourne en Node 20 ; éviter les API plus récentes.
+- **Node 20 vs plus récent** : `pages.yml` tourne en Node 20 et `tests.yml` en Node 20 et 24 ;
+  éviter les API plus récentes que Node 20.
 - **Langue du poste** : depuis Node 21, `navigator.languages` suit la langue de la machine. Un test
   qui charge `src/main.js` et attend des textes français importe `../french-navigator.js` en
   premier, ou pose son propre `navigator`.
