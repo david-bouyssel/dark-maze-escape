@@ -258,3 +258,54 @@ describe('hasLineOfSight', () => {
     }
   });
 });
+
+describe('BFS déroulé : identique au parcours de NEIGHBOR_OFFSETS', () => {
+  /** BFS de référence par la table des voisins (contrat de déterminisme). */
+  function referencePath(grid, from, to) {
+    const parent = new Map([[from, null]]);
+    const queue = [from];
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current === to) break;
+      const cx = current % grid.width;
+      const cy = (current - cx) / grid.width;
+      for (const { dx, dy } of NEIGHBOR_OFFSETS) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= grid.width || ny >= grid.height) continue;
+        const next = ny * grid.width + nx;
+        if (grid.tiles[next] !== TILE.FLOOR || parent.has(next)) continue;
+        parent.set(next, current);
+        queue.push(next);
+      }
+    }
+    if (!parent.has(to)) return null;
+    const path = [];
+    for (let i = to; i !== null; i = parent.get(i)) path.unshift(i);
+    return path;
+  }
+  const indices = (grid, path) => path && path.map(({ tx, ty }) => ty * grid.width + tx);
+
+  test('mêmes chemins dans des labyrinthes à boucles', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const grid = toTileGrid(generateMaze({ width: 3 + (seed % 9), height: 3 + (seed % 7), seed }));
+      const [tx, ty] = [grid.width - 2, grid.height - 2];
+      assert.deepEqual(indices(grid, shortestPath(grid, tx, ty, 1, 1)),
+        referencePath(grid, ty * grid.width + tx, grid.width + 1), `graine ${seed}`);
+    }
+  });
+
+  test('grille ouverte jusqu’aux bords : pas de passage d’un bord à l’autre', () => {
+    const open = gridFromRows(['.....', '.###.', '.....', '##.##']);
+    for (let from = 0; from < open.tiles.length; from++) {
+      for (let to = 0; to < open.tiles.length; to++) {
+        if (open.tiles[from] !== TILE.FLOOR || open.tiles[to] !== TILE.FLOOR) continue;
+        const w = open.width;
+        assert.deepEqual(
+          indices(open, shortestPath(open, from % w, Math.floor(from / w), to % w, Math.floor(to / w))),
+          referencePath(open, from, to), `${from} -> ${to}`,
+        );
+      }
+    }
+  });
+});

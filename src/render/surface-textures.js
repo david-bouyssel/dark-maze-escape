@@ -155,6 +155,8 @@ function isTextureData(texture) {
  * Pour chaque pixel : cameraX = 2 * (x + 0.5) / width - 1,
  *   monde = (player.x, player.y) + d * (dir + plane * cameraX)
  *   texel = floor(frac(monde) * size) ; couleur = texel * (1 - f) + fog * f, arrondie.
+ * Boucle la plus chaude du rendu (jusqu'à MAX_SURFACE_PIXELS pixels par image) : arrondi par
+ * (v + 0.5) | 0, égal à Math.round pour v >= 0, et lignes tout en brouillard remplies sans texture.
  * @param {Uint8ClampedArray} target modifié en place, seule écriture de la fonction
  * @param {number} width entier >= 1
  * @param {number} height entier >= 1
@@ -216,25 +218,37 @@ export function castSurfaces(
     const d = surfaceRowDistance(row, height);
     const fog = fogFactor(d, { fogDistance });
     const keep = 1 - fog;
-    const fogRKept = fogR * fog;
-    const fogGKept = fogG * fog;
-    const fogBKept = fogB * fog;
+    let offset = row * width * 4;
+    const rowEnd = offset + width * 4;
+    if (keep === 0) {
+      // Beyond the fog range: plain fog colour, no texture lookup.
+      for (; offset < rowEnd; offset += 4) {
+        target[offset] = fogR;
+        target[offset + 1] = fogG;
+        target[offset + 2] = fogB;
+        target[offset + 3] = 255;
+      }
+      continue;
+    }
+    // + 0.5: rounding offset of the `| 0` below.
+    const fogRKept = fogR * fog + 0.5;
+    const fogGKept = fogG * fog + 0.5;
+    const fogBKept = fogB * fog + 0.5;
     let worldX = originX + d * (dirX + planeX * cameraStart);
     let worldY = originY + d * (dirY + planeY * cameraStart);
     const stepX = d * planeX * cameraStep;
     const stepY = d * planeY * cameraStep;
-    let offset = row * width * 4;
-    for (let x = 0; x < width; x++) {
-      let texX = Math.floor((worldX - Math.floor(worldX)) * size);
-      let texY = Math.floor((worldY - Math.floor(worldY)) * size);
-      texX = texX > maxTexel ? maxTexel : texX < 0 ? 0 : texX;
-      texY = texY > maxTexel ? maxTexel : texY < 0 ? 0 : texY;
+    for (; offset < rowEnd; offset += 4) {
+      // The fractional part is in [0, 1]: `| 0` equals Math.floor, only the upper bound is needed.
+      let texX = ((worldX - Math.floor(worldX)) * size) | 0;
+      let texY = ((worldY - Math.floor(worldY)) * size) | 0;
+      if (texX > maxTexel) texX = maxTexel;
+      if (texY > maxTexel) texY = maxTexel;
       const t = (texY * size + texX) * 4;
-      target[offset] = Math.round(source[t] * keep + fogRKept);
-      target[offset + 1] = Math.round(source[t + 1] * keep + fogGKept);
-      target[offset + 2] = Math.round(source[t + 2] * keep + fogBKept);
+      target[offset] = (source[t] * keep + fogRKept) | 0;
+      target[offset + 1] = (source[t + 1] * keep + fogGKept) | 0;
+      target[offset + 2] = (source[t + 2] * keep + fogBKept) | 0;
       target[offset + 3] = 255;
-      offset += 4;
       worldX += stepX;
       worldY += stepY;
     }

@@ -399,3 +399,51 @@ describe('castSurfaces : portée du brouillard (fogDistance)', () => {
     assert.throws(() => cast(undefined, '6'), RangeError);
   });
 });
+
+describe('castSurfaces : identique octet par octet à la formule de référence', () => {
+  /** Formule du plan, sans optimisation : Math.round, une lecture de texture par pixel. */
+  function reference(width, height, player, textures, fogColor, fogDistance) {
+    const target = new Uint8ClampedArray(width * height * 4);
+    const size = textures.floor.width;
+    const fogRgb = hexToRgb(fogColor);
+    const dirX = Math.cos(player.angle);
+    const dirY = Math.sin(player.angle);
+    const scale = Math.tan(Math.PI / 6);
+    for (let row = 0; row < height; row++) {
+      const source = row < height / 2 ? textures.ceiling.data : textures.floor.data;
+      const d = surfaceRowDistance(row, height);
+      const fog = fogFactor(d, { fogDistance });
+      let worldX = player.x - Math.floor(player.x) + d * (dirX - dirY * scale * (1 / width - 1));
+      let worldY = player.y - Math.floor(player.y) + d * (dirY + dirX * scale * (1 / width - 1));
+      for (let x = 0; x < width; x++) {
+        const texel = (v) => Math.min(size - 1, Math.floor((v - Math.floor(v)) * size));
+        const t = (texel(worldY) * size + texel(worldX)) * 4;
+        const offset = (row * width + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          target[offset + c] = Math.round(source[t + c] * (1 - fog) + fogRgb[c] * fog);
+        }
+        target[offset + 3] = 255;
+        worldX += d * (-dirY * scale) * (2 / width);
+        worldY += d * (dirX * scale) * (2 / width);
+      }
+    }
+    return target;
+  }
+
+  test('positions, angles et brouillards variés', () => {
+    const textures = {
+      floor: generateSurfaceTexture(SURFACE_TEXTURE.FLOOR, PALETTE),
+      ceiling: generateSurfaceTexture(SURFACE_TEXTURE.CEILING, PALETTE),
+    };
+    for (let i = 0; i < 24; i++) {
+      const player = { x: 1.2 + i * 0.37, y: 5.8 - i * 0.21, angle: 0.1 + i * 0.26 };
+      const fogDistance = [4.5, 6, 8][i % 3];
+      const width = 60 + i;
+      const height = 41 + i;
+      const actual = new Uint8ClampedArray(width * height * 4);
+      castSurfaces(actual, width, height, player, textures, PALETTE.fog, undefined, fogDistance);
+      const expected = reference(width, height, player, textures, PALETTE.fog, fogDistance);
+      assert.ok(Buffer.from(actual.buffer).equals(Buffer.from(expected.buffer)), `scène ${i}`);
+    }
+  });
+});
