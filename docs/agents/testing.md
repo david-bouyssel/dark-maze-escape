@@ -128,6 +128,7 @@ DOM se vérifient manuellement (voir plus bas).
 | `tests/unit/score.test.js` | `computeScore` et `computeShooterScore` (exemples des plans, facteurs, bornes, erreurs), `insertScore` (Fuite et Chasse), format v3 (v2 reprise, v1 refusée, aller-retour, refus stricts, entrées hostiles), `cookiePath`, `scoreCountUp`, pureté |
 | `tests/unit/score-store.test.js` | faux `document` / `location` : `load` (v3, v2, absent, voisins, doublon, valeur invalide, getter qui lève), `save` (chaîne exacte, `Secure` en https, setter qui lève) |
 | `tests/functional/fps-score.test.js` | `main.js` sous faux DOM et faux cookie : victoire -> écriture, relecture, écran des scores, cookie corrompu, défaite sans écriture |
+| `tests/functional/score-deux-onglets.test.js` | cookie changé pendant la manche (autre onglet) : scores gardés et rang à jour ; cookie effacé ou illisible : scores de la session gardés ; écran des scores relu |
 
 Dans `fps-renderer.js`, seul l'état `globalAlpha` du dessin des murs texturés est
 testé (faux contexte, `tests/unit/fps-renderer.test.js`). Le reste (cache de

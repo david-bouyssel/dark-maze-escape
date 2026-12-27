@@ -50,7 +50,7 @@ src/                             # racine servie au navigateur (et seulement ell
     shooter-round.js             # manche Chasse (pure) : SHOOTER, SHOOTER_EVENT, RESPAWN_SEED_SALT, monsterSeedFor, createShooterRound, stepShooterRound, isExitLocked (porte fermée tant que kills < killsRequired), isShooterRoundOver, shooterRoundDanger, liveMonsters, fireCooldownFraction (part 0..1 du délai de tir restant, pour la barre)
     round.js                     # manche (pure) : createRound, stepRound (pas d'une image : souris, joueur, bilan, victoire, monstre, défaite), isRoundOver, roundDanger
     replay.js                    # replay de la partie terminée (pur, n'importe rien) : REPLAY, createReplayRecording (monsterSlots), recordReplaySample, recordReplayExplosion, finishReplay, replaySampleAt, replayExplosionsAt, replayTrail, createReplayPlayback, stepReplayPlayback, togglePlayback, cycleSpeed, tileToCellPoint
-    score.js                     # score (pur) : SCORE, computeScore (Fuite), computeShooterScore (Chasse), emptyScoreTable, insertScore, emptyScoreBook, serializeScoreBook, parseScoreBook (format v3, lit aussi v2, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./game-variant.js, ./movement.js et ../maze/maze.js
+    score.js                     # score (pur) : SCORE, computeScore (Fuite), computeShooterScore (Chasse), emptyScoreTable, insertScore, emptyScoreBook, mergeScoreBooks, serializeScoreBook, parseScoreBook (format v3, lit aussi v2, tout ou rien), cookiePath, scoreCountUp ; n'importe que ./difficulty.js, ./game-variant.js, ./movement.js et ../maze/maze.js
     screens.js                   # écrans (pur, n'importe rien) : SCREEN (version, title, setup, play, replay, scores, rules), SCREEN_TRANSITIONS, isScreen, canNavigate, navigate
     share-link.js                # lien de partage (pur) : SHARE_PARAM, SHARE_LIMITS, SHARE_STATUS, parseNonNegativeInteger (règle unique du formulaire et de l'URL), parseShareParams (?seed=&w=&h=&d=&v=&m=, tout ou rien), buildShareUrl
   render/
@@ -537,7 +537,8 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     de victoire et vidée à l'affichage de l'écran de fin.
 
 15. Scores : `main.js` charge le `ScoreBook` au démarrage (`scoreStore.load()`) et le garde en
-    mémoire. À la victoire, `endRound()` appelle `recordScore()` : `computeScore` en Fuite,
+    mémoire. `refreshScoreBook()` (`mergeScoreBooks(cookie, mémoire)`) y ajoute les scores d'un
+    autre onglet, avant chaque écriture et à l'ouverture de l'écran SCORES. À la victoire, `endRound()` appelle `recordScore()` : `computeScore` en Fuite,
     `computeShooterScore` en Chasse (niveau figé par `startRound()`, nombre de monstres
     `round.killsRequired`), `insertScore` dans le classement de la version, puis `save` ; `showEndScreen()` affiche `#end-score`
     (décompte par une boucle dédiée `scoreLoop`, total direct avec

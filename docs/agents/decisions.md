@@ -58,6 +58,10 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   les tirs manqués ne coûtent que leur délai. Classements séparés, car les règles diffèrent et
   le facteur monstres peut doubler un total. Un seul cookie, en v3 : les scores v2 de la Fuite,
   dont la formule ne change pas, sont repris. Équilibre fondé sur une hypothèse de temps, non mesuré.
+- **Scores et onglets** : une victoire réécrit tout le cookie, donc il est relu et fusionné juste
+  avant. Fusion et non remplacement : sans cookie (refusé, effacé), la session garde ses scores.
+  Deux parties strictement égales (score, taille, monstres) gagnées dans deux onglets ne comptent
+  qu'une fois : rien dans le cookie ne les distingue.
 - **Écran de version en deux cartes** : même poids pour les deux versions, dessin fixe, effet au
   survol en CSS seulement. Écrans titre : même monstre et même finition, compositions
   différentes des cartes. Les cartes montrent la scène de côté, l'écran titre met le joueur

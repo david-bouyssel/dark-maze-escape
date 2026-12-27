@@ -57,7 +57,9 @@ import { DEFAULT_DIFFICULTY, DIFFICULTY, DIFFICULTY_IDS, isDifficulty } from './
 import { buildShareUrl, parseNonNegativeInteger, parseShareParams, SHARE_STATUS } from './game/share-link.js';
 import { exploredRatio, formatDistance, formatDuration } from './game/round-stats.js';
 import { SCREEN, navigate } from './game/screens.js';
-import { SCORE, computeScore, computeShooterScore, insertScore, scoreCountUp } from './game/score.js';
+import {
+  SCORE, computeScore, computeShooterScore, insertScore, mergeScoreBooks, scoreCountUp,
+} from './game/score.js';
 import { createScoreStore } from './storage/score-store.js';
 import {
   REPLAY,
@@ -321,7 +323,7 @@ const scoreStore = createScoreStore({
 });
 /**
  * Meilleurs scores (ScoreBook gelé, un classement par version) : lus au démarrage, gardés en
- * mémoire même si l'écriture échoue.
+ * mémoire même si l'écriture échoue, complétés par refreshScoreBook().
  */
 let scoreBook = scoreStore.load();
 /** Niveau de la manche courante, figé par startRound(). */
@@ -1133,6 +1135,7 @@ function applyScreen(screen, { focus }) {
     renderTitleArt();
     if (focus) titleNewGameButton.focus();
   } else if (screen === SCREEN.SCORES) {
+    refreshScoreBook();
     renderScoreTables();
     if (focus) scoresBackButton.focus();
   } else if (screen === SCREEN.RULES) {
@@ -1193,6 +1196,14 @@ function renderScoreTotal(value) {
 }
 
 /**
+ * Ajoute aux scores en mémoire ceux qu'un autre onglet a enregistrés dans le cookie depuis la
+ * dernière lecture. Fusion et non remplacement : cookie refusé ou effacé, la session garde ses scores.
+ */
+function refreshScoreBook() {
+  scoreBook = mergeScoreBooks(scoreStore.load(), scoreBook);
+}
+
+/**
  * Calcule le score de la manche gagnée, l'insère dans le classement de sa version et enregistre
  * les classements. Chasse : le nombre de monstres est celui de la manche, jamais du formulaire.
  * Une seule fois par victoire (endRound), même si l'écran de fin n'est jamais affiché.
@@ -1214,6 +1225,8 @@ function recordScore() {
     };
     const result = shooter ? computeShooterScore({ ...input, monsterCount: monsters }) : computeScore(input);
     const entry = { score: result.total, width, height, monsters };
+    // Just before the write: the whole cookie is rewritten, another tab's scores included.
+    refreshScoreBook();
     const { table, rank } = insertScore(scoreBook[variant], difficulty, entry, variant);
     scoreBook = Object.freeze({ ...scoreBook, [variant]: table });
     scoreStore.save(scoreBook);

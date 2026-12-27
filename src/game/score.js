@@ -304,6 +304,55 @@ export function emptyScoreBook() {
   });
 }
 
+/** Clé d'égalité d'une entrée : même score, même taille, même nombre de monstres. */
+function entryKey({ score, width, height, monsters }) {
+  return `${score}_${width}_${height}_${monsters}`;
+}
+
+/**
+ * Fusion de deux classements d'un même niveau. Une entrée présente dans les deux ne compte qu'une
+ * fois ; deux entrées égales d'un même classement (vrais ex aequo) restent deux.
+ */
+function mergeLists(first, second, variant) {
+  const known = first.map(entryKey);
+  const added = second.filter((entry) => {
+    const index = known.indexOf(entryKey(entry));
+    if (index === -1) {
+      return true;
+    }
+    known.splice(index, 1);
+    return false;
+  });
+  return [...first, ...added]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, SCORE.tableSize)
+    .map((entry) => freezeEntry(entry, variant));
+}
+
+/**
+ * Fusionne deux ScoreBook (cookie et mémoire, quand un autre onglet a écrit entre-temps) : les 5
+ * meilleurs de chaque niveau et de chaque version. Égalité : les entrées de `first` devant.
+ * Les classements d'origine ne sont pas modifiés.
+ * @param {object} first ScoreBook
+ * @param {object} second ScoreBook
+ * @returns {{ escape: object, shooter: object }} ScoreBook gelé (gel profond)
+ * @throws {TypeError} first ou second invalide
+ */
+export function mergeScoreBooks(first, second) {
+  if (!isScoreBook(first) || !isScoreBook(second)) {
+    throw new TypeError('both books must be valid score books');
+  }
+  const book = {};
+  for (const variant of GAME_VARIANT_IDS) {
+    const lists = {};
+    for (const id of DIFFICULTY_IDS) {
+      lists[id] = mergeLists(first[variant][id], second[variant][id], variant);
+    }
+    book[variant] = freezeTable(lists);
+  }
+  return Object.freeze(book);
+}
+
 /**
  * Texte v3 des classements : `v3~e:<F>~n:<F>~x:<F>~E:<C>~N:<C>~X:<C>`. Entrée Fuite
  * `<score>_<w>_<h>`, entrée Chasse `<score>_<w>_<h>_<monstres>`, séparées par `.`.

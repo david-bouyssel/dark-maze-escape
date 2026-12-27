@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   SCORE, computeScore, computeShooterScore, emptyScoreTable, emptyScoreBook, insertScore,
-  serializeScoreBook, parseScoreBook, cookiePath, scoreCountUp,
+  mergeScoreBooks, serializeScoreBook, parseScoreBook, cookiePath, scoreCountUp,
 } from '../../src/game/score.js';
 import { difficultySettings } from '../../src/game/difficulty.js';
 import { MOVEMENT } from '../../src/game/movement.js';
@@ -260,6 +260,57 @@ describe('insertScore', () => {
       ['normal', e(1.5)], ['normal', e(10, 1, 8)], ['normal', e(10, 8, 65)], ['normal', null],
     ]) {
       assert.throws(() => insertScore(t, d, entry), (err) => err instanceof TypeError || err instanceof RangeError);
+    }
+  });
+});
+
+describe('mergeScoreBooks', () => {
+  const book = (text) => {
+    const parsed = parseScoreBook(text);
+    assert.notEqual(parsed, null, text);
+    return parsed;
+  };
+  const merged = (a, b) => serializeScoreBook(mergeScoreBooks(book(a), book(b)));
+
+  test('scores différents : réunis et triés, par niveau et par version', () => {
+    assert.equal(
+      merged('v3~e:~n:900_8_8~x:~E:~N:500_8_8_2~X:', 'v3~e:70_4_4~n:3072_16_16.80_4_4~x:~E:~N:600_8_8_1~X:9_4_4_1'),
+      'v3~e:70_4_4~n:3072_16_16.900_8_8.80_4_4~x:~E:~N:600_8_8_1.500_8_8_2~X:9_4_4_1',
+    );
+  });
+  test('entrée commune comptée une fois, vrais ex aequo gardés', () => {
+    const twice = 'v3~e:~n:900_8_8.900_8_8~x:~E:~N:~X:';
+    const once = 'v3~e:~n:900_8_8~x:~E:~N:~X:';
+    assert.equal(merged(twice, twice), twice);
+    assert.equal(merged(twice, once), twice);
+    assert.equal(merged(once, twice), twice);
+  });
+  test('même score, taille ou monstres différents : deux entrées, celle du premier devant', () => {
+    assert.equal(
+      merged('v3~e:~n:900_8_9~x:~E:~N:500_8_8_2~X:', 'v3~e:~n:900_9_8~x:~E:~N:500_8_8_1~X:'),
+      'v3~e:~n:900_8_9.900_9_8~x:~E:~N:500_8_8_2.500_8_8_1~X:',
+    );
+  });
+  test('plus de 5 scores : les 5 meilleurs', () => {
+    assert.equal(
+      merged('v3~e:~n:90_4_4.70_4_4.50_4_4.30_4_4.10_4_4~x:~E:~N:~X:', 'v3~e:~n:80_4_4.60_4_4.40_4_4.20_4_4~x:~E:~N:~X:'),
+      'v3~e:~n:90_4_4.80_4_4.70_4_4.60_4_4.50_4_4~x:~E:~N:~X:',
+    );
+  });
+  test('avec un livre vide : inchangé ; résultat gelé, entrées non modifiées', () => {
+    const text = 'v3~e:~n:900_8_8~x:~E:~N:500_8_8_2~X:';
+    const full = book(text);
+    for (const result of [mergeScoreBooks(full, emptyScoreBook()), mergeScoreBooks(emptyScoreBook(), full)]) {
+      assert.deepEqual(result, full);
+      assert.ok(Object.isFrozen(result) && Object.isFrozen(result.escape)
+        && Object.isFrozen(result.escape.normal) && Object.isFrozen(result.escape.normal[0]));
+    }
+    assert.equal(serializeScoreBook(full), text);
+  });
+  test('livre invalide -> TypeError', () => {
+    for (const bad of [null, undefined, 5, {}, { escape: emptyScoreTable() }]) {
+      assert.throws(() => mergeScoreBooks(bad, emptyScoreBook()), TypeError);
+      assert.throws(() => mergeScoreBooks(emptyScoreBook(), bad), TypeError);
     }
   });
 });
