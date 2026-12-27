@@ -182,6 +182,37 @@ describe('surfaceBufferSize', () => {
       assert.ok(r.width * r.height <= MAX_SURFACE_PIXELS);
     }
   });
+  test('scale 3 et 4 : pixels de 3 et 4 px CSS sur une petite vue', () => {
+    assert.deepEqual(surfaceBufferSize(360, 240, 3), { width: 120, height: 80 });
+    assert.deepEqual(surfaceBufferSize(360, 240, 4), { width: 90, height: 60 });
+  });
+  test('chaque palier allège le tampon dans le rapport (2 / scale)², même sur une vue bornée', () => {
+    for (const [w, h] of [[360, 640], [1280, 720], [1920, 1080], [3840, 2160]]) {
+      const fine = surfaceBufferSize(w, h);
+      for (const scale of [3, 4]) {
+        const r = surfaceBufferSize(w, h, scale);
+        const share = (r.width * r.height) / (fine.width * fine.height);
+        assert.ok(Math.abs(share - (2 / scale) ** 2) < 0.01, `${w}x${h}, scale ${scale} : ${share}`);
+        assert.ok(Math.abs(r.width / r.height - w / h) < 0.02, `${w}x${h}, scale ${scale} : ratio`);
+      }
+    }
+  });
+  test('scale invalide ou plus fin que SURFACE_SCALE : même taille que par défaut', () => {
+    const base = surfaceBufferSize(1920, 1080);
+    for (const scale of [undefined, null, NaN, Infinity, -3, 0, 1, '3', {}]) {
+      assert.deepEqual(surfaceBufferSize(1920, 1080, scale), base, String(scale));
+    }
+  });
+  test('scale et dimensions extrêmes : entiers >= 1, bornés', () => {
+    for (const scale of [3, 1e6, Number.MAX_VALUE]) {
+      for (const [w, h] of [[1, 1], [1, 1e9], [1e9, 1], [1e9, 1e9], [NaN, 0]]) {
+        const r = surfaceBufferSize(w, h, scale);
+        assert.ok(Number.isInteger(r.width) && r.width >= 1, `${w}x${h}, ${scale}`);
+        assert.ok(Number.isInteger(r.height) && r.height >= 1, `${w}x${h}, ${scale}`);
+        assert.ok(r.width * r.height <= MAX_SURFACE_PIXELS, `${w}x${h}, ${scale}`);
+      }
+    }
+  });
 });
 
 describe('surfaceRowDistance', () => {

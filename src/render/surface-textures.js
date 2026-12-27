@@ -7,10 +7,10 @@ import { TEXTURE_SIZE } from './wall-textures.js';
 /** Identifiants des surfaces. */
 export const SURFACE_TEXTURE = Object.freeze({ FLOOR: 'floor', CEILING: 'ceiling' });
 
-/** Taille d'un pixel du tampon sol/plafond, en px CSS. */
+/** Taille d'un pixel du tampon sol/plafond au rendu le plus fin, en px CSS. */
 export const SURFACE_SCALE = 2;
 
-/** Nombre maximal de pixels du tampon (640 x 360). */
+/** Nombre maximal de pixels du tampon au rendu le plus fin (640 x 360). */
 export const MAX_SURFACE_PIXELS = 230400;
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -97,29 +97,38 @@ const PATTERNS = Object.freeze({
 
 /**
  * Taille du tampon pour une vue CSS donnée :
- *   width = ceil(cssWidth / SURFACE_SCALE), height = ceil(cssHeight / SURFACE_SCALE)
- *   au-delà de MAX_SURFACE_PIXELS, les deux sont réduits du même facteur
- *   k = sqrt(MAX_SURFACE_PIXELS / (width * height)), puis floor, minimum 1.
- * Ne lève jamais : une entrée non finie ou < 1 est traitée comme 1.
+ *   width = ceil(cssWidth / scale), height = ceil(cssHeight / scale)
+ *   maxPixels = floor(MAX_SURFACE_PIXELS * (SURFACE_SCALE / scale)^2) : la borne baisse avec la
+ *   finesse, sinon un palier plus grossier ne gagnerait rien sur un grand écran, déjà borné
+ *   au-delà de maxPixels, les deux sont réduits du même facteur
+ *   k = sqrt(maxPixels / (width * height)), puis floor, minimum 1.
+ * Ne lève jamais : une dimension non finie ou < 1 est traitée comme 1, un scale non fini ou
+ * inférieur à SURFACE_SCALE comme SURFACE_SCALE.
  * @param {number} cssWidth
  * @param {number} cssHeight
+ * @param {number} [scale=SURFACE_SCALE] taille d'un pixel du tampon, en px CSS
  * @returns {{ width: number, height: number }} entiers >= 1, width * height <= MAX_SURFACE_PIXELS
  */
-export function surfaceBufferSize(cssWidth, cssHeight) {
+export function surfaceBufferSize(cssWidth, cssHeight, scale = SURFACE_SCALE) {
   const cssW = Number.isFinite(cssWidth) && cssWidth >= 1 ? cssWidth : 1;
   const cssH = Number.isFinite(cssHeight) && cssHeight >= 1 ? cssHeight : 1;
-  let width = Math.max(Math.ceil(cssW / SURFACE_SCALE), 1);
-  let height = Math.max(Math.ceil(cssH / SURFACE_SCALE), 1);
-  if (width * height > MAX_SURFACE_PIXELS) {
-    const k = Math.sqrt(MAX_SURFACE_PIXELS / (width * height));
+  const pixelSize = Number.isFinite(scale) && scale > SURFACE_SCALE ? scale : SURFACE_SCALE;
+  const maxPixels = Math.max(
+    Math.floor(MAX_SURFACE_PIXELS * (SURFACE_SCALE / pixelSize) ** 2),
+    1,
+  );
+  let width = Math.max(Math.ceil(cssW / pixelSize), 1);
+  let height = Math.max(Math.ceil(cssH / pixelSize), 1);
+  if (width * height > maxPixels) {
+    const k = Math.sqrt(maxPixels / (width * height));
     width = Math.max(Math.floor(width * k), 1);
     height = Math.max(Math.floor(height * k), 1);
     // Ratio extrême : le minimum 1 d'une dimension peut faire dépasser la borne.
-    if (width * height > MAX_SURFACE_PIXELS) {
+    if (width * height > maxPixels) {
       if (width === 1) {
-        height = Math.min(height, MAX_SURFACE_PIXELS);
+        height = Math.min(height, maxPixels);
       } else {
-        width = Math.min(width, MAX_SURFACE_PIXELS);
+        width = Math.min(width, maxPixels);
       }
     }
   }

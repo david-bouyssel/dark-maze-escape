@@ -4,7 +4,8 @@
 `COLUMN_WIDTH = 2` fixe dans `fps-renderer.js`. Nouveau : largeur de colonne 2, 3 ou 4 px
 selon le temps moyen d'image. Mesure injectée : le `dt` déjà fourni par `createGameLoop`
 (écart des horodatages rAF), donc ni `performance` ni `Date` dans `src/render/` ou `src/game/`.
-Hors périmètre : réglage manuel, persistance, résolution du sol/plafond (`SURFACE_SCALE`).
+Hors périmètre : réglage manuel, persistance, résolution du sol/plafond (`SURFACE_SCALE`, ajoutée
+depuis : voir `docs/agents/decisions.md`, « Rendu adaptatif »).
 
 ## Fichiers touchés
 - `src/game/render-quality.js` (nouveau, pur) : `RENDER_QUALITY` (`widths: [2,3,4]`,

@@ -96,6 +96,7 @@ const MAX_SPRITE_SCRATCH_ENTRIES = 8;
  * gestion de devicePixelRatio. Ne réaffecte canvas.width/height que si la taille change
  * (réaffecter chaque image vide le contexte et coûte cher).
  * Un rayon par tranche de options.columnWidth px CSS (2 par défaut ; 2, 3 ou 4 ; perf, aspect « pixel doux »).
+ * Le tampon du sol et du plafond suit la même taille de pixel (surfaceBufferSize).
  * Ordre : castRays d'abord (contrat @throws), puis sol et plafond, puis une colonne par
  * rayon (murs dessinés par-dessus). Sol et plafond : textures procédurales (floor casting
  * dans un tampon ImageData réduit, agrandi sans lissage sur tout le canvas). Repli sans
@@ -176,7 +177,9 @@ export function drawFpsView(canvas, grid, player, options = {}) {
   const columnCount = Math.max(1, Math.ceil(cssWidth / columnWidth));
   const hits = castRays(grid, player, columnCount);
 
-  if (!drawTexturedSurfaces(ctx, canvas, player, palette, cssWidth, cssHeight, fogDistance)) {
+  if (!drawTexturedSurfaces(
+    ctx, canvas, player, palette, cssWidth, cssHeight, fogDistance, columnWidth,
+  )) {
     drawFlatSurfaces(ctx, palette, cssWidth, cssHeight);
   }
 
@@ -417,13 +420,15 @@ function drawFlatSurfaces(ctx, palette, cssWidth, cssHeight) {
 }
 
 /** Dessine sol et plafond texturés. Renvoie false (sans lever) si le repli est requis. */
-function drawTexturedSurfaces(ctx, canvas, player, palette, cssWidth, cssHeight, fogDistance) {
+function drawTexturedSurfaces(
+  ctx, canvas, player, palette, cssWidth, cssHeight, fogDistance, pixelSize,
+) {
   try {
     const textures = getSurfaceTextures(palette);
     if (!textures) {
       return false;
     }
-    const buffer = getSurfaceBuffer(canvas, cssWidth, cssHeight);
+    const buffer = getSurfaceBuffer(canvas, cssWidth, cssHeight, pixelSize);
     if (!buffer || buffer.failed) {
       return false;
     }
@@ -463,9 +468,9 @@ function getSurfaceTextures(palette) {
   return textures;
 }
 
-function getSurfaceBuffer(canvas, cssWidth, cssHeight) {
+function getSurfaceBuffer(canvas, cssWidth, cssHeight, pixelSize) {
   const ownerDocument = canvas.ownerDocument;
-  const { width, height } = surfaceBufferSize(cssWidth, cssHeight);
+  const { width, height } = surfaceBufferSize(cssWidth, cssHeight, pixelSize);
   if (
     surfaceBuffer &&
     surfaceBuffer.width === width &&

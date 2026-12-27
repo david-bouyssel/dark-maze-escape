@@ -37,7 +37,7 @@ src/                             # racine servie au navigateur (et seulement ell
     movement.js                  # stepPlayer (rotation, déplacement, collisions), MOVEMENT
     mouse-look.js                # rotation à la souris (pur) : MOUSE_LOOK, mouseTurnDelta, accumulateTurn, applyMouseTurn
     loop.js                      # createGameLoop (requestFrame/cancelFrame injectés)
-    render-quality.js            # qualité de rendu adaptative (pure) : RENDER_QUALITY, createRenderQuality, stepRenderQuality (dt injecté), columnWidthFor (2, 3 ou 4 px)
+    render-quality.js            # qualité de rendu adaptative (pure) : RENDER_QUALITY, createRenderQuality, stepRenderQuality (dt injecté), columnWidthFor (2, 3 ou 4 px : murs, sol et plafond)
     pathfinding.js               # BFS sur la grille de tuiles : tileDistances, pathDistance, shortestPath, cellToTile, tileAt, hasLineOfSight
     exit.js                      # findExit(grid) (cul-de-sac le plus éloigné de (0, 0)), isAtExit
     game-state.js                # GAME_STATUS, createGameState, checkVictory, declareDefeat, isGameOver
@@ -61,7 +61,7 @@ src/                             # racine servie au navigateur (et seulement ell
     raycaster.js                 # raycasting DDA pur : castRays, projectColumn, fogFactor, FOG_DISTANCE, mixColor
     wall-textures.js             # textures procédurales des murs FPS (pur) : motifs RGBA, choix par tuile, mapping texel
     surface-textures.js          # textures procédurales du sol et du plafond FPS (pur) : motifs RGBA, floor casting, taille du tampon
-    fps-renderer.js              # dessin de la vue FPS (canvas) : drawFpsView (option danger : vignette rouge des bords ; option fogDistance : portée du brouillard des murs, sol, plafond et sprites ; option columnWidth : 2, 3 ou 4 px CSS, défaut 2, pilotée par `render-quality.js`), cache de textures hors écran, tampon sol/plafond
+    fps-renderer.js              # dessin de la vue FPS (canvas) : drawFpsView (option danger : vignette rouge des bords ; option fogDistance : portée du brouillard des murs, sol, plafond et sprites ; option columnWidth : 2, 3 ou 4 px CSS pour les murs, le sol et le plafond, défaut 2, pilotée par `render-quality.js`), cache de textures hors écran, tampon sol/plafond
     automap.js                   # automap (pur) : masque d'exploration, révélation par le champ de vision, mise en page mini/plein écran
     automap-renderer.js          # dessin de l'automap (canvas) : drawAutomap, par-dessus la vue FPS
     sprites.js                   # projection des sprites (pur) : projectSprites (option par sprite elevation, emissive recopié), isSpriteColumnVisible
@@ -166,7 +166,8 @@ droite, `y` lignes vers le bas, index de cellule `y * width + x`.
 - **TextureData sol/plafond** (`generateSurfaceTexture(kind, palette, size)`, `kind` de
   `SURFACE_TEXTURE` : `floor` carrelé, `ceiling` à panneaux sombres) : même forme que les
   murs. `castSurfaces` applique ces textures par floor casting dans un tampon RGBA réduit
-  (`SURFACE_SCALE = 2`, au plus `MAX_SURFACE_PIXELS`), avec le même brouillard que les
+  (`SURFACE_SCALE = 2`, au plus `MAX_SURFACE_PIXELS` ; pixels de 3 ou 4 px et borne
+  abaissée d'autant quand la qualité adaptative baisse), avec le même brouillard que les
   murs. `fps-renderer.js` dessine ce tampon (agrandi sans lissage) avant les murs ; repli
   sur le dégradé ciel / `ground` en cas d'échec.
 - **Masque d'exploration** (`createExploredMask(grid)`) : `Uint8Array` de

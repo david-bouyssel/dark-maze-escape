@@ -1,5 +1,5 @@
-// Qualité de rendu adaptative : choisit la largeur de colonne (2, 3 ou 4 px CSS) selon le
-// temps moyen d'image. Pur : le dt vient de createGameLoop (aucun performance, Date ni DOM).
+// Qualité de rendu adaptative : choisit la taille de pixel (2, 3 ou 4 px CSS : colonnes de murs,
+// sol et plafond) selon le temps moyen d'image. Pur : le dt vient de createGameLoop (aucun performance, Date ni DOM).
 
 /**
  * Réglages de la qualité adaptative. widths : largeurs admises, du rendu le plus fin au plus

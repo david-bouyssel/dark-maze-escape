@@ -566,6 +566,30 @@ describe('drawFpsView : option columnWidth (qualité de rendu adaptative)', () =
     }
   });
 
+  test('sol et plafond : tampon au même palier que les murs, étiré sur toute la vue', () => {
+    for (const [cw, width, height] of [[2, 80, 60], [3, 54, 40], [4, 40, 30], [2, 80, 60], [5, 80, 60]]) {
+      const env = makeEnv();
+      drawFpsView(env.canvas, grid, player, { palette: uniquePalette(), columnWidth: cw });
+      const buffer = env.created[0];
+      assert.deepEqual([buffer.width, buffer.height], [width, height], `columnWidth ${cw}`);
+      const draws = env.sequence.filter((op) => op.kind === 'draw' && op.image === buffer);
+      assert.deepEqual(draws.map((op) => op.args), [[0, 0, width, height, 0, 0, VIEW_WIDTH, VIEW_HEIGHT]]);
+    }
+  });
+
+  test('changement de palier en cours de partie : nouveau tampon une seule fois', () => {
+    const env = makeEnv();
+    const palette = uniquePalette();
+    const createdAfter = (cw) => {
+      drawFpsView(env.canvas, grid, player, { palette, columnWidth: cw });
+      return env.created.length;
+    };
+    const start = createdAfter(2);
+    assert.equal(createdAfter(2), start, 'même palier : tampon réutilisé');
+    assert.equal(createdAfter(3), start + 1, 'palier 3 : un tampon de plus');
+    assert.equal(createdAfter(3), start + 1, 'palier 3 stable : tampon réutilisé');
+  });
+
   test('valeur invalide : aucune exception', () => {
     for (const v of [0, 5, 2.5, '3', null, NaN, undefined]) {
       assert.doesNotThrow(() => wallSlices({ columnWidth: v }), String(v));

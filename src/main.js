@@ -270,7 +270,7 @@ let pauseState = createPauseState();
 let quitPromptOpen = false;
 /** Le bouton de sortie avait le focus à l'ouverture de la popin (rendu à l'annulation en pause). */
 let quitOpenedFromExitButton = false;
-/** Qualité de rendu adaptative (RenderQuality gelé) : largeur de colonne selon le temps d'image ; remise à zéro par startRound() et enterFps(). */
+/** Qualité de rendu adaptative (RenderQuality gelé) : taille de pixel des murs, du sol et du plafond selon le temps d'image ; remise à zéro par startRound() et enterFps(). */
 let renderQuality = createRenderQuality();
 /** Actions (valeurs de ACTION) actuellement enfoncées. */
 const pressedActions = new Set();
