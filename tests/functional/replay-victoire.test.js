@@ -3,6 +3,7 @@
 // 2. main.js réel sous faux DOM permissif : bouton « Revoir la partie » après victoire
 //    ou défaite (plan docs/design/replay-defaite.md), entrée / sortie du replay, Échap,
 //    contrôles, « Rejouer » efface le replay.
+import '../french-navigator.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMaze } from '../../src/maze/maze.js';

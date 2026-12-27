@@ -3,6 +3,7 @@
 // Échap traitées en pause (les autres gardent leur comportement par défaut), message de
 // pause écrit par textContent, blur/visibilitychange répétés sans emballement, aucun son
 // joué ni contexte repris pendant la pause, aucun réseau/stockage.
+import '../french-navigator.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fr } from '../../src/i18n/fr.js';

@@ -2,6 +2,7 @@
 // de src/main.js, avec un DOM factice (aucune dépendance) : bouton caché hors FPS et visible
 // en FPS, clic et touche X qui basculent libellé et aria-pressed, X en pause et sur l'écran
 // de fin, état conservé entre vues et après « Rejouer », aucun stockage ni réseau.
+import '../french-navigator.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fr } from '../../src/i18n/fr.js';

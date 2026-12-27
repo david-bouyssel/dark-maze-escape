@@ -2,6 +2,7 @@
 // un DOM factice (schéma de fps-mouse-look.test.js). Le joueur reste immobile : le monstre
 // traque et la manche se termine par une capture. Les écritures de #round-status sont
 // journalisées via textContent ; innerHTML / innerText ne doivent jamais être écrits.
+import '../french-navigator.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,6 +1,7 @@
 // Sécurité de la victoire (plan docs/design/victoire-musique-animation.md §4.2) : entrées qui
 // sautent l'animation, boucle arrêtée, un seul AudioContext, aucune fuite de nœuds, ni réseau
 // ni stockage. Faux DOM autonome et permissif, main.js réel.
+import '../french-navigator.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

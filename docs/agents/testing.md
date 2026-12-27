@@ -156,6 +156,9 @@ DOM) se vérifient manuellement.
   `requestAnimationFrame` ou à `performance` y casse les tests unitaires.
 - **Fermeture du serveur** : oublier `server.close()` laisse le processus de test ouvert.
 - **Node 20 vs plus récent** : la CI tourne en Node 20 ; éviter les API plus récentes.
+- **Langue du poste** : depuis Node 21, `navigator.languages` suit la langue de la machine. Un test
+  qui charge `src/main.js` et attend des textes français importe `../french-navigator.js` en
+  premier, ou pose son propre `navigator`.
 - **Chemins absolus `/…`** : ils fonctionnent avec `npm start` (servi à la racine) mais
   cassent sur GitHub Pages (servi sous `/dark-maze-escape/`). Toujours `./` ou `../`.
 

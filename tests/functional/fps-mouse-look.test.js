@@ -5,6 +5,7 @@
 // document.pointerLockElement.
 // La rotation est observée par l'empreinte des appels de dessin d'une image : deux images
 // au même horodatage et dans le même état ne diffèrent que par l'angle du joueur.
+import '../french-navigator.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

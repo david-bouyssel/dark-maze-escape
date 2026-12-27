@@ -2,6 +2,7 @@
 // main.js réel sous faux DOM permissif. Le bouton son est masqué pendant le replay et
 // revient au retour à l'écran de fin (bouton ou Échap) ; son état et son libellé sont
 // conservés ; la touche X reste inerte en replay.
+import '../french-navigator.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateMaze } from '../../src/maze/maze.js';

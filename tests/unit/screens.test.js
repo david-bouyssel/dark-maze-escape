@@ -1,5 +1,6 @@
 // Tests de sécurité (testeur-securite) de la navigation entre écrans (T5). Autonomes :
 // faux DOM générique (tout identifiant existe), aucun accès réseau.
+import '../french-navigator.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

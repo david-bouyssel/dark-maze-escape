@@ -3,6 +3,7 @@
 // AudioContext) : les légendes ne dépendent pas du lecteur. Le joueur reste immobile, le
 // monstre traque : une légende « [alerte] <côté> » apparaît à la traque. Graine fixe via
 // crypto.getRandomValues, comme les autres tests de main.js.
+import '../french-navigator.js';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
