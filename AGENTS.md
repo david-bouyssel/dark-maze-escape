@@ -70,7 +70,8 @@ Aucun `npm install` requis (zéro dépendance).
 4. **Toute nouvelle fonctionnalité** doit être accompagnée de tests unitaires ; ajouter un
    test fonctionnel si un flux utilisateur change.
 5. **Ressources utilisateur** (textes) : toujours passer par `src/i18n/fr.js` et `en.js` (même clés), jamais de
-   texte en dur (ni dans `index.html`, ni dans le JS).
+   texte en dur (ni dans `index.html`, ni dans le JS). Seule exception : `<title>` et
+   `<meta name="description">`, fixes en anglais dans `index.html`.
 6. Respecter l'architecture existante — ne pas introduire de nouvelle couche/pattern sans
    nécessité claire. Aucune dépendance npm sans décision explicite.
 7. Code applicatif : `src/` et `scripts/`. Tests : `tests/unit/` et `tests/functional/`

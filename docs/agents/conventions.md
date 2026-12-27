@@ -51,7 +51,8 @@
   `tests/unit/i18n-locales.test.js`), clés pointées (`form.width`, `errors.seed`…).
   Toute nouvelle clé s'ajoute à tous les fichiers.
 - Accès : `t(key, params)` (clé inconnue -> renvoie la clé, jamais d'exception).
-- `index.html` ne contient aucun texte visible en dur : les éléments portent
+- `index.html` ne contient aucun texte visible en dur (seule exception : `<title>` et
+  `<meta name="description">`, fixes en anglais) : les éléments portent
   `data-i18n="<clé>"` (rempli en `textContent`) ou `data-i18n-aria-label="<clé>"`
   (rempli en `aria-label`) via `applyTranslations(root)`. `document.title` est renseigné
   par `main.js` via `t('app.title')`.

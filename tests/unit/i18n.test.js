@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { en } from '../../src/i18n/en.js';
 import { fr } from '../../src/i18n/fr.js';
 import { t } from '../../src/i18n/i18n.js';
 
@@ -73,11 +74,22 @@ test('t : clé inconnue renvoie la clé, sans exception', () => {
   assert.equal(t('does.not.exist', { a: 1 }), 'does.not.exist');
 });
 
+test('index.html : titre, description et lang fixes en anglais (aperçus de liens, sans JavaScript)', () => {
+  const indexHtml = readFileSync(fileURLToPath(new URL('../../src/index.html', import.meta.url)), 'utf8');
+  const head = indexHtml.slice(0, indexHtml.indexOf('</head>'));
+  assert.deepEqual([...head.matchAll(/<title>([^<]*)<\/title>/g)].map((m) => m[1]), [en['app.title']]);
+  const descriptions = [...head.matchAll(/<meta name="description" content="([^"]*)">/g)].map((m) => m[1]);
+  assert.equal(descriptions.length, 1);
+  assert.match(descriptions[0], /^[\x20-\x7e]{50,160}$/, 'anglais, sans accent, longueur affichable');
+  assert.match(indexHtml, /<html lang="en">/, 'langue du seul texte fixe');
+});
+
 test('index.html : aucun texte alphabétique visible en dur', () => {
   const htmlPath = fileURLToPath(new URL('../../src/index.html', import.meta.url));
   const html = readFileSync(htmlPath, 'utf8');
   const body = html
     .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<title>[^<]*<\/title>/, '') // fixe en anglais : voir le test précédent
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '');
   const textOutsideTags = body.replace(/<[^>]*>/g, ' ');

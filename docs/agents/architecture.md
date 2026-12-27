@@ -8,7 +8,7 @@ Application navigateur en JavaScript ES modules vanilla, exécutée telle quelle
 ```
 package.json                     # scripts npm, "type": "module", aucune dépendance
 src/                             # racine servie au navigateur (et seulement elle)
-  index.html                     # page, sans texte en dur (attributs data-i18n)
+  index.html                     # page, sans texte en dur (attributs data-i18n), sauf titre et description en anglais
   styles.css                     # mise en page + variables CSS sombres
   main.js                        # câblage DOM : écrans (showScreen), formulaire -> génération -> rendu,
                                  # bascule vue de dessus <-> FPS, clavier, boucle, audio,

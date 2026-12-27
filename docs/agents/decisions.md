@@ -58,6 +58,9 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   les tirs manqués ne coûtent que leur délai. Classements séparés, car les règles diffèrent et
   le facteur monstres peut doubler un total. Un seul cookie, en v3 : les scores v2 de la Fuite,
   dont la formule ne change pas, sont repris. Équilibre fondé sur une hypothèse de temps, non mesuré.
+- **Titre et description fixes en anglais** : seule exception à « aucun texte en dur ». Les aperçus
+  de liens et des moteurs de recherche lisent la page sans exécuter le JavaScript, donc sans la
+  langue du visiteur. `lang="en"` suit ce texte ; `main.js` remplace ensuite titre et `lang`.
 - **Scores et onglets** : une victoire réécrit tout le cookie, donc il est relu et fusionné juste
   avant. Fusion et non remplacement : sans cookie (refusé, effacé), la session garde ses scores.
   Deux parties strictement égales (score, taille, monstres) gagnées dans deux onglets ne comptent
