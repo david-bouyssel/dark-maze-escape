@@ -19,6 +19,7 @@ const EXPECTED_ACTION = {
   TOGGLE_SOUND: 'toggleSound',
   TOGGLE_RUN: 'toggleRun',
   FIRE: 'fire',
+  FIRE_KEY: 'fireKey',
   STRAFE_MOD: 'strafeMod',
   TOGGLE_STRAFE: 'toggleStrafe',
 };
@@ -32,6 +33,7 @@ const EXPECTED_BINDINGS = {
   AltRight: 'strafeMod',
   ControlLeft: 'fire',
   ControlRight: 'fire',
+  KeyF: 'fireKey',
   ShiftLeft: 'run',
   ShiftRight: 'run',
   Escape: 'exit',
@@ -194,6 +196,11 @@ describe('reconcileModifiers', () => {
     assert.deepEqual(r([ACTION.FIRE], { ctrlKey: false }).remove, [ACTION.FIRE]);
     assert.deepEqual(r([], { ctrlKey: true }), { add: [], remove: [] });
     assert.deepEqual(r([ACTION.FIRE], { ctrlKey: true, altKey: false }), { add: [], remove: [] });
+  });
+  test('tir avec F : jamais retiré, avec ou sans Ctrl', () => {
+    assert.deepEqual(r([ACTION.FIRE_KEY], { ctrlKey: false, altKey: false }), { add: [], remove: [] });
+    assert.deepEqual(r([ACTION.FIRE_KEY], { ctrlKey: true }), { add: [], remove: [] });
+    assert.deepEqual(r([ACTION.FIRE, ACTION.FIRE_KEY], {}).remove, [ACTION.FIRE]);
   });
   test('rien à faire -> tableaux vides ; valeurs non booléennes = faux', () => {
     assert.deepEqual(r([ACTION.STRAFE_MOD], { altKey: true }), { add: [], remove: [] });

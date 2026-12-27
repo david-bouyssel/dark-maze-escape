@@ -307,9 +307,61 @@ describe('commandes Doom : main.js sous DOM factice (plan commandes-doom §6)', 
     assert.doesNotMatch(lost.captions(), /\[tir\]/, 'plus de tir, la légende a expiré');
   });
 
+  test('Chasse, F tenue : tir continu, même en tournant (événements sans Ctrl), arrêt au relâchement', async () => {
+    const app = await startShooter();
+    assert.equal(app.down('KeyF').defaultPrevented, true);
+    app.step();
+    assert.match(app.captions(), /\[tir\]/, 'F tire');
+    app.down('ArrowLeft');
+    app.up('ArrowLeft');
+    for (let i = 0; i < 60; i++) app.step();
+    assert.match(app.captions(), /\[tir\]/, 'F tenue, tir encore actif après 3 s');
+    app.up('KeyF');
+    for (let i = 0; i < 60; i++) app.step();
+    assert.doesNotMatch(app.captions(), /\[tir\]/, 'F relâchée : plus de tir');
+  });
+
+  test('Chasse, F et Ctrl tenues ensemble : relâcher l\'une garde le tir de l\'autre', async () => {
+    const app = await startShooter();
+    app.down('KeyF');
+    app.down('ControlLeft', { ctrlKey: true });
+    app.up('ControlLeft', { ctrlKey: false });
+    for (let i = 0; i < 60; i++) app.step();
+    assert.match(app.captions(), /\[tir\]/, 'Ctrl relâchée, F tire encore');
+  });
+
+  test('Chasse, Alt + F et AltGr + F tirent (pas de côté) ; Ctrl + F et Cmd + F restent au navigateur', async () => {
+    for (const [extra, fires] of [
+      [{ altKey: true }, true], [{ altKey: true, ctrlKey: true }, true],
+      [{ ctrlKey: true }, false], [{ metaKey: true }, false],
+    ]) {
+      const app = await startShooter();
+      assert.equal(app.down('KeyF', extra).defaultPrevented, fires, JSON.stringify(extra));
+      app.step();
+      assert.equal(/\[tir\]/.test(app.captions()), fires, JSON.stringify(extra));
+    }
+  });
+
+  test('Chasse, appui bref sur F entre deux images : une boule part', async () => {
+    const app = await startShooter();
+    app.down('KeyF');
+    app.up('KeyF');
+    app.step();
+    assert.match(app.captions(), /\[tir\]/);
+  });
+
+  test('Fuite : F non liée, comportement natif et aucun effet', async () => {
+    const idle = await idleReference();
+    const app = await startEscape();
+    assert.equal(app.down('KeyF').defaultPrevented, false);
+    assert.equal(app.frame(), idle);
+  });
+
   test('cas 9 : Chasse, blur coupe le tir tenu', async () => {
     const app = await startShooter();
     app.down('ControlLeft', { ctrlKey: true });
+    app.down('KeyF', { altKey: true });
+    app.up('AltLeft');
     app.step();
     assert.match(app.captions(), /\[tir\]/);
     app.win.dispatch('blur', {});

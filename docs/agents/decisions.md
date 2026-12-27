@@ -34,8 +34,11 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   verrouillée) ; la Fuite
   garde `round.js` sans changement de code ni de graine. Chaque version a son score et son
   top 5 (voir « Score en Chasse »). Nom affiché « Chasse » (identifiant `shooter`,
-  figé par les liens partagés `v=shooter&m=<n>`). Ctrl ne tire qu'en Chasse ; en
-  Fuite elle reste une touche non liée.
+  figé par les liens partagés `v=shooter&m=<n>`). Ctrl et F ne tirent qu'en Chasse ;
+  en Fuite elles restent des touches non liées.
+- **Seconde touche de tir (F)** : sur macOS, Ctrl + ← → change de bureau par défaut, donc tirer en
+  tournant quitterait le jeu. F plutôt qu'Espace : Alt + Espace ouvre le menu de la fenêtre sous
+  Windows (tir pendant un pas de côté), et F est à la même place en AZERTY et en QWERTY.
 - **Porte verrouillée en Chasse** : la sortie s'ouvre quand le nombre de monstres tués atteint
   le nombre choisi (1 à 5), et reste ouverte. Avant cette règle, un joueur simulé gagnait
   85 % des manches Normal à 1 monstre avec 0,2 tué en moyenne : tirer ne servait à rien. L'état

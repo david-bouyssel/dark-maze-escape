@@ -27,7 +27,7 @@
   modifier l'ancien.
 - **Clavier** : lire `KeyboardEvent.code` (position physique), jamais `event.key`.
   Sur `keydown` : `preventDefault()` uniquement sur une touche liée et jamais avec
-  Meta, et avec Ctrl/Alt seulement pour flèches, Maj, Alt et Ctrl (ne pas casser les
+  Meta, et avec Ctrl/Alt seulement pour flèches, Maj, Alt, Ctrl et F (Ctrl+F exclu ; ne pas casser les
   raccourcis navigateur ni Tab). Exceptions documentées : Alt+←/→ (navigation), keyup Alt, Espace. Sur `keyup` : toujours
   retirer l'action de l'ensemble, quels que soient les modificateurs, sans
   `preventDefault()` (pas de touche « collée »).

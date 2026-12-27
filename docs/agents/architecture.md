@@ -373,7 +373,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
    errance à chaque « Rejouer » ; échec -> `errors.round`), exploration remise à zéro,
    actions vidées, écran de fin masqué.
 8. En FPS, sur `window` (hors FPS : ignorés) ; `actionForCode(event.code)` (position
-   physique, schéma Doom : flèches seules ; Alt = `STRAFE_MOD` qui change ← → en pas de côté, Ctrl = `FIRE`). `keydown` : ignoré avec Meta ; avec Ctrl/Alt, seules flèches, Maj, Alt et Ctrl passent (`reconcileModifiers` resynchronise Alt/Ctrl d'après l'événement) ; Alt+←/→ empêché en vue FPS ; touche non
+   physique, schéma Doom : flèches seules ; Alt = `STRAFE_MOD` qui change ← → en pas de côté, Ctrl = `FIRE`, F = `FIRE_KEY`). `keydown` : ignoré avec Meta ; avec Ctrl/Alt, seules flèches, Maj, Alt, Ctrl et F passent (Ctrl+F reste la recherche du navigateur) (`reconcileModifiers` resynchronise Alt/Ctrl d'après l'événement) ; Alt+←/→ empêché en vue FPS ; touche non
    liée -> rien ; touche liée -> `preventDefault()`, puis `EXIT` (Échap, sans répétition) -> `requestExit()` (étape 11),
    `PAUSE` (`KeyP`, sans répétition) -> `pauseRound('manual')`, sinon ajout de l'action
    dans un `Set` (valeurs d'`ACTION`). En pause : seules les touches de
@@ -551,7 +551,7 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     liste blanche `isMonsterCount`, 1 par défaut) au lieu de `createRound`, et un
     enregistrement de replay à `monsterSlots = N`. Chaque image, `updateShooterFrame(dt)`
     appelle `stepShooterRound(round, intent, dt, turn, fire)` avec `fire = fireQueued ||
-    tir maintenu` (Ctrl dans `pressedActions`, clic gauche souris capturée `fireHeld`,
+    tir maintenu` (Ctrl ou F dans `pressedActions`, clic gauche souris capturée `fireHeld`,
     bouton tactile « Tirer » maintenu) ; `fireQueued` (appui bref : keydown sans répétition,
     `mousedown`, `pointerdown`) est consommé par l'image. Effets : échantillon de replay
     (`slots.map(s => s.monster)`, `null` = emplacement vide), `recordReplayExplosion` par
@@ -568,8 +568,9 @@ dépend en plus des noms de paramètres (`SHARE_PARAM`) et des identifiants de d
     (`explosionFrameSprite`), danger `shooterRoundDanger`. Fin : score comme en
     Fuite (point 15), avec la ligne `#end-score-monsters` ; ligne `#end-stat-kills` ; défaite :
     ni score ni écriture, message `end.lostMessageShooter`. Replay : `monsters` (liste) et `explosions` passés à `drawMaze`.
-    Ctrl : en Fuite, `FIRE` est filtré (`boundKeyDownAction` renvoie null : touche non
-    liée). Espace n'est plus liée mais, partie en cours et hors pause (les deux versions),
+    Ctrl et F : en Fuite, `FIRE` et `FIRE_KEY` sont filtrés (`boundKeyDownAction` renvoie
+    null : touches non liées). F a sa propre action : `reconcileModifiers` retire `FIRE` dès
+    qu'un événement arrive sans Ctrl, ce qui couperait un tir maintenu avec F. Espace n'est plus liée mais, partie en cours et hors pause (les deux versions),
     `preventDefault()` sur `keydown` **et** `keyup` d'Espace (`isSpaceBlocked`, exception
     documentée à « keyup sans preventDefault » : sinon Espace active `#fps-exit-button`) ;
     de même le `keyup` d'Alt (sinon le focus part dans la barre de menus). Partie finie,

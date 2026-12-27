@@ -968,9 +968,10 @@ function playMonsterVoices(events, panOf) {
   }
 }
 
-/** @returns {boolean} tir maintenu : Ctrl, clic gauche (souris capturée) ou bouton « Tirer » */
+/** @returns {boolean} tir maintenu : Ctrl, F, clic gauche (souris capturée) ou bouton « Tirer » */
 function isFireHeld() {
-  return fireHeld || pressedActions.has(ACTION.FIRE) || touchActions(touchState).includes(ACTION.FIRE);
+  return fireHeld || pressedActions.has(ACTION.FIRE) || pressedActions.has(ACTION.FIRE_KEY)
+    || touchActions(touchState).includes(ACTION.FIRE);
 }
 
 /**
@@ -2081,8 +2082,13 @@ function exitFps() {
 /** Actions qui restent actives avec Ctrl ou Alt enfoncé (courir, avancer, tourner, tirer). */
 const MODIFIER_COMPATIBLE_ACTIONS = new Set([
   ACTION.FORWARD, ACTION.BACKWARD, ACTION.TURN_LEFT, ACTION.TURN_RIGHT,
-  ACTION.RUN, ACTION.FIRE, ACTION.STRAFE_MOD,
+  ACTION.RUN, ACTION.FIRE, ACTION.FIRE_KEY, ACTION.STRAFE_MOD,
 ]);
+
+/** @returns {boolean} action de tir au clavier : Ctrl ou F */
+function isFireAction(action) {
+  return action === ACTION.FIRE || action === ACTION.FIRE_KEY;
+}
 
 /** Applique l'état réel d'Alt/Ctrl lu sur l'événement aux actions maintenues. */
 function reconcileEventModifiers(event) {
@@ -2115,8 +2121,12 @@ function boundKeyDownAction(event) {
   if ((event.ctrlKey || event.altKey) && !MODIFIER_COMPATIBLE_ACTIONS.has(action)) {
     return null;
   }
-  // Escape version: Ctrl (FIRE) is an unbound key, its default behaviour is kept.
-  if (action === ACTION.FIRE && !isShooterRound(round)) {
+  // Ctrl + F stays the browser search. AltGr also reports ctrlKey: with Alt, F still fires.
+  if (action === ACTION.FIRE_KEY && event.ctrlKey && !event.altKey) {
+    return null;
+  }
+  // Escape version: Ctrl and F are unbound keys, their default behaviour is kept.
+  if (isFireAction(action) && !isShooterRound(round)) {
     return null;
   }
   return action;
@@ -2593,7 +2603,7 @@ function onKeyDown(event) {
   }
   // Hunt: a press fires once even if released before the next frame; held, it keeps
   // firing at the shot rate (pressedActions).
-  if (action === ACTION.FIRE && !event.repeat) {
+  if (isFireAction(action) && !event.repeat) {
     fireQueued = true;
   }
   pressedActions.add(action);

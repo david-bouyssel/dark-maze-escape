@@ -170,11 +170,11 @@ export const de = Object.freeze({
   'captions.respawn': '[ein Monster kehrt zurück]',
   'replay.legendShooter': 'Heller Punkt: du. Rote Punkte: die Monster. Orange Kreise: Explosionen.',
   'rules.shooterTitle': 'Schuss',
-  'rules.shooterControlsKeyboard': 'Tastatur: vor und zurück ↑ ↓, drehen ← →, seitwärts Alt + ← →, rennen Umschalt, schießen Strg. Feststelltaste: immer rennen (Feststelltaste + Umschalt: gehen). Tab: Karte. P: Pause. X: Ton. Esc: beenden.',
+  'rules.shooterControlsKeyboard': 'Tastatur: vor und zurück ↑ ↓, drehen ← →, seitwärts Alt + ← →, rennen Umschalt, schießen Strg oder F. Feststelltaste: immer rennen (Feststelltaste + Umschalt: gehen). Tab: Karte. P: Pause. X: Ton. Esc: beenden.',
   'rules.shooterControlsMouse': 'Maus: Klicke in die Ansicht, um sie zu erfassen, und bewege sie dann zum Drehen. Linksklick zum Schießen. Esc gibt sie frei.',
   'rules.shooterControlsTouch': 'Touch: links ▲ ▼ zum Vor- und Zurückgehen, ↺ ↻ zum Drehen. Rechts „Schießen“ für eine Kugel, „Seitwärts“ macht aus ↺ ↻ Seitschritte (◀ ▶), „Immer rennen“ schaltet das Rennen ein oder aus, dann „Karte“ und „Pause“.',
   'rules.shooterGoal': 'Der Ausgang ist verriegelt. Er öffnet sich, sobald du so viele Monster gesprengt hast, wie du auf dem Bildschirm zur Labyrinth-Auswahl gewählt hast (1 bis 5). Ein zerstörtes Monster kommt zurück und zählt erneut. Erreiche dann die leuchtende Tür. Berührt dich ein Monster, verlierst du.',
-  'rules.shooterFire': 'Schieß Kugeln mit Strg, dem Linksklick (Maus erfasst) oder „Schießen“: ein roter Balken oben im Bild leert sich zwischen zwei Schüssen, je nach Schwierigkeit schneller oder langsamer. Eine Kugel fliegt geradeaus und erlischt an einer Wand; ein getroffenes Monster explodiert.',
+  'rules.shooterFire': 'Schieß Kugeln mit Strg oder F, dem Linksklick (Maus erfasst) oder „Schießen“: ein roter Balken oben im Bild leert sich zwischen zwei Schüssen, je nach Schwierigkeit schneller oder langsamer. Eine Kugel fliegt geradeaus und erlischt an einer Wand; ein getroffenes Monster explodiert.',
   'rules.shooterRespawn': '2 Sekunden später kehrt das Monster weit von dir entfernt zurück. Der Zähler zeigt, wie viele Monster du getötet hast.',
   'rules.shooterScore': 'Die Punkte eines Sieges verbinden die Größe des Labyrinths, die Schwierigkeit, die gewählte Zahl der Monster (von × 1 bis × 2) und deine Schnelligkeit: Jede Sekunde zählt. Mehr Monster als nötig zu töten bringt nichts. Die 5 besten werden je Schwierigkeit, getrennt von denen der Flucht, in einem Cookie dieses Browsers gespeichert.',
 });

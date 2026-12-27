@@ -170,11 +170,11 @@ export const it = Object.freeze({
   'captions.respawn': '[un mostro rinasce]',
   'replay.legendShooter': 'Punto chiaro: tu. Punti rossi: i mostri. Cerchi arancioni: esplosioni.',
   'rules.shooterTitle': 'Sparo',
-  'rules.shooterControlsKeyboard': 'Tastiera: avanti e indietro ↑ ↓, gira ← →, passo laterale Alt + ← →, corri Maiusc, spara Ctrl. Bloc Maiusc: corri sempre (Bloc Maiusc + Maiusc: cammina). Tab: mappa. P: pausa. X: audio. Esc: esci.',
+  'rules.shooterControlsKeyboard': 'Tastiera: avanti e indietro ↑ ↓, gira ← →, passo laterale Alt + ← →, corri Maiusc, spara Ctrl o F. Bloc Maiusc: corri sempre (Bloc Maiusc + Maiusc: cammina). Tab: mappa. P: pausa. X: audio. Esc: esci.',
   'rules.shooterControlsMouse': 'Mouse: clicca nella vista per catturarlo, poi muovilo per girare. Clic sinistro per sparare. Esc lo rilascia.',
   'rules.shooterControlsTouch': 'Tattile: a sinistra, ▲ ▼ per avanzare o indietreggiare, ↺ ↻ per girare. A destra, «Spara» per lanciare una sfera, «Passo laterale» trasforma ↺ ↻ in passi laterali (◀ ▶), «Corri sempre» attiva o disattiva la corsa, poi «Mappa» e «Pausa».',
   'rules.shooterGoal': 'L’uscita è chiusa. Si apre quando hai fatto esplodere tanti mostri quanti ne hai scelti, da 1 a 5, nella schermata di scelta del labirinto. Un mostro distrutto ritorna, e conta di nuovo. Poi raggiungi la porta luminosa. Se un mostro ti tocca, perdi.',
-  'rules.shooterFire': 'Spara sfere con Ctrl, il clic sinistro (mouse catturato) o «Spara»: una barra rossa in alto nella vista si svuota tra due colpi, più o meno in fretta a seconda della difficoltà. Una sfera va dritta e si spegne contro un muro; un mostro colpito esplode.',
+  'rules.shooterFire': 'Spara sfere con Ctrl o F, il clic sinistro (mouse catturato) o «Spara»: una barra rossa in alto nella vista si svuota tra due colpi, più o meno in fretta a seconda della difficoltà. Una sfera va dritta e si spegne contro un muro; un mostro colpito esplode.',
   'rules.shooterRespawn': '2 secondi dopo, il mostro rinasce lontano da te. Il contatore tiene il numero di mostri uccisi.',
   'rules.shooterScore': 'Il punteggio di una vittoria combina la dimensione del labirinto, la difficoltà, il numero di mostri scelto (da × 1 a × 2) e la tua rapidità: ogni secondo conta. Uccidere più mostri del necessario non dà nulla. I 5 migliori sono salvati per difficoltà, a parte da quelli della Fuga, in un cookie di questo browser.',
 });

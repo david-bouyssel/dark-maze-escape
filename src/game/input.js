@@ -16,6 +16,7 @@ export const ACTION = Object.freeze({
   TOGGLE_SOUND: 'toggleSound',
   TOGGLE_RUN: 'toggleRun',
   FIRE: 'fire', // Hunt only: main.js ignores it in the Escape variant
+  FIRE_KEY: 'fireKey', // same shot as FIRE, on a plain key: reconcileModifiers never releases it
   STRAFE_MOD: 'strafeMod', // Alt: turn keys become side steps while held
   TOGGLE_STRAFE: 'toggleStrafe', // touch only (no key): turn buttons become side steps
 });
@@ -30,6 +31,7 @@ export const KEY_BINDINGS = Object.freeze({
   AltRight: ACTION.STRAFE_MOD,
   ControlLeft: ACTION.FIRE,
   ControlRight: ACTION.FIRE,
+  KeyF: ACTION.FIRE_KEY, // F on AZERTY and QWERTY; macOS takes Ctrl + arrows (desktop switch)
   ShiftLeft: ACTION.RUN,
   ShiftRight: ACTION.RUN,
   Escape: ACTION.EXIT,
@@ -62,7 +64,7 @@ export function actionForCode(code) {
  * Intention de mouvement à partir de l'ensemble des actions enfoncées.
  * Deux actions opposées enfoncées ensemble s'annulent (0). EXIT, TOGGLE_MAP, PAUSE,
  * TOGGLE_SOUND, TOGGLE_RUN, TOGGLE_STRAFE (bascule tactile, convertie en amont par
- * applyTouchStrafe), FIRE et les valeurs inconnues sont ignorés. Avec STRAFE_MOD
+ * applyTouchStrafe), FIRE, FIRE_KEY et les valeurs inconnues sont ignorés. Avec STRAFE_MOD
  * (Alt), TURN_LEFT / TURN_RIGHT comptent comme STRAFE_LEFT / STRAFE_RIGHT et ne tournent
  * plus ; STRAFE_MOD seul ne bouge rien.
  * Avec « toujours courir » (options.alwaysRun), la course est inversée : la marche
@@ -118,7 +120,8 @@ export function computeIntent(pressedActions, options = {}) {
 
 /**
  * Actions de modificateur à corriger d'après l'état réel des touches lu sur un événement.
- * Jamais d'ajout de FIRE : le tir ne part que d'un vrai appui sur Ctrl.
+ * Jamais d'ajout de FIRE : le tir ne part que d'un vrai appui sur Ctrl. FIRE_KEY (touche F)
+ * n'est pas un modificateur : jamais ajoutée ni retirée ici.
  * @param {Iterable<string>} pressedActions
  * @param {{ altKey?: unknown, ctrlKey?: unknown }} modifiers
  * @returns {{ add: readonly string[], remove: readonly string[] }} objet et tableaux gelés

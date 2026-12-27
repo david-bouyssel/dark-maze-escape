@@ -169,11 +169,11 @@ export const zh = Object.freeze({
   'captions.respawn': '[一只怪物复活]',
   'replay.legendShooter': '亮点：你。红点：怪物。橙色圆圈：爆炸。',
   'rules.shooterTitle': '射击',
-  'rules.shooterControlsKeyboard': '键盘：↑ ↓ 前进和后退，← → 转向，Alt + ← → 平移，Shift 奔跑，Ctrl 射击。Caps Lock：始终奔跑（此时按 Shift 步行）。Tab：地图。P：暂停。X：声音。Esc：退出。',
+  'rules.shooterControlsKeyboard': '键盘：↑ ↓ 前进和后退，← → 转向，Alt + ← → 平移，Shift 奔跑，Ctrl 或 F 射击。Caps Lock：始终奔跑（此时按 Shift 步行）。Tab：地图。P：暂停。X：声音。Esc：退出。',
   'rules.shooterControlsMouse': '鼠标：单击画面锁定鼠标，移动鼠标即可转向。单击左键射击。按 Esc 解除锁定。',
   'rules.shooterControlsTouch': '触屏：左侧用 ▲ ▼ 前进或后退，用 ↺ ↻ 转向。右侧的“射击”发射能量球，“平移”可将 ↺ ↻ 变为左右平移（◀ ▶），“始终奔跑”用于开关奔跑，此外还有“地图”和“暂停”。',
   'rules.shooterGoal': '出口已上锁。在迷宫选择画面设定怪物数量（1 到 5），炸掉同样数量的怪物，出口就会打开。被消灭的怪物会复活，再次击杀照样计数。然后前往发光的大门。一旦碰到怪物，你就输了。',
-  'rules.shooterFire': '按 Ctrl、单击左键（鼠标锁定时）或点“射击”发射能量球。画面顶部的红条会在两次射击之间逐渐清空，快慢取决于难度。能量球直线飞行，撞墙即消失；怪物被击中就会爆炸。',
+  'rules.shooterFire': '按 Ctrl 或 F、单击左键（鼠标锁定时）或点“射击”发射能量球。画面顶部的红条会在两次射击之间逐渐清空，快慢取决于难度。能量球直线飞行，撞墙即消失；怪物被击中就会爆炸。',
   'rules.shooterRespawn': '2 秒后，怪物会在远离你的地方复活。计数器记录击杀数。',
   'rules.shooterScore': '胜利得分取决于迷宫大小、难度、所选怪物数量（× 1 至 × 2）和你的速度：分秒必争。击杀超出所需数量的怪物不会加分。每个难度保留前 5 名，与“逃脱”模式分开，保存在此浏览器的 Cookie 中。',
 });

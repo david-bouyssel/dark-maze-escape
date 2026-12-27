@@ -14,7 +14,7 @@ ZQSD/WASD) :
 | ↑ / ↓ | avancer / reculer |
 | ← / → | tourner |
 | Alt (gauche ou droit) + ← / → | pas de côté |
-| Ctrl (gauche ou droit) | tirer (Chasse seulement), maintenu = tir continu |
+| Ctrl (gauche ou droit), ou F (ajoutée depuis) | tirer (Chasse seulement), maintenu = tir continu |
 | Maj | courir (inchangé) |
 | Verr Maj | toujours courir (inchangé) |
 | Tab, P, X, Échap | carte, pause, son, quitter (inchangés) |

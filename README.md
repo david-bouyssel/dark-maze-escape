@@ -58,7 +58,7 @@ Commandes en vue FPS (schéma Doom, flèches seules, mêmes touches sur tous les
 | Tourner à la souris | Clic dans la vue, puis bouger la souris (sensibilité fixe) |
 | Libérer la souris | Échap (la partie se met alors en pause) |
 | Pas de côté | Alt + ← → |
-| Tirer (version Chasse) | Ctrl (maintenu : tir continu) |
+| Tirer (version Chasse) | Ctrl ou F (maintenu : tir continu) |
 | Courir | Maj (gauche ou droite) |
 | Toujours courir | Verr Maj (Maj fait alors marcher) |
 | Carte plein écran (zones explorées) | Tab |

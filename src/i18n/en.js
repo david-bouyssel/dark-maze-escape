@@ -170,11 +170,11 @@ export const en = Object.freeze({
   'captions.respawn': '[a monster respawns]',
   'replay.legendShooter': 'Light dot: you. Red dots: the monsters. Orange circles: explosions.',
   'rules.shooterTitle': 'Fire',
-  'rules.shooterControlsKeyboard': 'Keyboard: forward and backward ↑ ↓, turn ← →, strafe Alt + ← →, run Shift, fire Ctrl. Caps Lock: always run (Caps Lock + Shift: walk). Tab: map. P: pause. X: sound. Esc: quit.',
+  'rules.shooterControlsKeyboard': 'Keyboard: forward and backward ↑ ↓, turn ← →, strafe Alt + ← →, run Shift, fire Ctrl or F. Caps Lock: always run (Caps Lock + Shift: walk). Tab: map. P: pause. X: sound. Esc: quit.',
   'rules.shooterControlsMouse': 'Mouse: click in the view to capture it, then move it to turn. Left click to fire. Esc releases it.',
   'rules.shooterControlsTouch': 'Touch: on the left, ▲ ▼ to move forward or back, ↺ ↻ to turn. On the right, “Shoot” to fire a ball, “Strafe” turns ↺ ↻ into side steps (◀ ▶), “Always run” turns running on or off, then “Map” and “Pause”.',
   'rules.shooterGoal': 'The exit is locked. It opens once you have blown up as many monsters as you picked, from 1 to 5, on the maze screen. A destroyed monster comes back, and counts again. Then reach the glowing door. Touching a monster makes you lose.',
-  'rules.shooterFire': 'Fire balls with Ctrl, left click (mouse captured) or “Shoot”: a red bar at the top of the view empties between two shots, faster or slower depending on the difficulty. A ball flies straight and dies against a wall; a monster hit explodes.',
+  'rules.shooterFire': 'Fire balls with Ctrl or F, left click (mouse captured) or “Shoot”: a red bar at the top of the view empties between two shots, faster or slower depending on the difficulty. A ball flies straight and dies against a wall; a monster hit explodes.',
   'rules.shooterRespawn': '2 seconds later, the monster respawns far from you. The counter shows how many you killed.',
   'rules.shooterScore': 'A win’s score combines the maze size, the difficulty, the number of monsters you picked (from × 1 to × 2) and your speed: every second counts. Killing more monsters than needed earns nothing. The 5 best are kept per difficulty, apart from the Escape scores, in a cookie of this browser.',
 });

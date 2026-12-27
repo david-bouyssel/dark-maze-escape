@@ -166,11 +166,12 @@ describe('touches affichées', () => {
       }
     }
   });
-  test('tir : Ctrl (Strg en allemand), plus Espace', () => {
+  test('tir : Ctrl (Strg en allemand) ou F, plus Espace', () => {
     for (const [code, l] of Object.entries(ALL)) {
       const name = code === 'de' ? 'Strg' : 'Ctrl';
-      for (const key of ['rules.shooterFire']) {
+      for (const key of ['rules.shooterFire', 'rules.shooterControlsKeyboard']) {
         assert.ok(l[key].includes(name), `${code} ${key}`);
+        assert.match(l[key], new RegExp(`${name} ?[^ ,.。、]+ ?F(?![a-z])`), `${code} ${key} : F`);
         assert.doesNotMatch(l[key], /Espace|Space|Espacio|Spazio|Espaço|Leertaste|空格|スペース|스페이스/, `${code} ${key}`);
       }
     }

@@ -177,7 +177,7 @@ const BOUND = [
 const OLD_KEYS = ['KeyW', 'KeyS', 'KeyQ', 'KeyE', 'KeyA', 'KeyD'];
 const UNBOUND = [
   'KeyM', 'Semicolon', 'F5', 'F11', 'F12', 'KeyL', 'KeyT', 'KeyN', 'Enter',
-  'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'ControlRight',
+  'Backspace', 'PageUp', 'PageDown', 'Home', 'End', 'Digit1', 'ControlLeft', 'ControlRight', 'KeyF',
   'MetaLeft', ...OLD_KEYS, 'KeyZ', 'KeyR', 'CapsLock',
 ];
 const MODIFIERS = [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true, shiftKey: true }];
