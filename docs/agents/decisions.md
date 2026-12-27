@@ -80,6 +80,8 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   le jeu ralentit au lieu de fausser le score.
 
 ## Pistes écartées
+- **Politique de sécurité du contenu (CSP)** : écartée. Le jeu n'affiche aucun contenu externe : gain
+  modeste, contre une ligne à modifier à chaque ajout externe.
 - **Taille minimale relevée à 5** : écartée, le minimum reste 2. Conséquence assumée : en Fuite,
   un labyrinthe 2 x 2 est ingagnable (le monstre barre l'unique chemin) et un 3 x 3 l'est souvent.
 - **Meilleur temps par graine** : demanderait `localStorage` ; la règle « aucun stockage »
