@@ -127,14 +127,17 @@ export async function loadMain(search = '', jar = { value: '', writes: [] }, { w
     win.dispatch(type, ev);
     return ev;
   };
-  const step = () => {
-    now += FRAME_MS;
+  const runFrame = (ms) => {
+    now += ms;
     const pending = [...frames.values()];
     frames.clear();
     for (const cb of pending) cb(now);
   };
+  const step = () => runFrame(FRAME_MS);
   return {
     el, doc, win, key, step, jar,
+    /** Une seule image, `ms` après la précédente (page gelée, machine lente). */
+    stall: (ms) => runFrame(ms),
     click: (id) => el(id).dispatch('click', {}),
     visible: () => ['version-screen', 'title-screen', 'game-screen', 'scores-screen', 'rules-screen']
       .filter((id) => !el(id).hidden).map((id) => id.replace('-screen', '')),

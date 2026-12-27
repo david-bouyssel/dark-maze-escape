@@ -63,6 +63,9 @@ anciennes todolists (`docs/todolist-*.md`, retirées : leur historique reste dan
   boule suivante part.
 - **Rendu adaptatif** : largeur de colonne 2 à 4 px selon le temps d'image, mesure du
   temps injectée (pas de `performance` dans `src/render/`).
+- **Temps de jeu** : `main.js` borne le temps d'une image à `MOVEMENT.maxDt` avant la manche.
+  Chrono, délai de tir et replay avancent donc comme le joueur et le monstre : sous 10 images/s,
+  le jeu ralentit au lieu de fausser le score.
 
 ## Pistes écartées
 - **Meilleur temps par graine** : demanderait `localStorage` ; la règle « aucun stockage »

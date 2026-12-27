@@ -19,6 +19,7 @@ import {
   touchActions,
 } from './game/touch-input.js';
 import { accumulateTurn, mouseTurnDelta } from './game/mouse-look.js';
+import { MOVEMENT } from './game/movement.js';
 import { createGameLoop } from './game/loop.js';
 import { columnWidthFor, createRenderQuality, stepRenderQuality } from './game/render-quality.js';
 import { findExit } from './game/exit.js';
@@ -346,11 +347,14 @@ function createAudioContext() {
 const monsterAudio = createMonsterAudio({ createContext: createAudioContext });
 
 const gameLoop = createGameLoop({
-  update(dt) {
+  update(frameDt) {
     if (isAnyRoundOver(round)) {
       return;
     }
-    renderQuality = stepRenderQuality(renderQuality, dt);
+    renderQuality = stepRenderQuality(renderQuality, frameDt);
+    // Slow or frozen frame: the player and the monster advance by at most maxDt, so the round
+    // clock (score, shot delay, replay) advances by the same time, never by more.
+    const dt = Math.min(frameDt, MOVEMENT.maxDt);
     if (isShooterRound(round)) {
       updateShooterFrame(dt);
       return;

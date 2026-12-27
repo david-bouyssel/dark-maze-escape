@@ -159,6 +159,7 @@ DOM) se vérifient manuellement.
 - **Langue du poste** : depuis Node 21, `navigator.languages` suit la langue de la machine. Un test
   qui charge `src/main.js` et attend des textes français importe `../french-navigator.js` en
   premier, ou pose son propre `navigator`.
+- **Image longue** : `stall(ms)` de `main-dom.js` simule une image en retard (page gelée).
 - **Chemins absolus `/…`** : ils fonctionnent avec `npm start` (servi à la racine) mais
   cassent sur GitHub Pages (servi sous `/dark-maze-escape/`). Toujours `./` ou `../`.
 
