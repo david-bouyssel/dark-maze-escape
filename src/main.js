@@ -205,6 +205,7 @@ const scoreBodies = new Map(SCORE_TABLE_ORDER.map((id) => [id, document.getEleme
 const gameScreen = document.getElementById('game-screen');
 const scoresScreen = document.getElementById('scores-screen');
 const rulesScreen = document.getElementById('rules-screen');
+const appFooter = document.getElementById('app-footer');
 const rulesTitle = document.getElementById('rules-title');
 const rulesBackButton = document.getElementById('rules-back-button');
 const titleRulesButton = document.getElementById('title-rules-button');
@@ -1112,6 +1113,10 @@ function applyScreen(screen, { focus }) {
   // Rules are a dialog over the title screen: the title stays visible behind it, but inert.
   titleScreen.hidden = screen !== SCREEN.TITLE && screen !== SCREEN.RULES;
   titleScreen.inert = screen === SCREEN.RULES;
+  // The veil covers the footer: its flags and link must not take the focus behind the dialog.
+  if (appFooter !== null) {
+    appFooter.inert = screen === SCREEN.RULES;
+  }
   scoresScreen.hidden = screen !== SCREEN.SCORES;
   rulesScreen.hidden = screen !== SCREEN.RULES;
   gameScreen.hidden = screen !== SCREEN.SETUP && screen !== SCREEN.PLAY && screen !== SCREEN.REPLAY;

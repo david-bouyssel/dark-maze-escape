@@ -57,9 +57,9 @@ test('clé footer.credits avec paramètre {version}', () => {
 
 test('index.html contient le pied de page, dernier enfant de main.app', () => {
   const html = read('src/index.html');
-  assert.match(html, /<footer class="app-footer"><p id="app-footer-text"><\/p><p id="lang-flags"[^>]*><\/p><p><a [^>]*data-i18n="footer\.repo"><\/a><\/p><\/footer>/);
+  assert.match(html, /<footer id="app-footer" class="app-footer"><p id="app-footer-text"><\/p><p id="lang-flags"[^>]*><\/p><p><a [^>]*data-i18n="footer\.repo"><\/a><\/p><\/footer>/);
   assert.match(html, /<main class="app">/);
-  assert.match(html, /<footer class="app-footer">[^]*<\/footer>\s*<\/main>/);
+  assert.match(html, /<footer id="app-footer" class="app-footer">[^]*<\/footer>\s*<\/main>/);
 });
 
 test('main.js importe APP_VERSION et écrit le pied de page', () => {

@@ -629,6 +629,17 @@ body:lang(ko) {
   transform: translateY(1px);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+
+  .button:hover,
+  .button:active {
+    transform: none;
+  }
+}
+
 .button:focus-visible {
   outline: 3px solid var(--color-wall);
   outline-offset: 2px;
