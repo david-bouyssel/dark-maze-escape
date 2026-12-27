@@ -294,6 +294,15 @@ describe('title-renderer.js : scènes (plan T5, dessins-ecrans-titre)', () => {
     assert.ok(centerOf(past('titleTooth')).x > centerOf(past('titleSkin')).x, 'griffes au bout des doigts');
   });
 
+  test('5 bis b. scène escape : deux cornes entières au-dessus du regard', () => {
+    const { color } = gridOf({ scene: 'escape' });
+    const eyes = centerOf(pixelsOf(color, 'titleEye'));
+    const horns = clustersOf(pixelsOf(color, 'titleTooth').filter(([, y]) => y < 30)).filter((c) => c.length > 20);
+    assert.equal(horns.length, 2, 'deux cornes');
+    const sides = horns.map((c) => Math.sign(centerOf(c).x - eyes.x)).sort();
+    assert.deepEqual(sides, [-1, 1], 'une corne de chaque côté');
+  });
+
   test('5 ter. scène escape : lueur de la sortie sur le mur gauche et au sol, sans la porte', () => {
     const { color } = gridOf({ scene: 'escape' });
     assert.ok(has(color, 'exitGlow', (x, y) => x < 42 && y > 30 && y < 65), 'embrasure éclairée à gauche');

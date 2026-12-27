@@ -181,11 +181,14 @@ function buildEscapeGrid(p) {
     paintFlesh(eachBehind, putBehind, p, part, { dark: part === arm ? () => 4 : () => 10, rim });
   }
 
-  // 4. Corne recourbée, puis tête inclinée.
-  const horn = [[90, 29, 79, 27, 5.5, 4.2], [79, 27, 73, 15, 4.2, 0.6]];
+  // 4. Cornes recourbées, puis tête inclinée. La droite, redressée, reste entière devant l'angle.
+  const horns = [
+    [90, 29, 79, 27, 5.5, 4.2], [79, 27, 73, 15, 4.2, 0.6],
+    [107, 25, 113, 19, 5.5, 4.2], [113, 19, 116, 7, 4.2, 0.6],
+  ];
   eachBehind((x, y) => {
-    if (inLimbs(horn, x, y, 0)) putBehind(x, y, inLimbs(horn, x, y + 2, 0) ? p.titleTooth : p.titleWall);
-    else if (inLimbs(horn, x, y, 1)) putBehind(x, y, p.titleBackground);
+    if (inLimbs(horns, x, y, 0)) putBehind(x, y, inLimbs(horns, x, y + 2, 0) ? p.titleTooth : p.titleWall);
+    else if (inLimbs(horns, x, y, 1)) putBehind(x, y, p.titleBackground);
   });
   eachBehind((x, y) => {
     const e = skull(x, y);
